@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/golang-migrate/migrate/v4"
 	migratepgx "github.com/golang-migrate/migrate/v4/database/pgx/v5"
@@ -56,6 +57,20 @@ func Migrate(databaseURL string) error {
 	}
 	sqlDB := stdlib.OpenDB(*config)
 	defer sqlDB.Close()
+
+	// The retired book branch used versions 45 through 49 for different tables.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var conflictingHistory bool
+	if err := sqlDB.QueryRowContext(ctx, `SELECT to_regclass('public.case_source_archive') IS NOT NULL AND (
+		to_regclass('app_private.family_access_grant') IS NULL OR
+		to_regclass('app_private.doctor_ledger') IS NULL OR
+		to_regclass('app_private.payment_refund') IS NULL)`).Scan(&conflictingHistory); err != nil {
+		return fmt.Errorf("inspect migration history: %w", err)
+	}
+	if conflictingHistory {
+		return fmt.Errorf("conflicting book-only migration history: reconcile schema and versions explicitly before upgrading")
+	}
 
 	driver, err := migratepgx.WithInstance(sqlDB, &migratepgx.Config{})
 	if err != nil {

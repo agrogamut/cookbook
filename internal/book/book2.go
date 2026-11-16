@@ -4,24 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/madamgy/recipie/internal/aidraft"
+	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/engine"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
-
-// methodStepPattern splits the provider's numbered preparation text ("1) ... 2) ... 3) ...")
-// into individual steps. Whatever the numbering, the words themselves are the provider's own
-// -- this only breaks one string into several, it never rewrites a syllable of it.
-var methodStepPattern = regexp.MustCompile(`\d+\)\s*`)
 
 // maxRecipesPerSection is a project policy decision, not provider data: every row of
 // meal_category_target.default_target_recipes reads 25 (verified live), and every chapter of
@@ -33,35 +30,8 @@ var methodStepPattern = regexp.MustCompile(`\d+\)\s*`)
 // number regardless of how many real survivors the engine returned.
 const maxRecipesPerSection = 10
 
-// mainMealCategories restricts Book 2 to the three chapters with real recipe_master.meal_type
-// coverage -- Breakfast, Lunch, Dinner (MC-01, MC-03, MC-06) -- rather than attempting all
-// seven meal_category_target rows. This is a project policy decision, not provider data.
-//
-// meal_category_recipe_map (migration 0016) deliberately leaves the other four meal_type
-// values unmapped pending a provider ruling (GAP-023): Snack, School Tiffin and Recovery Meal
-// have no counterpart in meal_category_target at all, so Mid-morning, Tiffin/school snack,
-// Evening snack and Supper/bedtime (MC-02, MC-04, MC-05, MC-07) always start with zero real
-// candidates, for every child, in every region -- not a symptom of any one region's corpus
-// being thin. Left unrestricted, every one of those four chapters needs 100% AI-invented
-// content: real, live testing against a Google Form intake (2026-08-26, see CLAUDE.md) measured
-// this costing 11m7s end to end on real recipes for a single request, most of it serial
-// Gemini calls one invented recipe at a time, some of which hit a transient upstream 503 and
-// left a chapter short by design rather than by bug. Restricting to the three mapped chapters
-// means every printed recipe traces to a real corpus row and removes that latency and
-// reliability cost entirely, at the cost of a shorter book: up to 30 recipes (3 chapters x
-// maxRecipesPerSection) rather than up to 70.
-//
-// This does not touch topUpInvented itself, which still exists and is still exercised (see
-// internal/book/invented_test.go) for the narrower, still-real case of a mapped chapter -- one
-// of these three -- where a specific child's own age/allergy/diet/clinical filters happen to
-// exclude every real candidate. That is a per-child edge case within a real chapter, not a
-// whole chapter with structurally zero coverage; the two are different problems and only the
-// second one is what mainMealCategories closes off.
-//
-// Revisit this once the provider rules on the three unmapped meal_type values (GAP-023) and/or
-// topUpInvented gets bounded concurrency (see printTimeout's own comment in
-// internal/api/router.go) -- either change makes the excluded four chapters cheap and reliable
-// enough to reconsider.
+// mainMealCategories retains the existing corpus chapters. Additional exact source
+// meal categories are selected independently with the same per-category bound.
 var mainMealCategories = map[string]bool{"MC-01": true, "MC-03": true, "MC-06": true}
 
 // mealCategory is one row of meal_category_target, with default_target_recipes parsed to an
@@ -69,9 +39,10 @@ var mainMealCategories = map[string]bool{"MC-01": true, "MC-03": true, "MC-06": 
 // code cannot parse is treated the same as an over-target value -- capped to
 // maxRecipesPerSection rather than left uncapped, per the policy above.
 type mealCategory struct {
-	ID     string
-	Name   string
-	Target int
+	ID         string
+	Name       string
+	Target     int
+	SourceOnly bool
 }
 
 // AssembleOption configures optional dependencies AssembleBook2 does not require to run.
@@ -175,17 +146,14 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 
 	skipped := append([]string{}, dropped...)
 	sections := []MealSection{}
+	ageResults := make(map[string]models.EngineResult)
 
 	for _, cat := range categories {
-		if !mainMealCategories[cat.ID] {
-			// mainMealCategories's own doc comment has the full reasoning; the short version
-			// for an operator reading this list is that it is a scope decision, not a data
-			// gap -- unlike every other skip entry, retrying or fixing an input on this child
-			// cannot change the outcome, so the wording deliberately does not say GAP-023 or
-			// invite a retry.
+		cat.SourceOnly = !mainMealCategories[cat.ID]
+		if cat.SourceOnly && len(mapped[cat.ID]) == 0 {
 			skipped = append(skipped, omissionMealCategory+fmt.Sprintf(
-				"%s (%s) is out of scope for this book by project policy -- Book 2 covers "+
-					"Breakfast, Lunch and Dinner only", cat.ID, cat.Name))
+				"No recipes map to provider meal category %s (%s). Supplied-source meal categories "+
+					"are selected separately.", cat.ID, cat.Name))
 			continue
 		}
 		candidateIDs := mapped[cat.ID]
@@ -228,6 +196,7 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		if err != nil {
 			return Book2{}, nil, fmt.Errorf("book: run engine for %s: %w", cat.ID, err)
 		}
+		ageResults[cat.ID] = catRes
 
 		// rank orders this category's own candidates, best first. byID recovers the
 		// engine's own recorded region and diet fields for a recipe, which is where
@@ -304,13 +273,6 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		if note != "" {
 			skipped = append(skipped, note)
 		}
-		// After the top-up, so the count reflects what actually prints. An invented card is
-		// drafted against the child's own age and never lands out of band, so it can only
-		// lower this proportion, never raise it.
-		if n := outOfBandNote(cat, cards, catRes); n != "" {
-			skipped = append(skipped, n)
-		}
-
 		sections = append(sections, MealSection{
 			MealCategoryID:    cat.ID,
 			Title:             cat.Name,
@@ -331,6 +293,10 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		}
 		if sections[i].TargetRecipeCount > maxRecipesPerSection {
 			sections[i].TargetRecipeCount = maxRecipesPerSection
+		}
+		section := sections[i]
+		if note := outOfBandNote(mealCategory{ID: section.MealCategoryID, Name: section.Title}, section.Recipes, ageResults[section.MealCategoryID]); note != "" {
+			skipped = append(skipped, note)
 		}
 	}
 
@@ -591,7 +557,11 @@ func loadMealCategories(ctx context.Context, pool *pgxpool.Pool) ([]mealCategory
 	rows, err := pool.Query(ctx, `
 		SELECT meal_category_id, meal_category, coalesce(default_target_recipes, '')
 		FROM meal_category_target
-		ORDER BY meal_category_id`)
+		UNION ALL
+		SELECT DISTINCT 'CS:' || (r.fields->>'Meal_Type'), r.fields->>'Meal_Type', '10'
+		FROM case_source_active_recipe r
+		WHERE NOT EXISTS (SELECT 1 FROM meal_category_target m WHERE m.meal_category=r.fields->>'Meal_Type')
+		ORDER BY 1`)
 	if err != nil {
 		return nil, fmt.Errorf("query meal categories: %w", err)
 	}
@@ -620,7 +590,10 @@ func loadMealCategories(ctx context.Context, pool *pgxpool.Pool) ([]mealCategory
 // this map has no mapped meal_type at all -- GAP-023 -- and is distinct from a category that
 // is mapped but whose recipes were all filtered out by this particular child's profile.
 func loadMealCategoryRecipeIDs(ctx context.Context, pool *pgxpool.Pool) (map[string][]string, error) {
-	rows, err := pool.Query(ctx, `SELECT meal_category_id, recipe_id FROM meal_category_recipe`)
+	rows, err := pool.Query(ctx, `SELECT meal_category_id, recipe_id FROM meal_category_recipe
+	    UNION ALL
+	    SELECT coalesce(m.meal_category_id,'CS:' || (r.fields->>'Meal_Type')),r.candidate_id FROM case_source_active_recipe r
+	    LEFT JOIN meal_category_target m ON m.meal_category=r.fields->>'Meal_Type'`)
 	if err != nil {
 		return nil, fmt.Errorf("query meal category recipe map: %w", err)
 	}
@@ -655,6 +628,20 @@ func loadRecipeCards(ctx context.Context, pool *pgxpool.Pool, ids []string, cate
 	boilerplate map[string]bool, ageStages map[string][]string, bengaliNames map[string]string,
 	byID map[string]models.RankedRecipe, cp models.ChildProfile, res models.EngineResult,
 	drafter aidraft.Drafter, clinicalActions []engine.ClinicalRuleAction) ([]RecipeCard, []string, error) {
+	retired, err := casesource.RetiredRecipes(ctx, pool, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	var retirementOmissions []string
+	active := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if reason, ok := retired[id]; ok {
+			retirementOmissions = append(retirementOmissions, id+": "+reason)
+		} else {
+			active = append(active, id)
+		}
+	}
+	ids = active
 
 	rows, err := pool.Query(ctx, `
 		SELECT c.recipe_id, c.recipe_name, c.provider_method, c.provider_review_status,
@@ -750,6 +737,14 @@ func loadRecipeCards(ctx context.Context, pool *pgxpool.Pool, ids []string, cate
 	if err := rows.Err(); err != nil {
 		return nil, nil, fmt.Errorf("recipe card rows: %w", err)
 	}
+	rows.Close()
+	sourceCards, sourceOmissions, err := loadSourceCards(ctx, pool, ids, categoryID, cp)
+	if err != nil {
+		return nil, nil, fmt.Errorf("source recipe cards: %w", err)
+	}
+	for id, card := range sourceCards {
+		byRecipeID[id] = card
+	}
 
 	// Results land in their own slice, one per pendingMods entry by index -- never written
 	// into byRecipeID from inside a goroutine, since concurrent map writes are unsafe even
@@ -779,7 +774,7 @@ func loadRecipeCards(ctx context.Context, pool *pgxpool.Pool, ids []string, cate
 	// slice rather than dropped -- a chapter that asked for twelve recipes and got eleven
 	// must say so, not just render eleven.
 	cards := make([]RecipeCard, 0, len(ids))
-	var skipped []string
+	skipped := append(retirementOmissions, sourceOmissions...)
 	for _, id := range ids {
 		c, ok := byRecipeID[id]
 		if !ok {
@@ -907,24 +902,80 @@ func splitIngredients(ids, names, quantities string, bengaliNames map[string]str
 	return out
 }
 
-// splitMethodSteps breaks the provider's single preparation_method_full string into the
-// numbered steps it already contains ("1) ... 2) ... 3) ..."). This only segments existing
-// text; it introduces no new instruction and rewrites no word of the provider's own.
+// Only a complete sequential list has removable markers. Ambiguous source stays verbatim.
 func splitMethodSteps(method string) []string {
-	parts := methodStepPattern.Split(method, -1)
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
-		if p != "" {
-			out = append(out, p)
-		}
+	if method == "" {
+		return nil
 	}
-	if len(out) == 0 {
-		if trimmed := strings.TrimSpace(method); trimmed != "" {
-			out = append(out, trimmed)
+	verbatim := []string{method}
+	type marker struct{ start, end int }
+	var markers []marker
+	depth := 0
+	previous := rune(' ')
+	for i := 0; i < len(method); {
+		char, size := utf8.DecodeRuneInString(method[i:])
+		if depth == 0 && unicode.IsSpace(previous) && char >= '0' && char <= '9' {
+			end := i
+			for end < len(method) && method[end] >= '0' && method[end] <= '9' {
+				end++
+			}
+			if end+1 < len(method) && method[end] == ')' {
+				next, _ := utf8.DecodeRuneInString(method[end+1:])
+				if unicode.IsSpace(next) {
+					if method[i:end] != strconv.Itoa(len(markers)+1) {
+						return verbatim
+					}
+					start := i
+					for start > 0 {
+						before, width := utf8.DecodeLastRuneInString(method[:start])
+						if !unicode.IsSpace(before) {
+							break
+						}
+						start -= width
+					}
+					if len(markers) == 0 && start != 0 {
+						return verbatim
+					}
+					end++
+					for end < len(method) {
+						after, width := utf8.DecodeRuneInString(method[end:])
+						if !unicode.IsSpace(after) {
+							break
+						}
+						end += width
+					}
+					markers = append(markers, marker{start, end})
+					i, previous = end, ' '
+					continue
+				}
+			}
 		}
+		switch char {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return verbatim
+			}
+		}
+		i, previous = i+size, char
 	}
-	return out
+	if depth != 0 || len(markers) == 0 {
+		return verbatim
+	}
+	parts := make([]string, len(markers))
+	for i, m := range markers {
+		end := len(method)
+		if i+1 < len(markers) {
+			end = markers[i+1].start
+		}
+		if end <= m.end {
+			return verbatim
+		}
+		parts[i] = method[m.end:end]
+	}
+	return parts
 }
 
 // recipeMeta builds the production strip a cook reads before starting.
