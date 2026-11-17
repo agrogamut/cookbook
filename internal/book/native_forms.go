@@ -110,7 +110,9 @@ func nativeWritingTable(columns []string, rows [][]string, blankRows int) bookdo
 func nativeTracker(t TrackerSpec) []bookdocx.Block {
 	b := []bookdocx.Block{nativeText(t.Title + ": " + t.Parameter), nativeText(t.Reference), nativeText(t.Frequency)}
 	if t.Alarm != "" {
-		b = append(b, nativeText("Warning: when this needs attention"), nativeText(t.Alarm))
+		heading, body := nativeText("Warning: when this needs attention"), nativeText(t.Alarm)
+		heading.Role, body.Role = "tracker-warning-heading", "tracker-warning-body"
+		b = append(b, heading, body)
 	}
 	if t.Review != "" {
 		b = append(b, nativeText("Who reviews this: "+t.Review))

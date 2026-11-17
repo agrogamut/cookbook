@@ -361,7 +361,16 @@ func (n *NativeSet) nativeOwnBlocks(prefix string, blocks []bookdocx.Block, offs
 
 func (n *NativeSet) nativeOwnSection(module int, s Section, blocks []bookdocx.Block, offset int) {
 	n.nativeOwnBlocks(nativeModulePath(1, fmt.Sprintf("B1-%02d", module)), blocks, offset,
-		nativeFallbackOwner{Source: "provider-section/" + s.BlockID, Revision: nativeObjectHash(blocks), Field: s.BlockID}, true)
+		nativeFallbackOwner{Source: "provider-section/" + s.BlockID, Revision: nativeContentHash(blocks), Field: s.BlockID}, true)
+}
+
+// Presentation roles do not change the source text or its localization ownership.
+func nativeContentHash(blocks []bookdocx.Block) string {
+	content := append([]bookdocx.Block(nil), blocks...)
+	for i := range content {
+		content[i].Role = ""
+	}
+	return nativeObjectHash(content)
 }
 
 func nativeCardOwner(r RecipeCard, field string, ordinal int, english string) nativeFallbackOwner {

@@ -228,6 +228,7 @@ func copyModule(m Module) Module {
 	copyBlocks := func(in []Block) []Block {
 		out := make([]Block, len(in))
 		for i, b := range in {
+			out[i].Role = b.Role
 			if b.Paragraph != nil {
 				out[i].Paragraph = &Paragraph{Runs: append([]Run(nil), b.Paragraph.Runs...)}
 			}

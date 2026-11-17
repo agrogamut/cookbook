@@ -24,6 +24,7 @@ type Block struct {
 	Paragraph *Paragraph
 	Table     *Table
 	Image     *Image
+	Role      string `json:"Role,omitempty"`
 }
 type Image struct {
 	Data        []byte

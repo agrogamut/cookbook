@@ -180,7 +180,19 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 		return err
 	}
 	view := readerView{Options: options, Cover: readerCover(content, options), Content: readerBody(content, copy), Book: content.Book, LayoutVersion: ReaderLayoutVersion}
-	render := renderContext{Metadata: meta, BookClass: fmt.Sprintf("book%d", content.Book), CSS: template.CSS(string(css) + "\n" + string(overlay)), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
+	bookClass := fmt.Sprintf("book%d", content.Book)
+	name := ""
+	if content.Book == 1 && options.Book1 != nil {
+		name = options.Book1.Child.DisplayName
+	} else if content.Book == 2 && options.Book2 != nil {
+		name = options.Book2.Child.DisplayName
+	}
+	if utf8.RuneCountInString(name) > 45 {
+		bookClass += " reader-cover-longest-name"
+	} else if utf8.RuneCountInString(name) > 20 {
+		bookClass += " reader-cover-long-name"
+	}
+	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay)), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
 	if err = t.ExecuteTemplate(w, "base.html", render); err != nil {
 		return fmt.Errorf("render reader: %w", err)
 	}
@@ -442,6 +454,36 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 	}
 	for i := 0; i < len(blocks); i++ {
 		b := blocks[i]
+		if b.Role == "domain" {
+			row := b.Table.Rows[0]
+			for j, label := range []string{"What is typical", "Goal"} {
+				if row[j] != "" {
+					readerRow(out, `<p><strong>`+label+`:</strong> `+html.EscapeString(row[j])+`</p>`)
+				}
+			}
+			if row[2] != "" {
+				readerRow(out, readerCallout("warning", "when to seek advice", html.EscapeString(row[2])))
+			}
+			if row[3] != "" {
+				readerRow(out, `<p class="domain-referral"><strong>Who to approach:</strong> `+html.EscapeString(row[3])+`</p>`)
+			}
+			if row[4] != "" {
+				readerRow(out, `<p class="domain-limit">`+html.EscapeString(row[4])+`</p>`)
+			}
+			continue
+		}
+		if b.Role == "warning-heading" || b.Role == "note-heading" || b.Role == "tracker-warning-heading" {
+			kind := strings.TrimSuffix(b.Role, "-heading")
+			readerRow(out, readerCallout(kind, readerRuns(*b.Paragraph), readerRuns(*blocks[i+1].Paragraph)))
+			i++
+			continue
+		}
+		if b.Role == "safety-record" {
+			row := append(append([]string(nil), b.Table.Rows[0]...), b.Table.Rows[1]...)
+			headers := []string{"SOP ID", "Area", "Rule", "Status", "Evidence title", "Evidence authority", "Evidence year", "Source URL"}
+			readerRow(out, readerDetailedRecord(headers, row))
+			continue
+		}
 		if kind := readerRecordKind(code, b.Table); kind != "" {
 			rows := append([][]string(nil), b.Table.Rows...)
 			for i+1 < len(blocks) && kind != "index" && readerRecordKind(code, blocks[i+1].Table) == kind {
@@ -496,6 +538,19 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 			readerRow(out, readerTable(*b.Table))
 		}
 	}
+}
+
+func readerCallout(kind, heading, body string) string {
+	label, class := "Note", "callout"
+	if kind == "warning" {
+		label, class = "Warning", "callout warning"
+	}
+	if kind == "tracker-warning" {
+		class = "callout warning"
+	} else {
+		heading = label + ": " + heading
+	}
+	return `<div class="` + class + `"><h3>` + heading + `</h3><p>` + body + `</p></div>`
 }
 
 // Module roles identify the native field contract without changing source text cells.

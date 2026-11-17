@@ -227,7 +227,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	providerSafety := nativeSection(sections["B1-018"])
 	if len(providerSafety) > 0 {
 		put(2, 6, providerSafety...)
-		n.nativeOwnBlocks(nativeModulePath(2, "B2-06"), providerSafety, 0, nativeFallbackOwner{Source: "provider-section/B1-018", Revision: nativeObjectHash(providerSafety), Field: "B1-018"}, true)
+		n.nativeOwnBlocks(nativeModulePath(2, "B2-06"), providerSafety, 0, nativeFallbackOwner{Source: "provider-section/B1-018", Revision: nativeContentHash(providerSafety), Field: "B1-018"}, true)
 	} else {
 		gap(2, 6, "No applicable provider allergen guide was assembled.")
 	}
@@ -400,6 +400,7 @@ func nativeSection(s Section) []bookdocx.Block {
 	b = append(b, nativeSectionRows(s)...)
 	for _, r := range s.Domains {
 		b = append(b, nativeText(r.ID+": "+r.Domain), nativeTable([]string{r.Reference, r.Goal, r.RedFlag, r.Referral, r.AILimit}))
+		b[len(b)-1].Role = "domain"
 		if r.AgeContext != "" {
 			b = append(b, nativeText(r.AgeContext))
 		}
@@ -442,6 +443,11 @@ func nativeSection(s Section) []bookdocx.Block {
 	}
 	if s.Callout != nil {
 		b = append(b, nativeText(s.Callout.Heading), nativeText(s.Callout.Body))
+		role := "note"
+		if s.Callout.Severity == "warning" {
+			role = "warning"
+		}
+		b[len(b)-2].Role, b[len(b)-1].Role = role+"-heading", role+"-body"
 	}
 	if s.DoctorApproachNote != nil {
 		b = append(b, nativeText("Note: what to discuss with your doctor"), nativeText(s.DoctorApproachNote.Text))
@@ -457,6 +463,7 @@ func nativeSafety(b Book2) []bookdocx.Block {
 	}
 	for _, s := range b.SafetySOP {
 		out = append(out, nativeTable([]string{s.SOPID, s.Area, s.Rule, s.Status}, []string{s.EvidenceTitle, s.EvidenceAuthority, s.EvidenceYear, s.SourceURL}))
+		out[len(out)-1].Role = "safety-record"
 	}
 	if len(b.SafetySOP) == 0 {
 		out = append(out, nativeText("No applicable food-safety SOP was assembled from the provider corpus."))

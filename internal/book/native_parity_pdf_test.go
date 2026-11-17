@@ -101,6 +101,9 @@ func TestMainParityNativePDF(t *testing.T) {
 					outputs[mode.name], pages[mode.name] = parityPDFText(t, path, pdf)
 					if mode.name == "reader" {
 						parityPDFBounds(t, path)
+						if number == 1 {
+							formattingTrackerPages(t, path, set.Book1)
+						}
 					}
 				}
 				markers := map[string]bool{}
@@ -126,6 +129,42 @@ func TestMainParityNativePDF(t *testing.T) {
 			})
 		}
 	}
+}
+
+func formattingTrackerPages(t *testing.T, path string, book Book1) {
+	t.Helper()
+	text, err := exec.Command("pdftotext", "-raw", path, "-").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pages := strings.Split(string(text), "\f")
+	for _, section := range book.Sections {
+		trackers := append([]TrackerSpec(nil), section.Trackers...)
+		for _, domain := range section.Domains {
+			if domain.Tracker != nil {
+				trackers = append(trackers, *domain.Tracker)
+			}
+		}
+		for _, tracker := range trackers {
+			if tracker.Alarm == "" {
+				continue
+			}
+			found := false
+			for _, page := range pages {
+				compact := strings.Join(strings.Fields(page), "")
+				if strings.Contains(compact, strings.Join(strings.Fields(tracker.Alarm), "")) {
+					found = true
+					if !strings.Contains(compact, "Warning:whenthisneedsattention") {
+						t.Errorf("%s tracker alarm prints without its warning label", section.BlockID)
+					}
+				}
+			}
+			if !found {
+				t.Errorf("%s tracker alarm missing", section.BlockID)
+			}
+		}
+	}
+
 }
 
 func TestReaderRestoredWritingFormsNativeOverflow(t *testing.T) {

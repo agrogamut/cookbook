@@ -12,6 +12,10 @@ html:root {
   --font-serif: "Poppins", var(--font-indic);
   --font-sans: "Poppins", var(--font-indic-sans);
 }
+.cover h1 { overflow-wrap: anywhere; }
+.reader-cover-long-name .cover h1 { font-size: 26pt; }
+.reader-cover-longest-name .cover h1 { font-size: 20pt; }
+.book2.reader-cover-longest-name .cover.no-photo .cover-card { margin-top: 12mm; }
 html[lang="hi"] :is(.label, [class*="kicker"], th, h3, .contents-group, .toc-group) { letter-spacing: normal; }
 html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
   --body-size: 13pt;
@@ -44,6 +48,7 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-data { margin: 0 0 4mm; break-inside: auto; }
 .reader-flow .reader-data tr { break-inside: avoid; }
 .reader-flow .reader-writing td { min-height: 7.4mm; height: 7.4mm; }
+.reader-flow .write-line { box-sizing: border-box; max-width: 100%; }
 .reader-flow .reader-writing > thead th { text-transform: none; letter-spacing: normal; }
 .reader-flow .reader-wide-form th:first-child { width: 10%; }
 .reader-flow .reader-wide-form th:nth-child(2), .reader-flow .reader-wide-form th:nth-child(3) { width: 45%; }

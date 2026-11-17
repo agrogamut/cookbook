@@ -32,7 +32,7 @@ func (b *budget) validateBlocks(blocks []Block) error {
 	if b.blocks > MaxBlocks {
 		return fmt.Errorf("too many blocks")
 	}
-	for _, block := range blocks {
+	for i, block := range blocks {
 		kinds := 0
 		for _, present := range []bool{block.Paragraph != nil, block.Table != nil, block.Image != nil} {
 			if present {
@@ -41,6 +41,27 @@ func (b *budget) validateBlocks(blocks []Block) error {
 		}
 		if kinds != 1 {
 			return fmt.Errorf("block must contain exactly one paragraph, table or image")
+		}
+		switch block.Role {
+		case "":
+		case "domain":
+			if block.Table == nil || len(block.Table.Rows) != 1 || len(block.Table.Rows[0]) != 5 {
+				return fmt.Errorf("domain role requires five source fields")
+			}
+		case "safety-record":
+			if block.Table == nil || len(block.Table.Rows) != 2 || len(block.Table.Rows[0]) != 4 || len(block.Table.Rows[1]) != 4 {
+				return fmt.Errorf("safety role requires a rule and its evidence")
+			}
+		case "warning-heading", "note-heading", "tracker-warning-heading":
+			if block.Paragraph == nil || i+1 == len(blocks) || blocks[i+1].Paragraph == nil || blocks[i+1].Role != strings.TrimSuffix(block.Role, "-heading")+"-body" {
+				return fmt.Errorf("callout heading requires its matching body")
+			}
+		case "warning-body", "note-body", "tracker-warning-body":
+			if block.Paragraph == nil || i == 0 || blocks[i-1].Role != strings.TrimSuffix(block.Role, "-body")+"-heading" {
+				return fmt.Errorf("callout body requires its matching heading")
+			}
+		default:
+			return fmt.Errorf("unknown block presentation role %q", block.Role)
 		}
 		if img := block.Image; img != nil {
 			if err := b.string(img.Alt); err != nil {
