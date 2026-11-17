@@ -353,7 +353,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 			module.Blocks = append(module.Blocks, nativeText(module.Gap))
 			module.Gap = ""
 		}
-		n.nativeOwnBlocks(nativeModulePath(form.book, key), form.blocks, len(module.Blocks), nativeFallbackOwner{Source: "assembled-form", Revision: nativeObjectHash(form.blocks), Field: key}, true)
+		n.nativeOwnBlocks(nativeModulePath(form.book, key), form.blocks, len(module.Blocks), nativeFallbackOwner{Source: "assembled-form", Revision: nativeContentHash(form.blocks), Field: key}, true)
 		module.Blocks = append(module.Blocks, form.blocks...)
 		n.Books[form.book-1].Modules[key] = module
 	}

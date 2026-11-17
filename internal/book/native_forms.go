@@ -12,7 +12,10 @@ func nativeSignoff(child ChildSummary, meta Metadata, credits []CreditRow) []boo
 	}
 	b := []bookdocx.Block{nativeText("Sign-off"), nativeText(fmt.Sprintf("For %s; release %s; generated %s.", child.DisplayName, meta.ReleaseID, meta.GenerationDate.Format("2006-01-02")))}
 	for _, credit := range credits {
-		b = append(b, nativeText(credit.Role), nativeWritingTable([]string{"Printed name", "Signature", "Date"}, [][]string{{credit.Name, "", ""}}, 0))
+		heading := nativeText(credit.Role)
+		table := nativeWritingTable([]string{"Printed name", "Signature", "Date"}, [][]string{{credit.Name, "", ""}}, 0)
+		heading.Role, table.Role = "signoff-heading", "signoff-table"
+		b = append(b, heading, table)
 	}
 	return b
 }

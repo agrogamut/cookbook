@@ -454,6 +454,11 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 	}
 	for i := 0; i < len(blocks); i++ {
 		b := blocks[i]
+		if b.Role == "signoff-heading" {
+			readerRow(out, readerSignoff(*b.Paragraph, *blocks[i+1].Table))
+			i++
+			continue
+		}
 		if b.Role == "domain" {
 			row := b.Table.Rows[0]
 			for j, label := range []string{"What is typical", "Goal"} {
@@ -538,6 +543,10 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 			readerRow(out, readerTable(*b.Table))
 		}
 	}
+}
+
+func readerSignoff(heading bookdocx.Paragraph, table bookdocx.Table) string {
+	return `<div class="reader-signoff"><p>` + readerRuns(heading) + `</p>` + readerWritingTable(table) + `</div>`
 }
 
 func readerCallout(kind, heading, body string) string {
@@ -710,7 +719,13 @@ func readerProvenance(out *strings.Builder, blocks []bookdocx.Block, context rea
 	for _, record := range records {
 		var body strings.Builder
 		fmt.Fprintf(&body, `<table class="reader-compact reader-provenance"><thead><tr><th>%s: %s</th></tr></thead><tbody>`, html.EscapeString(labels[0]), html.EscapeString(record.id))
-		for _, block := range record.blocks {
+		for i := 0; i < len(record.blocks); i++ {
+			block := record.blocks[i]
+			if block.Role == "signoff-heading" {
+				readerRow(&body, readerSignoff(*block.Paragraph, *record.blocks[i+1].Table))
+				i++
+				continue
+			}
 			class := ""
 			if block.Paragraph != nil {
 				var text strings.Builder

@@ -175,6 +175,7 @@ func TestNativeReleaseJourney(t *testing.T) {
 				if err != nil || strings.Contains(strings.ToLower(string(output)), "warning") {
 					t.Fatalf("final %s/%s PDF structure: %v: %s", lang, name, err, output)
 				}
+				assertNativeSignoffPagePairs(t, path)
 			}
 			if fixture.uploads {
 				path := filepath.Join(t.TempDir(), "localized-annex.pdf")

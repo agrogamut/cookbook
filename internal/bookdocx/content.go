@@ -60,6 +60,15 @@ func (b *budget) validateBlocks(blocks []Block) error {
 			if block.Paragraph == nil || i == 0 || blocks[i-1].Role != strings.TrimSuffix(block.Role, "-body")+"-heading" {
 				return fmt.Errorf("callout body requires its matching heading")
 			}
+		case "signoff-heading":
+			if block.Paragraph == nil || i+1 == len(blocks) || blocks[i+1].Role != "signoff-table" || blocks[i+1].Table == nil {
+				return fmt.Errorf("sign-off heading requires its matching table")
+			}
+		case "signoff-table":
+			t := block.Table
+			if i == 0 || blocks[i-1].Role != "signoff-heading" || blocks[i-1].Paragraph == nil || t == nil || !t.Writable || !t.Header || len(t.Rows) != 2 || len(t.Rows[0]) != 3 {
+				return fmt.Errorf("sign-off table requires its role and one three-column writing row")
+			}
 		default:
 			return fmt.Errorf("unknown block presentation role %q", block.Role)
 		}
