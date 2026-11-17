@@ -386,7 +386,11 @@ func (n *NativeSet) nativeOwnRecipe(key string, entry int, r RecipeCard, meal st
 		}
 		for i := range blocks {
 			field, ordinal, raw := fmt.Sprintf("card-part-%d", part), 0, nativeCardPartSource(original, part)
-			if part == 44 && i < len(r.Ingredients) {
+			if part == 43 && i >= 5 {
+				field, raw = "recipe-metadata", nativeObjectHash(original.Meta)
+			} else if part == 47 && i >= 2 && (original.ModificationNote != nil || len(original.SelectionReasons) > 0) {
+				field, raw = "recipe-context", nativeObjectHash([]any{original.ModificationNote, original.SelectionReasons, original.NutritionTags, original.SourceFields})
+			} else if part == 44 && i < len(r.Ingredients) {
 				field, ordinal = "Ingredient_Names", r.Ingredients[i].SourceOrdinal
 				if ordinal == 0 {
 					ordinal = i + 1

@@ -72,8 +72,8 @@ func (b *budget) validateBlocks(blocks []Block) error {
 				return fmt.Errorf("table requires 1 to %d rows", MaxTableRows)
 			}
 			cols := len(t.Rows[0])
-			if cols < 1 || cols > 6 {
-				return fmt.Errorf("table requires 1 to 6 columns")
+			if cols < 1 || cols > 7 {
+				return fmt.Errorf("table requires 1 to 7 columns")
 			}
 			for _, row := range t.Rows {
 				b.cells += len(row)
@@ -185,6 +185,9 @@ func renderBlocks(blocks []Block, language, pPr string, width int, images *image
 			b.WriteString("<w:tr><w:trPr><w:cantSplit/>")
 			if i == 0 && t.Header {
 				b.WriteString("<w:tblHeader/>")
+			}
+			if t.Writable && !(i == 0 && t.Header) {
+				b.WriteString(`<w:trHeight w:val="420" w:hRule="atLeast"/>`)
 			}
 			b.WriteString("</w:trPr>")
 			for _, v := range row {

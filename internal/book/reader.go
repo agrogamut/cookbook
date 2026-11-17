@@ -17,7 +17,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
-const ReaderLayoutVersion = "pink-flow-v2"
+const ReaderLayoutVersion = "pink-flow-v3"
 
 type ReaderOptions struct {
 	Book1 *Book1
@@ -500,7 +500,7 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 
 // Module roles identify the native field contract without changing source text cells.
 func readerRecordKind(code string, table *bookdocx.Table) string {
-	if table == nil || len(table.Rows) == 0 {
+	if table == nil || len(table.Rows) == 0 || table.Writable {
 		return ""
 	}
 	columns := len(table.Rows[0])
@@ -682,6 +682,9 @@ func readerProvenance(out *strings.Builder, blocks []bookdocx.Block, context rea
 }
 
 func readerTable(t bookdocx.Table) string {
+	if t.Writable && t.Header {
+		return readerWritingTable(t)
+	}
 	var out strings.Builder
 	stacked := false
 	for _, row := range t.Rows {
@@ -696,7 +699,7 @@ func readerTable(t bookdocx.Table) string {
 			}
 		}
 	}
-	if stacked {
+	if stacked && !t.Writable {
 		out.WriteString(`<div class="reader-records">`)
 		for i, row := range t.Rows {
 			class := "reader-record"
@@ -718,7 +721,11 @@ func readerTable(t bookdocx.Table) string {
 		}
 		out.WriteString("</div>")
 	} else {
-		out.WriteString(`<table class="reader-data">`)
+		class := "reader-data"
+		if t.Writable {
+			class += " reader-writing"
+		}
+		out.WriteString(`<table class="` + class + `">`)
 		for i, row := range t.Rows {
 			if i == 0 {
 				if t.Header {
@@ -733,7 +740,11 @@ func readerTable(t bookdocx.Table) string {
 				tag = "th"
 			}
 			for _, cell := range row {
-				fmt.Fprintf(&out, "<%s>%s</%s>", tag, html.EscapeString(cell), tag)
+				content := html.EscapeString(cell)
+				if t.Writable && cell == "" && tag == "td" {
+					content = `<span class="write-line"></span>`
+				}
+				fmt.Fprintf(&out, "<%s>%s</%s>", tag, content, tag)
 			}
 			out.WriteString("</tr>")
 			if i == 0 && t.Header {
@@ -743,4 +754,59 @@ func readerTable(t bookdocx.Table) string {
 		out.WriteString("</tbody></table>")
 	}
 	return out.String()
+}
+
+func readerWritingTable(t bookdocx.Table) string {
+	var out strings.Builder
+	var short [][]string
+	flush := func() {
+		if len(short) == 0 {
+			return
+		}
+		class := "reader-data reader-writing"
+		if len(t.Rows[0]) == 3 && t.Rows[0][0] == "Row" && t.Rows[0][1] == "Field" && t.Rows[0][2] == "Recorded value" {
+			class += " reader-wide-form"
+		}
+		fmt.Fprintf(&out, `<table class="%s"><thead><tr>`, class)
+		for _, label := range t.Rows[0] {
+			fmt.Fprintf(&out, `<th scope="col">%s</th>`, html.EscapeString(label))
+		}
+		out.WriteString(`</tr></thead><tbody>`)
+		for _, row := range short {
+			out.WriteString(`<tr>`)
+			for _, value := range row {
+				fmt.Fprintf(&out, `<td>%s</td>`, readerWritingValue(value))
+			}
+			out.WriteString(`</tr>`)
+		}
+		out.WriteString(`</tbody></table>`)
+		short = nil
+	}
+	for i, row := range t.Rows[1:] {
+		long := false
+		for _, value := range row {
+			long = long || readerLongField(value)
+		}
+		if !long {
+			short = append(short, row)
+			continue
+		}
+		flush()
+		identity := fmt.Sprintf("%d", i+1)
+		if row[0] != "" && !readerLongField(row[0]) {
+			identity += ". " + row[0]
+		}
+		for j, value := range row {
+			fmt.Fprintf(&out, `<table class="reader-compact reader-writing reader-field-value"><thead><tr><th>%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, html.EscapeString(identity), html.EscapeString(t.Rows[0][j]), readerWritingValue(value))
+		}
+	}
+	flush()
+	return out.String()
+}
+
+func readerWritingValue(value string) string {
+	if value == "" {
+		return `<span class="write-line"></span>`
+	}
+	return html.EscapeString(value)
 }

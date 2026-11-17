@@ -43,6 +43,10 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .domain-limit { font-size: 14pt; font-weight: 700; font-style: normal; }
 .reader-flow .reader-data { margin: 0 0 4mm; break-inside: auto; }
 .reader-flow .reader-data tr { break-inside: avoid; }
+.reader-flow .reader-writing td { min-height: 7.4mm; height: 7.4mm; }
+.reader-flow .reader-writing > thead th { text-transform: none; letter-spacing: normal; }
+.reader-flow .reader-wide-form th:first-child { width: 10%; }
+.reader-flow .reader-wide-form th:nth-child(2), .reader-flow .reader-wide-form th:nth-child(3) { width: 45%; }
 .reader-flow .reader-record { margin: 0 0 5mm; }
 .reader-flow .reader-short-record { break-inside: avoid; }
 .reader-flow .reader-compact { margin: 0 0 3mm; table-layout: fixed; break-inside: auto; }

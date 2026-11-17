@@ -39,8 +39,9 @@ type Run struct {
 	Italic bool
 }
 type Table struct {
-	Rows   [][]string
-	Header bool
+	Rows     [][]string
+	Header   bool
+	Writable bool `json:"Writable,omitempty"`
 }
 type Omission struct{ Module, Reason string }
 type Document struct {
