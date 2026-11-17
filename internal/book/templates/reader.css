@@ -13,6 +13,8 @@ html:root {
   --font-sans: "Poppins", var(--font-indic-sans);
 }
 .cover h1 { overflow-wrap: anywhere; }
+.book2 .cover .cover-kicker { margin-bottom: 3mm; }
+.book2 .cover h1 { margin-bottom: 2mm; }
 .reader-cover-long-name .cover h1 { font-size: 26pt; }
 .reader-cover-longest-name .cover h1 { font-size: 20pt; }
 .book2.reader-cover-longest-name .cover.no-photo .cover-card { margin-top: 12mm; }

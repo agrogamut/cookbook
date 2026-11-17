@@ -55,6 +55,11 @@ func TestReaderFormattingNativeGeometry(t *testing.T) {
 							const cover = document.querySelector('.cover').getBoundingClientRect();
 							const title = document.querySelector('.cover h1');
 							const range = document.createRange(); range.selectNodeContents(title);
+							if (document.body.classList.contains('book2')) {
+								const separator = document.querySelector('.cover-kicker').getBoundingClientRect();
+								const firstLine = range.getClientRects()[0];
+								if (!firstLine || firstLine.top - separator.bottom < 2) failures.push('cover title touches separator: gap=' + (firstLine ? firstLine.top - separator.bottom : 'missing'));
+							}
 							for (const rect of range.getClientRects()) {
 								if (rect.left < cover.left - 0.1 || rect.right > cover.right + 0.1 || rect.bottom > cover.bottom + 0.1) failures.push('cover text outside cover');
 							}
@@ -76,7 +81,7 @@ func TestReaderFormattingNativeGeometry(t *testing.T) {
 					if len(failures) != 0 {
 						t.Errorf("name length %d: %v", len(name), failures)
 					}
-					if number == 2 && len(name) == 100 {
+					if number == 2 && (len(name) == 100 || name == "PARITY_B2_Child_DisplayName") {
 						ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 						pdf, err := PrintPDF(ctx, []byte(document), Metadata{Language: language})
 						cancel()
@@ -90,7 +95,7 @@ func TestReaderFormattingNativeGeometry(t *testing.T) {
 						if err := os.MkdirAll(dir, 0700); err != nil {
 							t.Fatal(err)
 						}
-						path := filepath.Join(dir, "cover-100-"+language+".pdf")
+						path := filepath.Join(dir, fmt.Sprintf("cover-%d-%s.pdf", len(name), language))
 						text, _ := parityPDFText(t, path, pdf)
 						if !strings.Contains(text, name) {
 							t.Fatal("printed long name lost characters")
