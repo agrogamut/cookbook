@@ -1,19 +1,27 @@
 package book
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
+	"image"
+	"image/jpeg"
 	"strings"
 	"testing"
 )
 
 // A 1x1 PNG, the smallest real image, so the test exercises decoding rather than a string
 // that merely looks like base64.
-const onePixelPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+const onePixelPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+const onePixelWebP = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vz0AAA="
 
 func TestParsePhotoAcceptsRealImages(t *testing.T) {
-	for _, mt := range []string{"image/png", "image/jpeg", "image/webp"} {
-		got, err := ParsePhoto("data:"+mt+";base64,"+onePixelPNG, " family photo ")
+	var jpg bytes.Buffer
+	if err := jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 1, 1)), nil); err != nil {
+		t.Fatal(err)
+	}
+	for mt, payload := range map[string]string{"image/png": onePixelPNG, "image/jpeg": base64.StdEncoding.EncodeToString(jpg.Bytes()), "image/webp": onePixelWebP} {
+		got, err := ParsePhoto("data:"+mt+";base64,"+payload, " family photo ")
 		if err != nil {
 			t.Fatalf("%s: %v", mt, err)
 		}
@@ -89,5 +97,22 @@ func TestParsePhotoReencodesFromValidatedBytes(t *testing.T) {
 	}
 	if strings.ContainsAny(string(got.DataURI), "\n\r ") {
 		t.Fatalf("the rebuilt URI must carry no whitespace: %q", got.DataURI)
+	}
+}
+
+func TestParsePhotoRejectsTruncatedSupportedFormats(t *testing.T) {
+	var jpg bytes.Buffer
+	if err := jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil); err != nil {
+		t.Fatal(err)
+	}
+	pngBytes, _ := base64.StdEncoding.DecodeString(onePixelPNG)
+	webpBytes, _ := base64.StdEncoding.DecodeString(onePixelWebP)
+	for media, data := range map[string][]byte{"image/png": pngBytes, "image/jpeg": jpg.Bytes(), "image/webp": webpBytes} {
+		t.Run(media, func(t *testing.T) {
+			data = data[:len(data)-12]
+			if _, err := ParsePhoto("data:"+media+";base64,"+base64.StdEncoding.EncodeToString(data), ""); err == nil {
+				t.Fatal("truncated image accepted")
+			}
+		})
 	}
 }

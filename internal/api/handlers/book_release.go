@@ -39,7 +39,7 @@ func (h *Handlers) GenerateBookReleases(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusConflict, "This registration has no child record yet.")
 		return
 	}
-	s, photo, parentsPhoto, prescriptionPhoto, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
@@ -58,7 +58,7 @@ func (h *Handlers) GenerateBookReleases(w http.ResponseWriter, r *http.Request) 
 	s.ChildID = childID
 	s.DisplayName = childName
 	s.DateOfBirth = dateOfBirth
-	resp, set, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto)
+	resp, set, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
 	if !ok {
 		return
 	}

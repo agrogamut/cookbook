@@ -60,22 +60,27 @@ func (h *Handlers) loadBookProfile(w http.ResponseWriter, r *http.Request, child
 func (h *Handlers) renderBookHTML(w http.ResponseWriter, r *http.Request, s profile.Stored, kind string) (htmlDoc []byte, meta book.Metadata, omissions []string, ok bool) {
 	ctx := r.Context()
 	asOf := time.Now().UTC()
+	opts, valid := decodeStoredBookOptions(w, r)
+	if !valid {
+		return nil, book.Metadata{}, nil, false
+	}
+	opts = append(opts, book.WithDrafter(h.drafter))
 
 	var data any
 	var bookKind book.Kind
 	switch kind {
 	case "book1":
-		b1, dropped, err := book.AssembleBook1(ctx, h.pool, s, asOf, book.WithDrafter(h.drafter))
+		b1, dropped, err := book.AssembleBook1(ctx, h.pool, s, asOf, opts...)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "book1 assembly failed: "+err.Error())
+			writeError(w, bookAssemblyStatus(err), "book1 assembly failed: "+err.Error())
 			return nil, book.Metadata{}, nil, false
 		}
 		data, meta, omissions, bookKind = b1, b1.Metadata, dropped, book.Kind1
 
 	case "book2":
-		b2, dropped, err := book.AssembleBook2(ctx, h.pool, s, asOf, book.WithDrafter(h.drafter))
+		b2, dropped, err := book.AssembleBook2(ctx, h.pool, s, asOf, opts...)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "book2 assembly failed: "+err.Error())
+			writeError(w, bookAssemblyStatus(err), "book2 assembly failed: "+err.Error())
 			return nil, book.Metadata{}, nil, false
 		}
 		data, meta, omissions, bookKind = b2, b2.Metadata, dropped, book.Kind2

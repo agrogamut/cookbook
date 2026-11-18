@@ -159,7 +159,7 @@ func (s Stored) ToChildProfile(asOf time.Time) (models.ChildProfile, []string, e
 			// AS-002: hard_block = N. Ranks down, raises a review flag, never filters.
 			cp.SuspectedAllergens = append(cp.SuspectedAllergens, a.Group)
 			notes = append(notes, fmt.Sprintf(
-				"%s is suspected, not confirmed: it ranks recipes down and raises a review flag, and does not exclude anything (AS-002)", a.Group))
+				"%s is suspected, not confirmed: matching recorded tags may lower recipe rankings; this does not exclude existing recipes (AS-002)", a.Group))
 		case "resolved":
 			notes = append(notes, fmt.Sprintf(
 				"%s is recorded as resolved and excludes nothing; it is kept in history", a.Group))
@@ -201,9 +201,7 @@ func (s Stored) ToChildProfile(asOf time.Time) (models.ChildProfile, []string, e
 //
 // Two cases, and the difference matters:
 //
-//   - A condition past a stated window is dropped. A diarrhoea flag entered three weeks
-//     ago must stop pushing NT12, or every later generation is distorted by a fact that
-//     is no longer true.
+//   - A condition past a stated window is dropped from clinical flags and feeding notes.
 //   - A condition with no stated window is KEPT and reported as possibly stale. Dropping
 //     it would mean inventing an expiry the provider has not given (outstanding question
 //     12), and several acute triggers escalate -- failing to apply one is the dangerous
@@ -226,7 +224,7 @@ func acuteStatus(c ClinicalCondition, asOf time.Time) (live bool, note string) {
 
 	if days > *c.ExpiresAfterDays {
 		return false, fmt.Sprintf(
-			"%s is acute, entered %d days ago, past its %d-day window; it no longer drives a nutrition target",
+			"%s is acute, entered %d days ago, past its %d-day window; it is no longer applied to clinical flags or feeding notes",
 			c.TriggerField, days, *c.ExpiresAfterDays)
 	}
 	return true, ""
@@ -234,11 +232,34 @@ func acuteStatus(c ClinicalCondition, asOf time.Time) (live bool, note string) {
 
 // Save upserts the profile and replaces its child rows in one transaction.
 //
-// Child rows are deleted and reinserted rather than individually reconciled: a profile is
-// small, the write is transactional, and the alternative is a per-row diff that can leave
-// a stale measurement behind. This is the same upsert-and-sweep contract the workbook
-// importer holds itself to, at a much smaller scale.
+// Existing child row identities and recording timestamps survive replacement.
 func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
+	return SaveSelected(ctx, pool, s, Collections{true, true, true, true})
+}
+
+// Collections identifies which child collections a write explicitly replaces.
+type Collections struct {
+	Growth, Allergens, Preferences, Conditions bool
+}
+
+// SaveSelected serializes writes on the parent row before replacing supplied collections.
+// Omitted collections are never loaded or rewritten, preserving concurrent history writes.
+func SaveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Collections) error {
+	if !replace.Growth {
+		s.Growth = nil
+	}
+	if !replace.Allergens {
+		s.Allergens = nil
+	}
+	if !replace.Preferences {
+		s.Preferences = nil
+	}
+	if !replace.Conditions {
+		s.Conditions = nil
+	}
+	if err := uniqueCollectionKeys(s); err != nil {
+		return err
+	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("profile: begin: %w", err)
@@ -276,11 +297,47 @@ func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
 		return fmt.Errorf("profile: upsert %s: %w", s.ChildID, err)
 	}
 
-	for _, table := range []string{
-		"child_growth_measurement", "child_allergen", "child_preference", "child_clinical_condition",
-	} {
+	var dates []time.Time
+	var allergens, ingredients, kinds, triggers []string
+	for _, g := range s.Growth {
+		dates = append(dates, g.MeasuredOn)
+	}
+	for _, a := range s.Allergens {
+		allergens = append(allergens, a.Group)
+	}
+	for _, p := range s.Preferences {
+		ingredients = append(ingredients, p.IngredientID)
+		kinds = append(kinds, p.Kind)
+	}
+	for _, c := range s.Conditions {
+		triggers = append(triggers, c.TriggerField)
+	}
+	tables := []struct {
+		name      string
+		replace   bool
+		predicate string
+		args      []any
+	}{
+		{"child_growth_measurement", replace.Growth, "NOT (measured_on = ANY($2::date[]))", []any{dates}},
+		{"child_allergen", replace.Allergens, "NOT (allergen_group = ANY($2::text[]))", []any{allergens}},
+		{"child_preference", replace.Preferences, "NOT EXISTS (SELECT 1 FROM unnest($2::text[], $3::text[]) AS supplied(ingredient_id, kind) WHERE supplied.ingredient_id=child_preference.ingredient_id AND supplied.kind=child_preference.kind)", []any{ingredients, kinds}},
+		{"child_clinical_condition", replace.Conditions, "NOT (trigger_field = ANY($2::text[]))", []any{triggers}},
+	}
+	for _, selected := range tables {
+		if !selected.replace {
+			continue
+		}
+		table := selected.name
 		// Table names come from this literal list, never from input.
-		if _, err := tx.Exec(ctx, "DELETE FROM "+table+" WHERE child_id = $1", s.ChildID); err != nil {
+		predicate := selected.predicate
+		args := append([]any{s.ChildID}, selected.args...)
+		if (table == "child_growth_measurement" && len(dates) == 0) ||
+			(table == "child_allergen" && len(allergens) == 0) ||
+			(table == "child_preference" && len(ingredients) == 0) ||
+			(table == "child_clinical_condition" && len(triggers) == 0) {
+			predicate, args = "true", []any{s.ChildID}
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM "+table+" WHERE child_id = $1 AND "+predicate, args...); err != nil {
 			return fmt.Errorf("profile: clear %s for %s: %w", table, s.ChildID, err)
 		}
 	}
@@ -290,7 +347,12 @@ func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
 			INSERT INTO child_growth_measurement (child_id, measured_on, weight_kg, height_cm,
 				head_circumference_cm, bmi_for_age_z, weight_for_age_z, height_for_age_z,
 				interpretation, measured_by)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,nullif($9,''),$10)`,
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,nullif($9,''),$10)
+			ON CONFLICT (child_id, measured_on) DO UPDATE SET
+			weight_kg=excluded.weight_kg, height_cm=excluded.height_cm,
+			head_circumference_cm=excluded.head_circumference_cm, bmi_for_age_z=excluded.bmi_for_age_z,
+			weight_for_age_z=excluded.weight_for_age_z, height_for_age_z=excluded.height_for_age_z,
+			interpretation=excluded.interpretation, measured_by=excluded.measured_by`,
 			s.ChildID, g.MeasuredOn, g.WeightKg, g.HeightCm, g.HeadCircumferenceCm,
 			g.BMIForAgeZ, g.WeightForAgeZ, g.HeightForAgeZ, g.Interpretation, g.MeasuredBy)
 		if err != nil {
@@ -303,7 +365,10 @@ func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
 		_, err = tx.Exec(ctx, `
 			INSERT INTO child_allergen (child_id, allergen_group, status, severity, source,
 				last_reaction_on, entered_by)
-			VALUES ($1,$2,$3,nullif($4,''),$5,$6,$7)`,
+			VALUES ($1,$2,$3,nullif($4,''),$5,$6,$7)
+			ON CONFLICT (child_id, allergen_group) DO UPDATE SET
+			status=excluded.status, severity=excluded.severity, source=excluded.source,
+			last_reaction_on=excluded.last_reaction_on, entered_by=excluded.entered_by`,
 			s.ChildID, a.Group, a.Status, a.Severity, defaultSource(a.Source),
 			a.LastReactionOn, defaultActor(a.EnteredBy, s.CreatedBy))
 		if err != nil {
@@ -314,7 +379,8 @@ func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
 	for _, p := range s.Preferences {
 		_, err = tx.Exec(ctx, `
 			INSERT INTO child_preference (child_id, ingredient_id, kind, entered_by)
-			VALUES ($1,$2,$3,$4)`,
+			VALUES ($1,$2,$3,$4)
+			ON CONFLICT (child_id, ingredient_id, kind) DO UPDATE SET entered_by=excluded.entered_by`,
 			s.ChildID, p.IngredientID, p.Kind, defaultActor(p.EnteredBy, s.CreatedBy))
 		if err != nil {
 			return fmt.Errorf("profile: insert preference %s for %s: %w", p.IngredientID, s.ChildID, err)
@@ -325,7 +391,11 @@ func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
 		_, err = tx.Exec(ctx, `
 			INSERT INTO child_clinical_condition (child_id, trigger_field, flag_value, class,
 				onset_date, expires_after_days, specialist_target_id, entered_by)
-			VALUES ($1,$2,$3,$4,$5,$6,nullif($7,''),$8)`,
+			VALUES ($1,$2,$3,$4,$5,$6,nullif($7,''),$8)
+			ON CONFLICT (child_id, trigger_field) DO UPDATE SET
+			flag_value=excluded.flag_value, class=excluded.class, onset_date=excluded.onset_date,
+			expires_after_days=excluded.expires_after_days, specialist_target_id=excluded.specialist_target_id,
+			entered_by=excluded.entered_by`,
 			s.ChildID, c.TriggerField, c.FlagValue, c.Class, c.OnsetDate,
 			c.ExpiresAfterDays, c.SpecialistTargetID, defaultActor(c.EnteredBy, s.CreatedBy))
 		if err != nil {
@@ -335,6 +405,39 @@ func Save(ctx context.Context, pool *pgxpool.Pool, s Stored) error {
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("profile: commit %s: %w", s.ChildID, err)
+	}
+	return nil
+}
+
+func uniqueCollectionKeys(s Stored) error {
+	seen := map[[3]string]bool{}
+	check := func(kind, key, extra string) error {
+		id := [3]string{kind, key, extra}
+		if seen[id] {
+			return fmt.Errorf("duplicate %s key %q: %w", kind, key, ErrInvalidProfile)
+		}
+		seen[id] = true
+		return nil
+	}
+	for _, g := range s.Growth {
+		if err := check("growth", g.MeasuredOn.UTC().Format("2006-01-02"), ""); err != nil {
+			return err
+		}
+	}
+	for _, a := range s.Allergens {
+		if err := check("allergen", a.Group, ""); err != nil {
+			return err
+		}
+	}
+	for _, p := range s.Preferences {
+		if err := check("preference", p.IngredientID, p.Kind); err != nil {
+			return err
+		}
+	}
+	for _, c := range s.Conditions {
+		if err := check("condition", c.TriggerField, ""); err != nil {
+			return err
+		}
 	}
 	return nil
 }

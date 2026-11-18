@@ -185,10 +185,14 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	if err != nil {
 		return Book1{}, nil, fmt.Errorf("book: derive engine input: %w", err)
 	}
+	cp.ClinicalMarker = cfg.clinicalMarker
 
 	targetCode, targetReason, err := engine.SelectTarget(ctx, pool, cp)
 	if err != nil {
 		return Book1{}, nil, fmt.Errorf("book: select nutrition target: %w", err)
+	}
+	if cp.ClinicalMarker != "" {
+		dropped = append(dropped, "Per-generation nutrition target: "+targetReason+". This selection is not saved to the child profile.")
 	}
 	nutritionTarget, err := loadNutritionTarget(ctx, pool, targetCode)
 	if err != nil {
@@ -199,6 +203,21 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		return Book1{}, nil, fmt.Errorf("book: load macro groups: %w", err)
 	}
 	dataQuality := dataQualityChecklist(s)
+	gaps, err := engine.AllergenScreeningGaps(ctx, pool, cp.Allergens)
+	if err != nil {
+		return Book1{}, nil, fmt.Errorf("book: allergen screening coverage: %w", err)
+	}
+	screeningWarning := allergenScreeningWarning(gaps)
+	if screeningWarning != "" {
+		dropped = append(dropped, screeningWarning)
+	}
+	suspectedWarning, err := suspectedAllergenRankingWarning(ctx, pool, cp.SuspectedAllergens)
+	if err != nil {
+		return Book1{}, nil, fmt.Errorf("book: suspected allergen ranking coverage: %w", err)
+	}
+	if suspectedWarning != "" {
+		dropped = append(dropped, suspectedWarning)
+	}
 	clinicalActions, err := engine.ActiveClinicalRuleActions(ctx, pool, cp)
 	if err != nil {
 		return Book1{}, nil, fmt.Errorf("book: load active clinical rule actions: %w", err)
@@ -224,7 +243,9 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			Sex:      s.Sex,
 			Language: defaultLanguage(s.LanguageID),
 			// Both lists, never only the confirmed one -- see allergyStatus.
-			AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens),
+			AllergyStatus:            allergyStatus(cp.Allergens, cp.SuspectedAllergens),
+			AllergenScreeningWarning: screeningWarning,
+			SuspectedAllergenWarning: suspectedWarning,
 		},
 		Letter:         letterPage(s.DisplayName),
 		SignoffCredits: signoffCredits(),
@@ -594,6 +615,12 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 
 	wfSec := whyTheseRecipesFitSection(cp, nutritionTarget.TargetName, targetReason,
 		clinicalDomainNames(clinicalActions))
+	if screeningWarning != "" {
+		wfSec.Prose = append(wfSec.Prose, screeningWarning)
+	}
+	if suspectedWarning != "" {
+		wfSec.Prose = append(wfSec.Prose, suspectedWarning)
+	}
 	if SectionHasContent(wfSec) {
 		b.Sections = insertWhyRecipesFitSection(b.Sections, wfSec)
 	}
@@ -1096,36 +1123,41 @@ func insertFoodGroupPrioritiesSection(sections []Section, sec Section) []Section
 func whyTheseRecipesFitSection(cp models.ChildProfile, targetName, targetReason string, clinicalDomains []string) Section {
 	var prose []string
 
-	if cp.DietType != "" {
+	if cp.DietType != "" || cp.Vegan {
 		diet := strings.ToLower(cp.DietType)
 		if cp.Vegan {
 			diet = "vegan"
 		}
 		prose = append(prose, fmt.Sprintf(
-			"This book only includes %s recipes, matching what your family told us.", diet))
+			"Recipe selection applies the recorded %s food practice. Non-vegetarian and eggetarian "+
+				"practices also permit vegetarian recipes; vegan selection additionally excludes recorded animal food groups and milk tags.", diet))
 	}
 	if len(cp.Allergens) > 0 {
 		prose = append(prose, fmt.Sprintf(
-			"Every recipe in this book excludes %s -- a confirmed allergy is a hard filter "+
-				"here, with no override.", strings.Join(cp.Allergens, ", ")))
+			"Confirmed allergies recorded: %s. Recipe selection excludes matching recorded allergen tags "+
+				"and documented ingredient overrides. This does not establish the absence of unrecorded allergens.", strings.Join(cp.Allergens, ", ")))
 	}
 	if len(cp.SuspectedAllergens) > 0 {
 		prose = append(prose, fmt.Sprintf(
-			"Recipes containing %s are ranked lower rather than excluded, because this is "+
-				"recorded as suspected, not confirmed.", strings.Join(cp.SuspectedAllergens, ", ")))
+			"Suspected allergies recorded: %s. Matching recorded tags lower the ranking of existing recipes; "+
+				"this declaration does not exclude those recipes.", strings.Join(cp.SuspectedAllergens, ", ")))
 	}
 	if cp.RegionCulture != "" {
 		prose = append(prose, fmt.Sprintf(
-			"Recipes are drawn from %s cuisine, matching your declared region.", cp.RegionCulture))
+			"Recipes matching the recorded region, %s, receive a ranking preference. Other regions remain eligible.", cp.RegionCulture))
 	}
 	if cp.BudgetBand != "" {
 		prose = append(prose, fmt.Sprintf(
-			"Recipes are filtered to your declared %s budget.", strings.ToLower(cp.BudgetBand)))
+			"Recipes matching the recorded %s budget receive a ranking preference. Other budget bands remain eligible.", strings.ToLower(cp.BudgetBand)))
+	}
+	if cp.MaxPrepTimeMin > 0 || cp.MaxCookTimeMin > 0 {
+		prose = append(prose, "Recorded preparation and cooking time limits narrow the recipe list when matches exist. "+
+			"If no recipes meet those limits, selection retains the recipes without applying the time limits.")
 	}
 	for _, domain := range clinicalDomains {
 		prose = append(prose, fmt.Sprintf(
-			"%s is factored into every chapter's recipe selection -- look for the \"Feeding "+
-				"note\" box on affected recipes.", domain))
+			"%s has matching recorded clinical rules. These rules do not exclude recipes or change their ranking; "+
+				"feeding notes may appear where supported content is available.", domain))
 	}
 	if targetName != "" {
 		prose = append(prose, fmt.Sprintf(
@@ -1213,7 +1245,7 @@ func dataQualityChecklist(s profile.Stored) []dataQualityRow {
 		{Field: "Growth measurement recorded", Recorded: len(s.Growth) > 0},
 		{Field: "Allergy status declared", Recorded: len(s.Allergens) > 0},
 		{Field: "Clinical condition history recorded", Recorded: len(s.Conditions) > 0},
-		{Field: "Feeding / diet practice declared", Recorded: s.DietType != ""},
+		{Field: "Feeding / diet practice declared", Recorded: s.DietType != "" || s.Vegan},
 		{Field: "Food preferences recorded", Recorded: len(s.Preferences) > 0},
 	}
 }

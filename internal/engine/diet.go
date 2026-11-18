@@ -38,6 +38,9 @@ var dietPermits = map[string][]string{
 // the spec" only demotes steps 3 and 6).
 func dietFilter(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile, candidateIDs []string) ([]string, models.StepResult, error) {
 	stepIn := len(candidateIDs)
+	if p.DietType == "" && p.Vegan {
+		p.DietType = "Vegetarian"
+	}
 	if p.DietType == "" || stepIn == 0 {
 		return candidateIDs, models.StepResult{
 			Step: 4, Name: "Declared food practice", Kind: "hard_filter",
