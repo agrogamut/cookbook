@@ -75,8 +75,19 @@ func TestProfilePreciseGrowthRoundTripAndConflicts(t *testing.T) {
 	wire["growth_revision"] = revision
 	row["height_cm"] = 96.54321098765432
 	row["interpretation"] = "explicit note edit"
+	if rec := request("PUT", encode()); rec.Code != 400 || !strings.Contains(rec.Body.String(), "exact_values") || snapshot() != before {
+		t.Fatalf("versioned rounded numeric input succeeded ambiguously: %d %s", rec.Code, rec.Body.String())
+	}
+	preciseEdit := strings.Replace(encode(), `"height_cm":96.54321098765432`, `"height_cm":96.543210987654322`, 1)
+	if preciseEdit == encode() {
+		t.Fatal("precision-edit token was not replaced")
+	}
+	if rec := request("PUT", preciseEdit); rec.Code != 400 || !strings.Contains(rec.Body.String(), "height_cm") || !strings.Contains(rec.Body.String(), "exact_values") || snapshot() != before {
+		t.Fatalf("deliberate beyond-float edit silently ignored: %d %s", rec.Code, rec.Body.String())
+	}
+	row["exact_values"] = exact
 	if rec := request("PUT", encode()); rec.Code != 200 {
-		t.Fatalf("versioned numeric metadata edit: %d %s", rec.Code, rec.Body.String())
+		t.Fatalf("versioned exact metadata edit: %d %s", rec.Code, rec.Body.String())
 	}
 	var decimal string
 	if err := h.pool.QueryRow(ctx, `SELECT height_cm::text FROM child_growth_measurement WHERE child_id=$1`, id).Scan(&decimal); err != nil || decimal != "96.543210987654321" {
@@ -156,5 +167,42 @@ func TestLegacyNumericTokensRetainInputDecimals(t *testing.T) {
 	}
 	if weight != "12.1234567890123456789" || height != "96.543210987654321" || z != "-1.234567890123456789" || scale != "2.5000" {
 		t.Fatalf("numeric input rounded: %s %s %s %s", weight, height, z, scale)
+	}
+}
+
+func TestVersionedEquivalentNumericValuePreservesScale(t *testing.T) {
+	r, h := profileRouter(t)
+	ctx := context.Background()
+	const id = "TEST-EQUIVALENT-NUMERIC-INPUT"
+	t.Cleanup(func() { _, _ = h.pool.Exec(ctx, `DELETE FROM child_profile WHERE child_id=$1`, id) })
+	request := func(body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest("PUT", "/api/profiles/"+id, strings.NewReader(body)))
+		return rec
+	}
+	rec := request(`{"date_of_birth":"2023-11-18","created_by":"test","growth":[{"measured_on":"2026-11-17","weight_kg":0,"height_cm":2.5000,"measured_by":"original"}]}`)
+	if rec.Code != 200 {
+		t.Fatal(rec.Body.String())
+	}
+	var wire map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &wire); err != nil {
+		t.Fatal(err)
+	}
+	row := wire["growth"].([]any)[0].(map[string]any)
+	delete(row, "exact_values")
+	row["weight_kg"] = json.Number("0e1000")
+	encoded, err := json.Marshal(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := request(string(encoded)); rec.Code != 200 {
+		t.Fatalf("equivalent decimals rejected: %d %s", rec.Code, rec.Body.String())
+	}
+	var height, weight string
+	if err := h.pool.QueryRow(ctx, `SELECT height_cm::text,weight_kg::text FROM child_growth_measurement WHERE child_id=$1`, id).Scan(&height, &weight); err != nil {
+		t.Fatal(err)
+	}
+	if height != "2.5000" || weight != "0" {
+		t.Fatalf("equivalent number changed scale or zero: %s %s", height, weight)
 	}
 }

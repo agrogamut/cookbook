@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/big"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -141,7 +142,7 @@ func legacyGrowthEqual(a, b []GrowthMeasurement) bool {
 	return true
 }
 
-func preserveUnchangedDecimals(incoming, current []GrowthMeasurement) {
+func preserveUnchangedDecimals(incoming, current []GrowthMeasurement, versioned bool) error {
 	byDate := map[string]GrowthMeasurement{}
 	for _, g := range current {
 		byDate[g.MeasuredOn.Format("2006-01-02")] = g
@@ -156,6 +157,9 @@ func preserveUnchangedDecimals(incoming, current []GrowthMeasurement) {
 		for j, key := range growthKeys {
 			value := *g.values()[j]
 			if reflect.DeepEqual(value, *old.values()[j]) {
+				if versioned && value != nil && *value != 0 && g.NumericText[key] != nil && !sameDecimal(*g.NumericText[key], *old.ExactValues[key]) {
+					return fmt.Errorf("growth %s %s differs from the recorded decimal beyond display precision; send exact_values to make the intended edit explicit: %w", g.MeasuredOn.Format("2006-01-02"), key, ErrInvalidProfile)
+				}
 				g.ExactValues[key] = old.ExactValues[key]
 			} else if value == nil {
 				g.ExactValues[key] = nil
@@ -167,4 +171,14 @@ func preserveUnchangedDecimals(incoming, current []GrowthMeasurement) {
 			}
 		}
 	}
+	return nil
+}
+
+func sameDecimal(a, b string) bool {
+	if a == b {
+		return true
+	}
+	left, leftOK := new(big.Rat).SetString(a)
+	right, rightOK := new(big.Rat).SetString(b)
+	return leftOK && rightOK && left.Cmp(right) == 0
 }

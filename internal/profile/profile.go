@@ -338,7 +338,9 @@ func saveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Col
 				replace.Growth, s.Growth = false, nil
 			}
 		}
-		preserveUnchangedDecimals(s.Growth, current)
+		if err := preserveUnchangedDecimals(s.Growth, current, checkRevision && s.GrowthRevision != ""); err != nil {
+			return err
+		}
 	}
 
 	var dates []time.Time
