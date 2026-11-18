@@ -290,10 +290,14 @@ func (h *Handlers) PutProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, badField)
 		return
 	}
-	if err := profile.SaveSelected(r.Context(), h.pool, s, profile.Collections{
+	if err := profile.SaveSelectedWithGrowthRevision(r.Context(), h.pool, s, profile.Collections{
 		Growth: d.Growth != nil, Allergens: d.Allergens != nil,
 		Preferences: d.Preferences != nil, Conditions: d.Conditions != nil,
 	}); err != nil {
+		if errors.Is(err, profile.ErrGrowthConflict) {
+			writeError(w, http.StatusConflict, err.Error())
+			return
+		}
 		if errors.Is(err, profile.ErrInvalidProfile) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return

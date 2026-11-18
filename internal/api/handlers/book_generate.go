@@ -59,6 +59,9 @@ type generateRequest struct {
 }
 
 type generateGrowthDTO struct {
+	ExactValues         map[string]*string `json:"exact_values,omitempty"`
+	numericPresent      map[string]bool
+	numericText         map[string]*string
 	MeasuredOn          string   `json:"measured_on"`
 	WeightKg            *float64 `json:"weight_kg,omitempty"`
 	HeightCm            *float64 `json:"height_cm,omitempty"`
@@ -68,6 +71,32 @@ type generateGrowthDTO struct {
 	HeightForAgeZ       *float64 `json:"height_for_age_z,omitempty"`
 	Interpretation      string   `json:"interpretation,omitempty"`
 	MeasuredBy          string   `json:"measured_by,omitempty"`
+}
+
+func (g *generateGrowthDTO) UnmarshalJSON(data []byte) error {
+	type plain generateGrowthDTO
+	var decoded plain
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*g = generateGrowthDTO(decoded)
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	g.numericPresent = map[string]bool{}
+	for key := range fields {
+		g.numericPresent[key] = true
+	}
+	g.numericText = map[string]*string{}
+	for _, key := range []string{"weight_kg", "height_cm", "head_circumference_cm", "bmi_for_age_z", "weight_for_age_z", "height_for_age_z"} {
+		g.numericText[key] = nil
+		if raw, ok := fields[key]; ok && string(raw) != "null" {
+			text := string(raw)
+			g.numericText[key] = &text
+		}
+	}
+	return nil
 }
 
 type generateConditionDTO struct {
@@ -106,13 +135,35 @@ func (g generateRequest) toStored() (profile.Stored, error) {
 			return profile.Stored{}, fmt.Errorf(
 				"growth measurement %d: measured_on %q is not a YYYY-MM-DD date", i+1, m.MeasuredOn)
 		}
-		s.Growth = append(s.Growth, profile.GrowthMeasurement{
+		measurement := profile.GrowthMeasurement{
 			MeasuredOn: on, WeightKg: m.WeightKg, HeightCm: m.HeightCm,
 			HeadCircumferenceCm: m.HeadCircumferenceCm,
 			BMIForAgeZ:          m.BMIForAgeZ, WeightForAgeZ: m.WeightForAgeZ,
 			HeightForAgeZ:  m.HeightForAgeZ,
 			Interpretation: m.Interpretation, MeasuredBy: m.MeasuredBy,
-		})
+			ExactValues: m.ExactValues,
+			NumericText: m.numericText,
+		}
+		if err := measurement.ApplyExactValues(); err != nil {
+			return profile.Stored{}, fmt.Errorf("growth measurement %d: %w", i+1, err)
+		}
+		if m.ExactValues != nil {
+			for _, field := range []struct {
+				key           string
+				number, exact *float64
+			}{
+				{"weight_kg", m.WeightKg, measurement.WeightKg}, {"height_cm", m.HeightCm, measurement.HeightCm},
+				{"head_circumference_cm", m.HeadCircumferenceCm, measurement.HeadCircumferenceCm},
+				{"bmi_for_age_z", m.BMIForAgeZ, measurement.BMIForAgeZ}, {"weight_for_age_z", m.WeightForAgeZ, measurement.WeightForAgeZ},
+				{"height_for_age_z", m.HeightForAgeZ, measurement.HeightForAgeZ},
+			} {
+				if (m.numericPresent[field.key] || field.number != nil) &&
+					((field.number == nil) != (field.exact == nil) || (field.number != nil && field.exact != nil && *field.number != *field.exact)) {
+					return profile.Stored{}, fmt.Errorf("growth measurement %d: %s conflicts with exact_values; send the intended decimal once", i+1, field.key)
+				}
+			}
+		}
+		s.Growth = append(s.Growth, measurement)
 	}
 	// Newest first, matching what profile.Load returns from the database. Book 1's growth
 	// table reverses it for display; anything else reading Growth[0] expects the latest.

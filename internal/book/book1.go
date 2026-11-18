@@ -251,7 +251,7 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		SignoffCredits: signoffCredits(),
 	}
 
-	// Most recent measurement only, formatted as recorded. Growth[0] is newest: profile.Load
+	// Most recent measurement only, rounded for display. Growth[0] is newest: profile.Load
 	// orders them that way.
 	if len(s.Growth) > 0 {
 		g := s.Growth[0]

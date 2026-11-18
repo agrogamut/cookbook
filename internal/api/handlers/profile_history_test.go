@@ -79,7 +79,7 @@ func TestProfileHistoryPresenceAndRoundTrip(t *testing.T) {
 	if after := snapshot(); !reflect.DeepEqual(before, after) {
 		t.Fatal("invalid update changed history")
 	}
-	cleared := `{"date_of_birth":"2023-11-18","created_by":"test","growth":[],"conditions":[],"preferences":[],"allergens":[]}`
+	cleared := `{"date_of_birth":"2023-11-18","created_by":"test","growth_revision":"` + details.GrowthRevision + `","growth":[],"conditions":[],"preferences":[],"allergens":[]}`
 	if rec := request("PUT", cleared); rec.Code != 200 {
 		t.Fatalf("clear %d: %s", rec.Code, rec.Body.String())
 	}
