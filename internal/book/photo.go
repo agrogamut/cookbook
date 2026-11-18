@@ -1,11 +1,17 @@
 package book
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"html/template"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"strings"
+
+	_ "golang.org/x/image/webp"
 )
 
 // ErrBadPhoto means the uploaded image was rejected. Reported to the operator rather than
@@ -13,14 +19,13 @@ import (
 // upload worked and the book simply has no picture.
 var ErrBadPhoto = errors.New("book: photo rejected")
 
-// maxPhotoBytes caps the decoded image.
-//
-// 8 MB is far more than a cover portrait needs and still well inside what a phone camera
-// produces, so an operator is not made to resize a photograph before they can use it. The
-// cap exists because the image is embedded in the HTML handed to Chromium: an unbounded one
-// is held in memory three times over -- request, document, print -- and on a small instance
-// that is the whole budget.
+// Cap the compressed image bytes embedded in the request and rendered documents.
 const maxPhotoBytes = 8 << 20
+
+// Limit pixel backing storage to 128 MiB at PNG's worst-case eight bytes per pixel.
+// This admits 12 MP uploads; larger captures must be resized before upload. Decoder
+// working memory is additional, so this is not a bound on total process memory.
+const maxPhotoPixels = (128 << 20) / 8
 
 // photoTypes is the allowlist of image formats a cover may carry.
 //
@@ -106,6 +111,19 @@ func ParsePhoto(dataURI, caption string) (*ChildPhoto, error) {
 	if len(decoded) > maxPhotoBytes {
 		return nil, fmt.Errorf("%w: image is %d bytes, over the %d byte limit",
 			ErrBadPhoto, len(decoded), maxPhotoBytes)
+	}
+	config, format, err := image.DecodeConfig(bytes.NewReader(decoded))
+	if err != nil {
+		return nil, fmt.Errorf("%w: image header cannot be decoded: %v", ErrBadPhoto, err)
+	}
+	if "image/"+format != mediaType {
+		return nil, fmt.Errorf("%w: declared %s does not match decoded image/%s", ErrBadPhoto, mediaType, format)
+	}
+	if config.Width <= 0 || config.Height <= 0 || config.Width > maxPhotoPixels/config.Height {
+		return nil, fmt.Errorf("%w: image dimensions %dx%d exceed the %d pixel limit; resize the image before uploading", ErrBadPhoto, config.Width, config.Height, maxPhotoPixels)
+	}
+	if _, _, err := image.Decode(bytes.NewReader(decoded)); err != nil {
+		return nil, fmt.Errorf("%w: image pixels cannot be decoded: %v", ErrBadPhoto, err)
 	}
 
 	// Re-encoded from the bytes that were actually validated, so whitespace or a stray

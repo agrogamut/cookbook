@@ -81,7 +81,13 @@ type mealCategory struct {
 type AssembleOption func(*assembleOptions)
 
 type assembleOptions struct {
-	drafter aidraft.Drafter
+	drafter        aidraft.Drafter
+	clinicalMarker string
+}
+
+// WithClinicalMarker applies an explicit selection to this generation only.
+func WithClinicalMarker(marker string) AssembleOption {
+	return func(o *assembleOptions) { o.clinicalMarker = marker }
 }
 
 // WithDrafter supplies the Drafter AssembleBook2 uses for clinical modification notes and the
@@ -114,6 +120,7 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	if err != nil {
 		return Book2{}, nil, fmt.Errorf("book: derive engine input: %w", err)
 	}
+	cp.ClinicalMarker = cfg.clinicalMarker
 
 	// One preliminary run with no meal type set. It existed for the special-care and clinical
 	// block checks, which are gone (SP1: see
@@ -123,6 +130,20 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	res, err := engine.Run(ctx, pool, cp)
 	if err != nil {
 		return Book2{}, nil, fmt.Errorf("book: run engine: %w", err)
+	}
+	if cp.ClinicalMarker != "" {
+		dropped = append(dropped, "Per-generation nutrition target: "+res.TargetReason+". This selection is not saved to the child profile.")
+	}
+	screeningWarning := allergenScreeningWarning(res.UnscreenedAllergens)
+	if screeningWarning != "" {
+		dropped = append(dropped, screeningWarning)
+	}
+	suspectedWarning, err := suspectedAllergenRankingWarning(ctx, pool, cp.SuspectedAllergens)
+	if err != nil {
+		return Book2{}, nil, fmt.Errorf("book: suspected allergen ranking coverage: %w", err)
+	}
+	if suspectedWarning != "" {
+		dropped = append(dropped, suspectedWarning)
 	}
 
 	// Read once, outside the per-category loop: which rules matter is a property of the
@@ -199,14 +220,14 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			// tries to reach the whole target from nothing but the allow-listed ingredients,
 			// exactly like it would for a genuinely unmapped category.
 			cards, note := topUpInvented(ctx, pool, cfg.drafter, cp, cat, version, res, nil)
+			if note != "" {
+				skipped = append(skipped, note)
+			}
 			if len(cards) == 0 {
 				skipped = append(skipped, omissionMealCategory+fmt.Sprintf(
 					"%s (%s) has no recipes mapped to it at all",
 					cat.ID, cat.Name))
 				continue
-			}
-			if note != "" {
-				skipped = append(skipped, note)
 			}
 			sections = append(sections, MealSection{
 				MealCategoryID: cat.ID, Title: cat.Name, TargetRecipeCount: cat.Target, Recipes: cards,
@@ -247,15 +268,15 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		}
 		if len(survivors) == 0 {
 			cards, note := topUpInvented(ctx, pool, cfg.drafter, cp, cat, version, res, nil)
+			if note != "" {
+				skipped = append(skipped, note)
+			}
 			if len(cards) == 0 {
 				skipped = append(skipped, omissionMealCategory+fmt.Sprintf(
 					"%s (%s) has %d recipes mapped to it, but none survived "+
-						"this child's age, allergy, clinical or diet filters",
+						"the recipe selection for this profile and meal category",
 					cat.ID, cat.Name, len(candidateIDs)))
 				continue
-			}
-			if note != "" {
-				skipped = append(skipped, note)
 			}
 			sections = append(sections, MealSection{
 				MealCategoryID: cat.ID, Title: cat.Name, TargetRecipeCount: cat.Target, Recipes: cards,
@@ -280,14 +301,14 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			// before reporting the omission, on the same footing as the other two empty-start
 			// branches above.
 			cards, note := topUpInvented(ctx, pool, cfg.drafter, cp, cat, version, res, nil)
+			if note != "" {
+				skipped = append(skipped, note)
+			}
 			if len(cards) == 0 {
 				skipped = append(skipped, omissionMealCategory+fmt.Sprintf(
 					"%s (%s) had %d surviving candidates but none could be "+
 						"loaded as a recipe card", cat.ID, cat.Name, len(survivors)))
 				continue
-			}
-			if note != "" {
-				skipped = append(skipped, note)
 			}
 			sections = append(sections, MealSection{
 				MealCategoryID: cat.ID, Title: cat.Name, TargetRecipeCount: cat.Target, Recipes: cards,
@@ -304,9 +325,10 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		if note != "" {
 			skipped = append(skipped, note)
 		}
-		// After the top-up, so the count reflects what actually prints. An invented card is
-		// drafted against the child's own age and never lands out of band, so it can only
-		// lower this proportion, never raise it.
+		// Count only the final printed cards, not candidates discarded by the chapter cap.
+		if len(cards) > maxRecipesPerSection {
+			cards = cards[:maxRecipesPerSection]
+		}
 		if n := outOfBandNote(cat, cards, catRes); n != "" {
 			skipped = append(skipped, n)
 		}
@@ -335,6 +357,10 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	}
 
 	numberBook(sections)
+	foodPractice := cp.DietType
+	if cp.Vegan {
+		foodPractice = "Vegan"
+	}
 
 	b := Book2{
 		Metadata: Metadata{
@@ -345,11 +371,14 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			Logo:           logoDataURI,
 		},
 		Child: ChildSummary{
-			DisplayName:   s.DisplayName,
-			AgeMonths:     cp.AgeMonths,
-			AgeLabel:      ageLabel(cp.AgeMonths),
-			FoodPractice:  cp.DietType,
-			AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens),
+			DisplayName:              s.DisplayName,
+			AgeMonths:                cp.AgeMonths,
+			AgeLabel:                 ageLabel(cp.AgeMonths),
+			FoodPractice:             foodPractice,
+			AllergyStatus:            allergyStatus(cp.Allergens, cp.SuspectedAllergens),
+			AllergenScreeningWarning: screeningWarning,
+			SuspectedAllergenWarning: suspectedWarning,
+			NutritionTargetReason:    res.TargetReason,
 		},
 		SafetySOP:      safetySOP,
 		HoneyRule:      honeyRule,
@@ -849,7 +878,7 @@ func outOfBandNote(cat mealCategory, cards []RecipeCard, res models.EngineResult
 	}
 	return fmt.Sprintf(
 		"%s (%s): %d of %d printed recipes are outside this child's age band. The corpus holds "+
-			"too few in-band recipes for this chapter, so the ranker filled it with the closest "+
+			"too few in-band recipes for this chapter, so the ranker filled it with other "+
 			"fits rather than printing a short chapter. The printed page does not mark them.",
 		cat.ID, cat.Name, n, len(cards))
 }

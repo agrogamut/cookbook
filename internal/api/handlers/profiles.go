@@ -252,14 +252,11 @@ func (h *Handlers) vocabulary(ctx context.Context, query string) ([]string, erro
 // PutProfile creates or replaces one child's stored profile. profile.Save is an upsert,
 // so PUT rather than POST: the same body sent twice leaves the same state.
 //
-// This endpoint writes only the fields the DTO carries. Growth measurements, preferences
-// and clinical conditions are part of profile.Stored and are deliberately not settable
-// here -- profile.Save clears and rewrites those child tables from the struct it is given,
-// so accepting a partial body for them would silently delete a child's growth history on
-// every profile edit. They need their own endpoints, which this does not add.
+// Omitted or null collections preserve history. An explicit array replaces that collection;
+// an empty array clears it. All replacements share the parent upsert transaction.
 func (h *Handlers) PutProfile(w http.ResponseWriter, r *http.Request) {
 	childID := chi.URLParam(r, "childID")
-	var d profileDTO
+	var d profileDetailsDTO
 	if err := json.NewDecoder(r.Body).Decode(&d); err != nil {
 		writeError(w, http.StatusBadRequest, "malformed profile body: "+err.Error())
 		return
@@ -275,7 +272,7 @@ func (h *Handlers) PutProfile(w http.ResponseWriter, r *http.Request) {
 		d.CreatedBy = actor.ID
 	}
 
-	s, err := fromDTO(d)
+	s, err := d.toStored()
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid profile field: "+err.Error())
 		return
@@ -293,11 +290,22 @@ func (h *Handlers) PutProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, badField)
 		return
 	}
-	if err := profile.Save(r.Context(), h.pool, s); err != nil {
+	if err := profile.SaveSelectedWithGrowthRevision(r.Context(), h.pool, s, profile.Collections{
+		Growth: d.Growth != nil, Allergens: d.Allergens != nil,
+		Preferences: d.Preferences != nil, Conditions: d.Conditions != nil,
+	}); err != nil {
+		if errors.Is(err, profile.ErrGrowthConflict) {
+			writeError(w, http.StatusConflict, err.Error())
+			return
+		}
+		if errors.Is(err, profile.ErrInvalidProfile) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 		writeError(w, http.StatusInternalServerError, "profile save failed: "+err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, toDTO(s))
+	h.GetProfile(w, r)
 }
 
 // GetProfile returns the stored profile verbatim, without deriving anything from it.
@@ -311,7 +319,7 @@ func (h *Handlers) GetProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "profile load failed: "+err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, toDTO(s))
+	writeJSON(w, http.StatusOK, toProfileDetailsDTO(s))
 }
 
 // GetProfileEngineInput returns what the engine would actually receive for this child

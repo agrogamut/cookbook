@@ -104,6 +104,7 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Get("/api/reference/nutrition-targets", h.ReferenceNutritionTargets)
 		r.Get("/api/reference/allergens", h.ReferenceAllergens)
 		r.Get("/api/reference/clinical-markers", h.ReferenceClinicalMarkers)
+		r.Get("/api/reference/nutrition-markers", h.ReferenceNutritionMarkers)
 		r.Get("/api/reference/enums", h.ReferenceEnums)
 		r.Get("/api/reference/book1-blocks", h.ReferenceBook1Blocks)
 		r.Get("/api/reference/special-care-conditions", h.ReferenceSpecialCareConditions)
@@ -113,11 +114,13 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Get("/api/profile-matches", h.MatchProfiles)
 		// The set is the primary surface: one run, both books, one profile read. The
 		// per-book routes below remain for fetching one book directly.
-        // Generation from inline inputs: no child id, nothing persisted. This is what the
-        // console calls. The {childID} routes below serve a profile already in the database.
-        r.With(bookUsage).Post("/api/books/generate", h.BookGenerate)
-        r.With(security.RequireProfile, bookUsage).Get("/api/books/{childID}/preview", h.BookSetPreview)
-        r.With(security.RequireProfile, bookUsage).Get("/api/books/{childID}/{book}/preview", h.BookPreview)
+		// Generation from inline inputs: no child id, nothing persisted. This is what the
+		// console calls. The {childID} routes below serve a profile already in the database.
+		r.With(bookUsage).Post("/api/books/generate", h.BookGenerate)
+		r.With(security.RequireProfile, bookUsage).Get("/api/books/{childID}/preview", h.BookSetPreview)
+		r.With(security.RequireProfile, bookUsage).Post("/api/books/{childID}/preview", h.BookSetPreview)
+		r.With(security.RequireProfile, bookUsage).Get("/api/books/{childID}/{book}/preview", h.BookPreview)
+		r.With(security.RequireProfile, bookUsage).Post("/api/books/{childID}/{book}/preview", h.BookPreview)
 	})
 
 	// Printing gets its own timeout. Launching a browser and laying out a 22-page book is
@@ -139,7 +142,9 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Post("/api/books/generate.zip", h.BookGenerateZip)
 		r.Post("/api/books/generate/{book}.pdf", h.BookGenerateOne)
 		r.With(security.RequireProfile).Get("/api/books/{childID}/books.zip", h.BookSetDownload)
+		r.With(security.RequireProfile).Post("/api/books/{childID}/books.zip", h.BookSetDownload)
 		r.With(security.RequireProfile).Get("/api/books/{childID}/{book}.pdf", h.BookDownload)
+		r.With(security.RequireProfile).Post("/api/books/{childID}/{book}.pdf", h.BookDownload)
 	})
 
 	return r
