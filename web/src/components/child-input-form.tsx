@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useBookPhoto } from "@/hooks/use-book-photo";
+import { useInputReferences } from "@/hooks/use-input-references";
+import { ConditionDetails, emptyTiming, type ConditionTiming } from "@/components/condition-details";
+import { ChoiceField } from "@/components/choice-field";
+import { AllergenDetails } from "@/components/allergen-details";
+import { SuspectedAllergenFieldset } from "@/components/suspected-allergen-fieldset";
+import { UnavailableAllergens } from "@/components/unavailable-allergens";
 import {
-  GenerateInput, getRegions, getCuisines, getAllergens, getEnums,
-  getSpecialCareConditions, getClinicalMarkers, matchProfiles, getProfile,
+  GenerateInput, matchProfiles, getProfile,
 } from "@/lib/api";
 import type {
-  Region, Cuisine, Allergen, ReferenceEnums, SpecialCareCondition, ClinicalMarker,
-  MatchCandidate,
+  MatchCandidate, StoredProfileAllergen, StoredProfileCondition, StoredProfilePreference,
 } from "@/lib/types";
 import { ClinicalFlagsFieldset } from "@/components/clinical-flags-fieldset";
 import { Button } from "@/components/ui/button";
@@ -18,17 +23,7 @@ import {
   Accordion, AccordionContent, AccordionItem,
 } from "@/components/ui/accordion";
 import { SectionTrigger, summarise } from "@/components/section-trigger";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-
-/** maxPhotoBytes mirrors the server's own cap in internal/book/photo.go.
- *
- *  Checked here as well so an operator learns their photograph is too large before a 16 MB
- *  upload, not after. The server still enforces it: this is a courtesy, not the control. */
-const maxPhotoBytes = 8 * 1024 * 1024;
-const photoTypes = ["image/png", "image/jpeg", "image/webp"];
 
 const field = "space-y-1";
 
@@ -56,6 +51,24 @@ const emptyGrowth: GrowthRow = {
   interpretation: "", measured_by: "",
 };
 
+const growthNumberKeys = ["weight_kg", "height_cm", "head_circumference_cm", "weight_for_age_z", "height_for_age_z", "bmi_for_age_z"] as const;
+const growthLabels: Record<keyof GrowthRow, string> = {
+  measured_on: "Measurement date", weight_kg: "Weight (kg)", height_cm: "Height (cm)",
+  head_circumference_cm: "Head circumference (cm)", weight_for_age_z: "Weight-for-age z-score",
+  height_for_age_z: "Height-for-age z-score", bmi_for_age_z: "BMI-for-age z-score",
+  measured_by: "Measured by", interpretation: "Clinician note",
+};
+
+function validNumber(value: string): boolean {
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()) && Number.isFinite(Number(value));
+}
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /** num turns a form field into a number the API will accept, or undefined.
  *
  *  undefined, never 0. A blank measurement is one that was not taken, and the book prints a
@@ -75,7 +88,7 @@ function countFilled(...values: string[]): number {
  *  are one component rather than three near-identical blocks -- which is also what lets the
  *  three of them share a single section instead of a third of the form. */
 function PhotoRow({
-  id, label, hint, photo, caption, error, onFile, onCaption, onClear,
+  id, label, hint, photo, caption, error, reading, inputKey, onFile, onCaption, onClear,
 }: {
   id: string;
   label: string;
@@ -83,6 +96,8 @@ function PhotoRow({
   photo: Photo;
   caption: string;
   error: string;
+  reading: boolean;
+  inputKey: number;
   onFile: (f: File) => void;
   onCaption: (v: string) => void;
   onClear: () => void;
@@ -91,9 +106,9 @@ function PhotoRow({
     <div className="space-y-1 rounded border p-2">
       <div className="flex items-baseline justify-between gap-2">
         <Label htmlFor={id} className="text-xs font-medium">{label}</Label>
-        {photo && (
+        {(photo || error || reading || caption) && (
           <Button type="button" variant="ghost" size="sm" className="h-5 px-1 text-xs"
-                  onClick={onClear}>
+                  onClick={onClear} aria-label={`Remove ${label.toLowerCase()} attachment`}>
             Remove
           </Button>
         )}
@@ -106,33 +121,35 @@ function PhotoRow({
                className="size-10 shrink-0 rounded border object-cover" />
         )}
         <div className="min-w-0 flex-1 space-y-1">
-          <Input id={id} type="file" accept="image/png,image/jpeg,image/webp"
+          <Input key={inputKey} id={id} type="file" accept="image/png,image/jpeg,image/webp"
                  className="h-8 text-xs"
                  onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); }} />
-          <Input value={caption} onChange={(e) => onCaption(e.target.value)}
+          <Label htmlFor={`${id}-caption`} className="text-xs">{label} caption (optional)</Label>
+          <Input id={`${id}-caption`} value={caption} onChange={(e) => onCaption(e.target.value)}
                  className="h-8 text-xs" placeholder="Caption (optional)" />
         </div>
       </div>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {reading && <p role="status" className="text-xs text-muted-foreground">Reading attachment...</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
 
-// storedLanguage folds a stored free-text language_id onto the two codes the dropdown
-// offers, mirroring internal/book's bookLanguage: only bn/bengali/bangla is Bengali,
-// anything else prints English. Without it a record saved before this field was a
-// dropdown would load showing nothing at all.
 function storedLanguage(id: string | undefined): string {
   if (!id) return "";
-  return ["bn", "bengali", "bangla"].includes(id.trim().toLowerCase()) ? "bn" : "en";
+  const normalized = id.trim().toLowerCase();
+  if (["bn", "bengali", "bangla"].includes(normalized)) return "bn";
+  return ["en", "english"].includes(normalized) ? "en" : id;
 }
 
 export function ChildInputForm({
-  busy, onGenerate, initialChild,
+  busy, onGenerate, initialChild, onChildReplacement, onDraftChange,
 }: {
   busy: boolean;
   onGenerate: (input: GenerateInput) => void;
   initialChild?: { display_name: string; date_of_birth: string };
+  onChildReplacement?: () => void;
+  onDraftChange?: () => void;
 }) {
   const [name, setName] = useState(initialChild?.display_name ?? "");
   const [dob, setDob] = useState(initialChild?.date_of_birth ?? "");
@@ -143,6 +160,10 @@ export function ChildInputForm({
   const [dismissedIdentity, setDismissedIdentity] = useState("");
   const identityKey = JSON.stringify([caseId, name, dob, motherName]);
   const [loadMatchError, setLoadMatchError] = useState("");
+  const [loadingRecord, setLoadingRecord] = useState(false);
+  const identityRef = useRef(identityKey);
+  const loadSequence = useRef(0);
+  useEffect(() => { identityRef.current = identityKey; }, [identityKey]);
   // Set just before loadMatch rewrites caseId/name/dob/motherName -- the debounce effect's
   // own dependency array -- so that self-triggered effect run can be told apart from the
   // operator actually typing and skipped instead of re-querying and re-showing the banner
@@ -160,49 +181,31 @@ export function ChildInputForm({
   const [maxCook, setMaxCook] = useState("");
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [suspected, setSuspected] = useState<string[]>([]);
+  const [loadedAllergens, setLoadedAllergens] = useState<StoredProfileAllergen[]>([]);
+  const [loadedConditions, setLoadedConditions] = useState<StoredProfileCondition[]>([]);
+  const [loadedPreferences, setLoadedPreferences] = useState<StoredProfilePreference[]>([]);
+  const [missingHistory, setMissingHistory] = useState(false);
+  const [conditionTiming, setConditionTiming] = useState<Record<string, ConditionTiming>>({});
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [openSections, setOpenSections] = useState(["child", "practice", "allergies"]);
   const [specialCare, setSpecialCare] = useState("");
-  // clinical_rule_master flags, the same picker and wire shape ProfileForm sends -- one
-  // trigger_field per set value. A separate control from Special-care condition above: that
-  // one is the six STOP-REVIEW archetypes, this is the other 27 clinical_rule_master domains
-  // (anemia/iron risk, growth faltering, and so on) that feed nutrition-target selection and
-  // the drafted per-recipe modification notes. Previously the only way to set one of these
-  // through a generated book was to hand-build the request outside this form.
+  const [clinicalMarker, setClinicalMarker] = useState("");
   const [clinicalFlags, setClinicalFlags] = useState<Record<string, string>>({});
   const [growth, setGrowth] = useState<GrowthRow[]>([]);
-  const [photo, setPhoto] = useState<Photo>(null);
-  const [caption, setCaption] = useState("");
-  const [photoError, setPhotoError] = useState("");
-  // Book 1's back cover -- a separate upload from the front cover's child photo above, of
-  // whoever the family wants on the closing page. Optional, same as the front cover.
-  const [parentsPhoto, setParentsPhoto] = useState<Photo>(null);
-  const [parentsCaption, setParentsCaption] = useState("");
-  const [parentsPhotoError, setParentsPhotoError] = useState("");
-  // A photograph or scan of a prescription a doctor has already written and signed on paper.
-  // Printed on B1-PRESCRIPTION-01 in place of that page's blank form -- see
-  // internal/book/templates/book1/prescription.html. Not a diagnosis or dose entered here:
-  // this attaches a real document someone already holds.
-  const [prescriptionPhoto, setPrescriptionPhoto] = useState<Photo>(null);
-  const [prescriptionCaption, setPrescriptionCaption] = useState("");
-  const [prescriptionPhotoError, setPrescriptionPhotoError] = useState("");
+  const frontPhoto = useBookPhoto();
+  const backPhoto = useBookPhoto();
+  const prescription = useBookPhoto();
+  const [loadedChildID, setLoadedChildID] = useState<string | null>(null);
+  const [attachmentNotice, setAttachmentNotice] = useState("");
 
-  const [regions, setRegions] = useState<Region[]>([]);
-  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
-  const [allergens, setAllergens] = useState<Allergen[]>([]);
-  const [enums, setEnums] = useState<ReferenceEnums>({});
-  const [conditions, setConditions] = useState<SpecialCareCondition[]>([]);
-  const [markerOptions, setMarkerOptions] = useState<ClinicalMarker[]>([]);
+  useEffect(() => { onDraftChange?.(); }, [onDraftChange, name, dob, caseId, motherName,
+    sex, language, region, cuisine, diet, vegan, religiousRestriction, budget, maxPrep,
+    maxCook, confirmed, suspected, loadedAllergens, loadedConditions, conditionTiming, specialCare, clinicalMarker,
+    clinicalFlags, growth, frontPhoto.photo, frontPhoto.caption, backPhoto.photo,
+    backPhoto.caption, prescription.photo, prescription.caption]);
 
-  // Every option list comes from the database rather than being written here, so a re-import
-  // that changes the corpus changes the form with it. A hardcoded list would keep offering a
-  // region the corpus no longer carries, and the write path would reject it.
-  useEffect(() => {
-    getRegions().then(setRegions).catch(() => {});
-    getCuisines().then(setCuisines).catch(() => {});
-    getAllergens().then(setAllergens).catch(() => {});
-    getEnums().then(setEnums).catch(() => {});
-    getSpecialCareConditions().then(setConditions).catch(() => {});
-    getClinicalMarkers().then(setMarkerOptions).catch(() => {});
-  }, []);
+  const references = useInputReferences();
+  const { regions, cuisines, allergens, enums, conditions, markers: markerOptions } = references;
 
   // Debounced: fires 500ms after the operator stops typing, so a check doesn't fire on
   // every keystroke. Fires on a case id alone, or once name+date-of-birth+mother's-name are
@@ -244,13 +247,42 @@ export function ChildInputForm({
   }, [caseId, name, dob, motherName, identityKey]);
 
   async function loadMatch(childID: string) {
+    const request = ++loadSequence.current;
+    const identity = identityKey;
+    setLoadingRecord(true);
     let p;
     try {
       p = await getProfile(childID);
     } catch {
+      if (request !== loadSequence.current) return;
+      setLoadingRecord(false);
       setLoadMatchError("Could not load this record. Try again.");
       return;
     }
+    if (request !== loadSequence.current) return;
+    setLoadingRecord(false);
+    if (identity !== identityRef.current) {
+      setLoadMatchError("The form changed while the record loaded. Select the matching record again.");
+      return;
+    }
+    if (loadedChildID !== childID) {
+      onChildReplacement?.();
+      frontPhoto.clear();
+      backPhoto.clear();
+      prescription.clear();
+      setSpecialCare("");
+      setClinicalMarker("");
+      setClinicalFlags({});
+      setConditionTiming({});
+      setLoadedConditions(p.conditions ?? []);
+      setLoadedPreferences(p.preferences ?? []);
+      setMissingHistory(p.growth === undefined || p.conditions === undefined);
+      setGrowth((p.growth ?? []).map((row) => Object.fromEntries(
+        Object.keys(emptyGrowth).map((key) => [key, String(row[key as keyof typeof row] ?? "")]),
+      ) as GrowthRow));
+      setAttachmentNotice("Attachments and captions were cleared for the selected saved child. Select documents for this child.");
+    }
+    setLoadedChildID(childID);
     justLoadedRef.current = true;
     setName(p.display_name ?? "");
     setDob(p.date_of_birth);
@@ -266,17 +298,49 @@ export function ChildInputForm({
     setMaxCook(p.max_cook_time_min ? String(p.max_cook_time_min) : "");
     setCaseId(p.case_id ?? "");
     setMotherName(p.mother_name ?? "");
+    setLoadedAllergens(p.allergens);
     setConfirmed(p.allergens.filter((a) => a.status === "confirmed").map((a) => a.group));
     setSuspected(p.allergens.filter((a) => a.status === "suspected").map((a) => a.group));
-    // A clinical condition or growth visit typed for what turns out to be a different,
-    // already-existing child must not survive under the loaded child's identity -- the API
-    // has no clinical/growth fields on a stored profile to correctly refill these from (see
-    // profileDTO), so the honest fix is to clear them, not to guess.
-    setSpecialCare("");
-    setClinicalFlags({});
-    setGrowth([]);
+    setValidationErrors([]);
     setLoadMatchError("");
     setMatches([]);
+    setDismissedIdentity(identityKey);
+  }
+
+  function differentChild() {
+    onChildReplacement?.();
+    setClinicalMarker("");
+    loadSequence.current++;
+    setLoadingRecord(false);
+    setLoadMatchError("");
+    if (loadedChildID) {
+      setSex("");
+      setLanguage("");
+      setRegion("");
+      setCuisine("");
+      setDiet("");
+      setVegan(false);
+      setReligiousRestriction("");
+      setBudget("");
+      setMaxPrep("");
+      setMaxCook("");
+      setConfirmed([]);
+      setSuspected([]);
+      setSpecialCare("");
+      setClinicalFlags({});
+      setConditionTiming({});
+      setGrowth([]);
+      frontPhoto.clear();
+      backPhoto.clear();
+      prescription.clear();
+      setAttachmentNotice("Started a different child. Previous profile details and attachments were cleared. Identity fields remain as entered.");
+    }
+    setLoadedChildID(null);
+    setLoadedAllergens([]);
+    setLoadedConditions([]);
+    setLoadedPreferences([]);
+    setMissingHistory(false);
+    setValidationErrors([]);
     setDismissedIdentity(identityKey);
   }
 
@@ -288,10 +352,12 @@ export function ChildInputForm({
   // triggerFires actually compares. Mirrors ProfileForm's own setFlag/clearFlag exactly, so
   // the same marker behaves identically from either screen.
   function setFlag(field: string, value: string) {
+    if (clinicalFlags[field] !== value) setConditionTiming((current) => ({ ...current, [field]: emptyTiming }));
     setClinicalFlags((prev) => ({ ...prev, [field]: value }));
   }
 
   function clearFlag(field: string) {
+    setConditionTiming((current) => ({ ...current, [field]: emptyTiming }));
     setClinicalFlags((prev) => {
       if (!(field in prev)) return prev;
       const next = { ...prev };
@@ -300,30 +366,60 @@ export function ChildInputForm({
     });
   }
 
-  // Shared by all three photo fields (front cover, back cover, prescription): same allowlist,
-  // same size cap, same failure modes, just a different pair of setters to land in.
-  function readPhotoInto(
-    file: File,
-    setValue: (p: Photo) => void,
-    setError: (message: string) => void,
-  ) {
-    setError("");
-    if (!photoTypes.includes(file.type)) {
-      setError(`${file.type || "that file"} cannot be printed. Use PNG, JPEG or WebP.`);
-      return;
-    }
-    if (file.size > maxPhotoBytes) {
-      setError(`${(file.size / 1048576).toFixed(1)} MB is over the 8 MB limit.`);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => setValue({ dataUri: String(reader.result), name: file.name });
-    reader.onerror = () => setError("Could not read that file.");
-    reader.readAsDataURL(file);
+  function allergenRow(group: string, status: string): StoredProfileAllergen {
+    return { ...(loadedAllergens.find((row) => row.group === group) ?? { group, source: "" }), status };
+  }
+
+  const declarations = [
+    ...confirmed.map((group) => allergenRow(group, "confirmed")),
+    ...suspected.filter((group) => !confirmed.includes(group)).map((group) => allergenRow(group, "suspected")),
+    ...loadedAllergens.filter((row) => row.status === "resolved" && !confirmed.includes(row.group) && !suspected.includes(row.group)),
+  ];
+
+  function changeAllergen(row: StoredProfileAllergen) {
+    setLoadedAllergens((current) => [...current.filter((item) => item.group !== row.group), row]);
+    setConfirmed((current) => [...current.filter((group) => group !== row.group), ...(row.status === "confirmed" ? [row.group] : [])]);
+    setSuspected((current) => [...current.filter((group) => group !== row.group), ...(row.status === "suspected" ? [row.group] : [])]);
+  }
+
+  function removeAllergen(group: string) {
+    setLoadedAllergens((current) => current.filter((row) => row.group !== group));
+    setConfirmed((current) => current.filter((value) => value !== group));
+    setSuspected((current) => current.filter((value) => value !== group));
   }
 
   function submit() {
+    if (busy || loadingRecord || references.loading || references.error || frontPhoto.reading || backPhoto.reading || prescription.reading || frontPhoto.error || backPhoto.error || prescription.error) return;
+    const errors: string[] = [];
+    for (const row of declarations) {
+      if (!row.source) errors.push(`Choose the recorded source for the ${row.group} declaration. The API requires a source; none has been assumed.`);
+    }
+    if (!validDate(dob)) errors.push("Enter a valid date of birth.");
+    else if (dob > new Date().toISOString().slice(0, 10)) errors.push("Date of birth cannot be in the future.");
+    growth.forEach((g, index) => {
+      if (!Object.values(g).some((value) => value.trim())) return;
+      if (!validDate(g.measured_on)) errors.push(`Visit ${index + 1}: enter a valid measurement date or remove this visit.`);
+      for (const key of growthNumberKeys) {
+        if (g[key].trim() && !validNumber(g[key])) errors.push(`Visit ${index + 1}: ${growthLabels[key]} must be a number. The value has not been submitted.`);
+      }
+    });
+    const selectedConditions = [
+      ...(specialCare ? [["Special_Care_Condition", specialCare]] : []),
+      ...Object.entries(clinicalFlags),
+    ];
+    for (const [field] of selectedConditions) {
+      const timing = conditionTiming[field] ?? emptyTiming;
+      if (timing.class !== "acute") continue;
+      if (timing.onset_date && !validDate(timing.onset_date)) errors.push(`${field}: enter a valid onset date.`);
+      if (timing.expires_after_days && (!/^\d+$/.test(timing.expires_after_days) || !Number.isSafeInteger(Number(timing.expires_after_days)))) errors.push(`${field}: expiry must be a whole number of days or blank.`);
+    }
+    if (errors.length) {
+      setValidationErrors(errors);
+      setOpenSections((sections) => [...new Set([...sections, "child", "allergies", "growth", "clinical"])]);
+      return;
+    }
     const input: GenerateInput = {
+      clinical_marker: clinicalMarker || undefined,
       date_of_birth: dob,
       display_name: name || undefined,
       case_id: caseId || undefined,
@@ -338,35 +434,23 @@ export function ChildInputForm({
       budget_band: budget || undefined,
       max_prep_time_min: num(maxPrep),
       max_cook_time_min: num(maxCook),
-      allergens: [
-        // source is parent_reported because that is what a consultation form is. It is one of
-        // exactly two values the database accepts; the other, clinician_documented, is a
-        // stronger claim than this screen can make on a clinician's behalf.
-        ...confirmed.map((g) => ({ group: g, status: "confirmed", source: "parent_reported" })),
-        ...suspected.map((g) => ({ group: g, status: "suspected", source: "parent_reported" })),
-      ],
-      photo_data_uri: photo?.dataUri,
-      photo_caption: caption || undefined,
-      parents_photo_data_uri: parentsPhoto?.dataUri,
-      parents_photo_caption: parentsCaption || undefined,
-      prescription_photo_data_uri: prescriptionPhoto?.dataUri,
-      prescription_photo_caption: prescriptionCaption || undefined,
+      allergens: declarations,
+      photo_data_uri: frontPhoto.photo?.dataUri,
+      photo_caption: frontPhoto.caption || undefined,
+      parents_photo_data_uri: backPhoto.photo?.dataUri,
+      parents_photo_caption: backPhoto.caption || undefined,
+      prescription_photo_data_uri: prescription.photo?.dataUri,
+      prescription_photo_caption: prescription.caption || undefined,
     };
-    // Special-care condition and clinical flags are two different pickers over two different
-    // provider tables (special_care_condition_gate's six STOP-REVIEW archetypes vs
-    // clinical_rule_master's other 27 domains) but the same wire shape -- both land in
-    // profile.Stored's one Conditions list, so a book generated from this form can now carry
-    // both, or several clinical flags at once, rather than the single hardcoded slot this form
-    // used to be limited to.
-    const conditionRows = [
-      ...(specialCare
-        ? [{ trigger_field: "Special_Care_Condition", flag_value: specialCare, class: "chronic" }]
-        : []),
-      ...Object.entries(clinicalFlags).map(([trigger_field, flag_value]) => (
-        { trigger_field, flag_value, class: "chronic" }
-      )),
-    ];
-    if (conditionRows.length > 0) input.conditions = conditionRows;
+    const conditionRows = selectedConditions.map(([trigger_field, flag_value]) => {
+      const timing = conditionTiming[trigger_field] ?? emptyTiming;
+      return {
+        trigger_field, flag_value, class: timing.class || undefined,
+        onset_date: timing.class === "acute" ? timing.onset_date || undefined : undefined,
+        expires_after_days: timing.class === "acute" ? num(timing.expires_after_days) : undefined,
+      };
+    });
+    if (loadedConditions.length || conditionRows.length) input.conditions = [...loadedConditions, ...conditionRows];
     const rows = growth
       .filter((g) => g.measured_on.trim() !== "")
       .map((g) => ({
@@ -381,6 +465,12 @@ export function ChildInputForm({
         measured_by: g.measured_by || undefined,
       }));
     if (rows.length > 0) input.growth = rows;
+    if (new Blob([JSON.stringify(input)]).size > 16 * 1024 * 1024) {
+      setValidationErrors(["The combined request exceeds 16 MB after image encoding. Remove or reduce an attachment and try again."]);
+      setOpenSections((sections) => [...new Set([...sections, "photographs"])]);
+      return;
+    }
+    setValidationErrors([]);
     onGenerate(input);
   }
 
@@ -389,11 +479,11 @@ export function ChildInputForm({
     + (vegan ? 1 : 0);
   const allergySummary = summarise(
     confirmed.length > 0 && `${confirmed.length} confirmed`,
-    suspected.length > 0 && `${suspected.length} suspected`,
+    suspected.some((g) => !confirmed.includes(g)) && `${suspected.filter((g) => !confirmed.includes(g)).length} suspected`,
   );
-  const clinicalCount = (specialCare ? 1 : 0) + Object.keys(clinicalFlags).length;
+  const clinicalCount = loadedConditions.length + (specialCare ? 1 : 0) + (clinicalMarker ? 1 : 0) + Object.keys(clinicalFlags).length;
   const growthVisits = growth.filter((g) => g.measured_on.trim() !== "").length;
-  const photoCount = [photo, parentsPhoto, prescriptionPhoto].filter(Boolean).length;
+  const photoCount = [frontPhoto.photo, backPhoto.photo, prescription.photo].filter(Boolean).length;
 
   function growthCell(i: number, key: keyof GrowthRow) {
     return (v: string) => setGrowth(growth.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
@@ -403,8 +493,21 @@ export function ChildInputForm({
     // The form owns its own scroll so the Generate action can sit outside it. An operator
     // running twenty consultations an hour should never have to scroll past three optional
     // uploads to reach the button that does the work.
-    <div className="flex h-full flex-col">
+    <form onSubmit={(event) => { event.preventDefault(); submit(); }} noValidate className="@container flex h-full flex-col">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2">
+        {references.loading && <p role="status" className="text-xs text-muted-foreground">Loading reference choices...</p>}
+        {references.error && <div role="alert" className="space-y-2 text-xs text-destructive">
+          <p>{references.error}</p><Button type="button" variant="outline" size="sm" onClick={references.retry}>Retry reference choices</Button>
+        </div>}
+        {loadingRecord && <p role="status" className="text-xs text-muted-foreground">Loading saved child...</p>}
+        {loadMatchError && <p role="alert" className="text-xs text-destructive">{loadMatchError}</p>}
+        {loadedChildID && <p className="text-xs text-muted-foreground">Loaded saved child {loadedChildID}. Changes here affect this generation only and do not update the saved profile.</p>}
+        {missingHistory && <p role="status" className="text-xs text-destructive">This server did not return growth or condition history. Those missing records cannot be included automatically. Enter the current details before generating.</p>}
+        {loadedPreferences.length > 0 && <div className="space-y-1 text-xs text-muted-foreground">
+          <p>Saved ingredient preferences are not accepted by inline book generation and will not affect this request:</p>
+          <ul>{loadedPreferences.map((row, index) => <li key={index}>{row.ingredient_id}: {row.kind}{row.entered_by ? `; recorded by ${row.entered_by}` : ""}</li>)}</ul>
+        </div>}
+        {attachmentNotice && <p role="status" className="text-xs text-muted-foreground">{attachmentNotice}</p>}
         {matches.length > 0 && matchedIdentity === identityKey && dismissedIdentity !== identityKey && (
           <Alert>
             <AlertTitle>
@@ -421,10 +524,9 @@ export function ChildInputForm({
                   </Button>
                 </div>
               ))}
-              <Button type="button" size="sm" variant="ghost" onClick={() => setDismissedIdentity(identityKey)}>
+              <Button type="button" size="sm" variant="ghost" onClick={differentChild}>
                 This is a different child
               </Button>
-              {loadMatchError && <p className="text-xs text-destructive">{loadMatchError}</p>}
             </AlertDescription>
           </Alert>
         )}
@@ -432,11 +534,11 @@ export function ChildInputForm({
         {/* Open by default: the three sections every consultation fills. The rest start shut
             with their counts showing, because most children have no special-care condition,
             no measurement taken today and no photograph to attach. */}
-        <Accordion type="multiple" defaultValue={["child", "practice", "allergies"]}>
+        <Accordion type="multiple" value={openSections} onValueChange={setOpenSections}>
           <AccordionItem value="child">
             <SectionTrigger label="Child"
                             summary={childFilled > 0 ? `${childFilled} of 6` : undefined} />
-            <AccordionContent className="grid gap-3 sm:grid-cols-2">
+            <AccordionContent className="grid gap-3 @min-[26rem]:grid-cols-2">
               <div className={field}>
                 <Label htmlFor="g-case-id">Case ID</Label>
                 <Input id="g-case-id" value={caseId} onChange={(e) => setCaseId(e.target.value)}
@@ -454,30 +556,12 @@ export function ChildInputForm({
                 <Input id="g-dob" type="date" className="font-mono" value={dob}
                        onChange={(e) => setDob(e.target.value)} />
               </div>
+              <ChoiceField id="g-sex" label="Sex" value={sex} onChange={setSex}
+                emptyLabel="Not recorded" options={["male", "female", "other"].map((value) => ({ value, label: value }))} disabled={references.loading || Boolean(references.error)} />
               <div className={field}>
-                <Label htmlFor="g-sex">Sex</Label>
-                <Select value={sex} onValueChange={setSex}>
-                  <SelectTrigger id="g-sex" className="w-full"><SelectValue placeholder="not recorded" /></SelectTrigger>
-                  <SelectContent>
-                    {["male", "female", "other"].map((v) => (
-                      <SelectItem key={v} value={v}>{v}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className={field}>
-                <Label htmlFor="g-lang">Language</Label>
-                {/* Two options because two are what the renderer has: internal/book's
-                    bookLanguage resolves "bn" to Bengali and everything else, unset
-                    included, to English. A free-text box offered languages no book
-                    can print. */}
-                <Select value={language} onValueChange={setLanguage}>
-                  <SelectTrigger id="g-lang" className="w-full"><SelectValue placeholder="English" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="en">English</SelectItem>
-                    <SelectItem value="bn">Bengali</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="g-lang" label="Language" value={language} onChange={setLanguage}
+                  emptyLabel="Default - English" options={[{ value: "en", label: "English" }, { value: "bn", label: "Bengali" }]} />
+                {language && !["en", "bn"].includes(language) && <p className="text-xs text-muted-foreground">The recorded language is preserved. This renderer supports only English and Bengali; this value prints in English unless you choose Bengali.</p>}
               </div>
               <div className={field}>
                 <Label htmlFor="g-mother">Mother&apos;s name</Label>
@@ -489,122 +573,60 @@ export function ChildInputForm({
 
           <AccordionItem value="practice">
             <SectionTrigger label="Food practice and place"
-                            summary={practiceFilled > 0 ? `${practiceFilled} of 7` : undefined} />
-            <AccordionContent className="grid gap-3 sm:grid-cols-2">
-              <div className={field}>
-                <Label htmlFor="g-region">Region</Label>
-                <Select value={region} onValueChange={setRegion}>
-                  <SelectTrigger id="g-region" className="w-full"><SelectValue placeholder="West Bengal first" /></SelectTrigger>
-                  <SelectContent>
-                    {regions.map((r) => (
-                      <SelectItem key={r.region_culture} value={r.region_culture}>{r.region_culture}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className={field}>
-                <Label htmlFor="g-cuisine">Cuisine</Label>
-                <Select value={cuisine} onValueChange={setCuisine}>
-                  <SelectTrigger id="g-cuisine" className="w-full"><SelectValue placeholder="No preference" /></SelectTrigger>
-                  <SelectContent>
-                    {cuisines.map((c) => (
-                      <SelectItem key={c.culture_code} value={c.culture_code}>{c.cuisine_cluster}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className={field}>
-                <Label htmlFor="g-diet">Diet</Label>
-                <Select value={diet} onValueChange={setDiet}>
-                  <SelectTrigger id="g-diet" className="w-full"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    {(enums.diet_type ?? []).map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className={field}>
-                <Label htmlFor="g-budget">Budget band</Label>
-                <Select value={budget} onValueChange={setBudget}>
-                  <SelectTrigger id="g-budget" className="w-full"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    {(enums.budget_band ?? []).map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                            summary={practiceFilled > 0 ? `${practiceFilled} of 8` : undefined} />
+            <AccordionContent className="grid gap-3 @min-[26rem]:grid-cols-2">
+              <ChoiceField id="g-region" label="Region" value={region} onChange={setRegion}
+                emptyLabel="No preference - West Bengal first" options={regions.map((r) => ({ value: r.region_culture, label: `${r.region_culture} (tier ${r.focus_tier})` }))} disabled={references.loading || Boolean(references.error)} />
+              <ChoiceField id="g-cuisine" label="Cuisine" value={cuisine} onChange={setCuisine}
+                emptyLabel="No preference" options={cuisines.map((c) => ({ value: c.culture_code, label: `${c.cuisine_cluster} - ${c.region_culture} (${c.recipe_count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
+              <ChoiceField id="g-diet" label="Diet" value={diet} onChange={setDiet}
+                emptyLabel="No preference" options={(enums.diet_type ?? []).map((v) => ({ value: v.value, label: `${v.value} (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
+              <ChoiceField id="g-budget" label="Budget band" value={budget} onChange={setBudget}
+                emptyLabel="No preference" options={(enums.budget_band ?? []).map((v) => ({ value: v.value, label: `${v.value} (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
               <div className={field}>
                 <Label htmlFor="g-religious">Religious/cultural restriction</Label>
                 <Input id="g-religious" value={religiousRestriction}
                        onChange={(e) => setReligiousRestriction(e.target.value)}
-                       placeholder="e.g. Halal, Jain, no beef" />
+                       aria-describedby="g-religious-note" />
+                <p id="g-religious-note" className="text-xs text-muted-foreground">This request field is not used to select or print recipes and is not saved by generation. Check the recipes against the family’s stated restriction.</p>
               </div>
-              <div className={field}>
-                <Label htmlFor="g-prep">Max prep (min)</Label>
-                <Select value={maxPrep} onValueChange={setMaxPrep}>
-                  <SelectTrigger id="g-prep" className="w-full"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    {(enums.prep_time_min ?? []).map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className={field}>
-                <Label htmlFor="g-cook">Max cook (min)</Label>
-                <Select value={maxCook} onValueChange={setMaxCook}>
-                  <SelectTrigger id="g-cook" className="w-full"><SelectValue placeholder="Any" /></SelectTrigger>
-                  <SelectContent>
-                    {(enums.cook_time_min ?? []).map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <label className="flex items-start gap-2 text-xs sm:col-span-2">
+              <ChoiceField id="g-prep" label="Max prep (min)" value={maxPrep} onChange={setMaxPrep}
+                emptyLabel="Any" options={(enums.prep_time_min ?? []).toSorted((a, b) => Number(a.value) - Number(b.value)).map((v) => ({ value: v.value, label: `${v.value} min (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
+              <ChoiceField id="g-cook" label="Max cook (min)" value={maxCook} onChange={setMaxCook}
+                emptyLabel="Any" options={(enums.cook_time_min ?? []).toSorted((a, b) => Number(a.value) - Number(b.value)).map((v) => ({ value: v.value, label: `${v.value} min (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
+              <label className="flex items-start gap-2 text-xs @min-[26rem]:col-span-2">
                 <input type="checkbox" checked={vegan} onChange={(e) => setVegan(e.target.checked)}
                        className="mt-0.5" />
-                <span>Vegan &mdash; additional to diet type; excludes dairy, fish and animal-protein food groups</span>
+                <span>Vegan - additional to diet type; excludes dairy, fish and animal-protein food groups</span>
               </label>
             </AccordionContent>
           </AccordionItem>
 
           <AccordionItem value="allergies">
             <SectionTrigger label="Allergies" summary={allergySummary} />
-            {/* Two lists, not one with a toggle, because the two do different things and an
-                operator has to see which they picked. Confirmed removes recipes outright;
-                suspected ranks them down and prints on the child's profile page (AS-002). */}
             <AccordionContent className="space-y-3">
               <div className="space-y-1">
-                <Label className="text-xs">Confirmed &mdash; excludes recipes</Label>
-                <div className="flex flex-wrap gap-1">
+                <p id="g-confirmed-label" className="text-xs">Confirmed allergens - excludes tagged recipes</p>
+                <div role="group" aria-labelledby="g-confirmed-label" className="flex flex-wrap gap-1">
                   {allergens.map((a) => (
                     <button key={a.allergen_group} type="button"
                             onClick={() => toggle(confirmed, setConfirmed, a.allergen_group)}
-                            className="cursor-pointer">
+                            aria-pressed={confirmed.includes(a.allergen_group)} title={a.note}
+                            className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <Badge variant={confirmed.includes(a.allergen_group) ? "destructive" : "outline"}>
-                        {a.allergen_group}
+                        {a.allergen_group}{!a.screens && " - no corpus tag"}
                       </Badge>
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Suspected &mdash; ranks down, never excludes</Label>
-                <div className="flex flex-wrap gap-1">
-                  {allergens.map((a) => (
-                    <button key={a.allergen_group} type="button"
-                            onClick={() => toggle(suspected, setSuspected, a.allergen_group)}
-                            className="cursor-pointer">
-                      <Badge variant={suspected.includes(a.allergen_group) ? "secondary" : "outline"}>
-                        {a.allergen_group}
-                      </Badge>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <UnavailableAllergens options={allergens} selected={confirmed} status="confirmed"
+                onRemove={(group) => setConfirmed((current) => current.filter((value) => value !== group))} />
+              <p className="text-xs text-muted-foreground">Choose the recorded source for each new declaration. Severity may remain unrecorded. Loaded declarations keep their details until you explicitly change or remove them. Groups marked no corpus tag may still have ingredient rules. The engine reports any unscreened declaration after generation.</p>
+              <SuspectedAllergenFieldset options={allergens} selected={suspected} declared={confirmed}
+                onToggle={(group) => toggle(suspected, setSuspected, group)} />
+              {declarations.map((row) => <AllergenDetails key={row.group} row={row}
+                onChange={changeAllergen} onRemove={() => removeAllergen(row.group)} />)}
             </AccordionContent>
           </AccordionItem>
 
@@ -612,18 +634,22 @@ export function ChildInputForm({
             <SectionTrigger label="Clinical"
                             summary={clinicalCount > 0 ? `${clinicalCount} set` : undefined} />
             <AccordionContent className="space-y-3">
+              <ChoiceField id="g-target" label="Nutrition target marker" value={clinicalMarker} onChange={setClinicalMarker}
+                emptyLabel="None - age-default ranking" options={references.nutritionMarkers.map((value) => ({ value, label: value.replaceAll("_", " ") }))}
+                disabled={references.loading || Boolean(references.error)} />
+              <p className="text-xs text-muted-foreground">Optional, for this generation only and not saved. Nothing is inferred from diet, growth or clinical flags. If the selected target does not apply at this age, the engine uses its age default and reports the reason with the books.</p>
+              {loadedConditions.length > 0 && <div className="space-y-2 text-xs">
+                <p>Saved conditions included exactly as recorded. Remove an individual row before entering a changed value below; no classification or expiry is inferred. Specialist target IDs are retained as metadata and do not select the nutrition target.</p>
+                {loadedConditions.map((row, index) => <div key={index} className="space-y-1 rounded border p-2">
+                  <p>{row.trigger_field}: {row.flag_value}; class {row.class || "not recorded"}; onset {row.onset_date || "not recorded"}; expiry {row.expires_after_days === undefined ? "not recorded" : `${row.expires_after_days} days`}{row.specialist_target_id ? `; specialist target ${row.specialist_target_id}` : ""}{row.entered_by ? `; recorded by ${row.entered_by}` : ""}</p>
+                  <Button type="button" size="sm" variant="outline" aria-label={`Remove saved condition ${index + 1}: ${row.trigger_field}`}
+                    onClick={() => setLoadedConditions((current) => current.filter((_, at) => at !== index))}>Remove from this request</Button>
+                </div>)}
+              </div>}
               <div className={field}>
-                <Label htmlFor="g-sc">Special-care condition</Label>
-                <Select value={specialCare} onValueChange={setSpecialCare}>
-                  <SelectTrigger id="g-sc" className="w-full"><SelectValue placeholder="none declared" /></SelectTrigger>
-                  <SelectContent>
-                    {conditions.map((c) => (
-                      <SelectItem key={c.condition_id} value={c.condition_id}>
-                        {c.condition}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="g-sc" label="Special-care condition" value={specialCare} onChange={(value) => { setSpecialCare(value); setConditionTiming((current) => ({ ...current, Special_Care_Condition: emptyTiming })); }}
+                  emptyLabel="None declared" options={conditions.map((c) => ({ value: c.condition_id, label: `${c.condition} (${c.condition_id})` }))}
+                  disabled={references.loading || Boolean(references.error) || loadedConditions.some((row) => row.trigger_field === "Special_Care_Condition")} />
                 {/* The reviewer the provider names for this condition, printed verbatim.
                     Nothing here withholds a result waiting for that reviewer -- it records the
                     provider's own action, reviewer and stop text in the step list, and the
@@ -644,7 +670,13 @@ export function ChildInputForm({
                 flags={clinicalFlags}
                 onSet={setFlag}
                 onClear={clearFlag}
+                lockedFields={loadedConditions.map((row) => row.trigger_field)}
               />
+              <p className="text-xs text-muted-foreground">Clinical flags record the selected rules and can affect recipe notes. They do not select a nutrition target. Without an explicit marker above, books use the age-default target.</p>
+              {[...(specialCare ? [["Special_Care_Condition", specialCare]] : []), ...Object.entries(clinicalFlags)].map(([field, value]) => (
+                <ConditionDetails key={field} field={field} value={value} timing={conditionTiming[field] ?? emptyTiming}
+                  onChange={(timing) => setConditionTiming((current) => ({ ...current, [field]: timing }))} />
+              ))}
             </AccordionContent>
           </AccordionItem>
 
@@ -660,30 +692,20 @@ export function ChildInputForm({
                 </p>
               )}
               {growth.map((g, i) => (
-                <div key={i} className="grid gap-2 rounded border p-2 sm:grid-cols-2">
-                  <Input type="date" className="font-mono" value={g.measured_on} placeholder="date"
-                         onChange={(e) => growthCell(i, "measured_on")(e.target.value)} />
-                  <Input className="font-mono" value={g.weight_kg} placeholder="weight kg"
-                         onChange={(e) => growthCell(i, "weight_kg")(e.target.value)} />
-                  <Input className="font-mono" value={g.height_cm} placeholder="height cm"
-                         onChange={(e) => growthCell(i, "height_cm")(e.target.value)} />
-                  <Input className="font-mono" value={g.head_circumference_cm} placeholder="head cm"
-                         onChange={(e) => growthCell(i, "head_circumference_cm")(e.target.value)} />
-                  <Input className="font-mono" value={g.weight_for_age_z} placeholder="wt-for-age z"
-                         onChange={(e) => growthCell(i, "weight_for_age_z")(e.target.value)} />
-                  <Input className="font-mono" value={g.height_for_age_z} placeholder="ht-for-age z"
-                         onChange={(e) => growthCell(i, "height_for_age_z")(e.target.value)} />
-                  <Input className="font-mono" value={g.bmi_for_age_z} placeholder="BMI-for-age z"
-                         onChange={(e) => growthCell(i, "bmi_for_age_z")(e.target.value)} />
-                  <Input value={g.measured_by} placeholder="measured by"
-                         onChange={(e) => growthCell(i, "measured_by")(e.target.value)} />
-                  <div className="flex gap-1 sm:col-span-2">
-                    <Input value={g.interpretation} placeholder="clinician note"
-                           onChange={(e) => growthCell(i, "interpretation")(e.target.value)} />
-                    <Button type="button" variant="ghost" size="sm"
-                            onClick={() => setGrowth(growth.filter((_, j) => j !== i))}>&times;</Button>
-                  </div>
-                </div>
+                <fieldset key={i} className="grid min-w-0 gap-2 rounded border p-2 @min-[26rem]:grid-cols-2">
+                  <legend className="px-1 text-xs">Visit {i + 1}</legend>
+                  {(Object.keys(growthLabels) as (keyof GrowthRow)[]).map((key) => (
+                    <div key={key} className="min-w-0 space-y-1">
+                      <Label htmlFor={`growth-${i}-${key}`} className="text-xs">{growthLabels[key]} (visit {i + 1})</Label>
+                      <Input id={`growth-${i}-${key}`} type={key === "measured_on" ? "date" : "text"}
+                        inputMode={growthNumberKeys.some((numberKey) => numberKey === key) ? "decimal" : undefined}
+                        className="font-mono" value={g[key]}
+                        onChange={(event) => growthCell(i, key)(event.target.value)} />
+                    </div>
+                  ))}
+                  <Button type="button" variant="outline" size="sm" className="@min-[26rem]:col-span-2"
+                    onClick={() => setGrowth(growth.filter((_, j) => j !== i))}>Remove visit {i + 1}</Button>
+                </fieldset>
               ))}
               <Button type="button" variant="outline" size="sm"
                       onClick={() => setGrowth([...growth, { ...emptyGrowth }])}>
@@ -704,34 +726,32 @@ export function ChildInputForm({
               <PhotoRow
                 id="g-photo" label="Front cover"
                 hint="The child. Prints full-bleed on Book 1's cover."
-                photo={photo} caption={caption} error={photoError}
-                onFile={(f) => readPhotoInto(f, setPhoto, setPhotoError)}
-                onCaption={setCaption}
-                onClear={() => { setPhoto(null); setPhotoError(""); }}
+                photo={frontPhoto.photo} caption={frontPhoto.caption} error={frontPhoto.error}
+                reading={frontPhoto.reading} inputKey={frontPhoto.inputKey}
+                onFile={frontPhoto.read} onCaption={frontPhoto.setCaption} onClear={frontPhoto.clear}
               />
               <PhotoRow
                 id="g-parents-photo" label="Back cover"
                 hint="Typically the parents. Prints full-bleed on Book 1's closing page."
-                photo={parentsPhoto} caption={parentsCaption} error={parentsPhotoError}
-                onFile={(f) => readPhotoInto(f, setParentsPhoto, setParentsPhotoError)}
-                onCaption={setParentsCaption}
-                onClear={() => { setParentsPhoto(null); setParentsPhotoError(""); }}
+                photo={backPhoto.photo} caption={backPhoto.caption} error={backPhoto.error}
+                reading={backPhoto.reading} inputKey={backPhoto.inputKey}
+                onFile={backPhoto.read} onCaption={backPhoto.setCaption} onClear={backPhoto.clear}
               />
               <PhotoRow
                 id="g-rx-photo" label="Prescription"
-                hint="A prescription already written and signed on paper. Replaces the blank form on the Prescription page: this attaches a real document, it does not generate one."
-                photo={prescriptionPhoto} caption={prescriptionCaption} error={prescriptionPhotoError}
-                onFile={(f) => readPhotoInto(f, setPrescriptionPhoto, setPrescriptionPhotoError)}
-                onCaption={setPrescriptionCaption}
-                onClear={() => { setPrescriptionPhoto(null); setPrescriptionPhotoError(""); }}
+                hint="A prescription already written and signed on paper. Replaces the blank form on the Prescription page. This attachment is printed as supplied and is not interpreted by the recipe engine."
+                photo={prescription.photo} caption={prescription.caption} error={prescription.error}
+                reading={prescription.reading} inputKey={prescription.inputKey}
+                onFile={prescription.read} onCaption={prescription.setCaption} onClear={prescription.clear}
               />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
       </div>
 
-      <div className="shrink-0 space-y-1 border-t pt-3">
-        <Button onClick={submit} disabled={!dob || busy} className="w-full">
+      <div className="shrink-0 space-y-1 border-t bg-background pt-3">
+        {validationErrors.length > 0 && <div role="alert" className="text-xs text-destructive"><ul className="list-disc pl-4">{validationErrors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
+        <Button type="submit" disabled={!dob || busy || loadingRecord || references.loading || Boolean(references.error) || frontPhoto.reading || backPhoto.reading || prescription.reading || Boolean(frontPhoto.error || backPhoto.error || prescription.error)} className="w-full">
           {busy ? "Generating…" : "Generate both books"}
         </Button>
         {!dob && (
@@ -740,6 +760,6 @@ export function ChildInputForm({
           </p>
         )}
       </div>
-    </div>
+    </form>
   );
 }

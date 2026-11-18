@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { ProfileForm } from "./profile-form";
+import { getProfileEngineInput, getAllergens, getNutritionMarkers } from "@/lib/api";
+import userEvent from "@testing-library/user-event";
 
-// ProfileForm loads six reference vocabularies on mount. Mocking the whole api module
+// ProfileForm loads reference vocabularies on mount. Mocking the whole api module
 // keeps the test off the network; the empty arrays are the honest shape for "the
 // vocabularies loaded and contained nothing", which is what an unseeded database returns.
 vi.mock("@/lib/api", () => ({
   getAllergens: vi.fn(() => Promise.resolve([])),
   getClinicalMarkers: vi.fn(() => Promise.resolve([])),
+  getNutritionMarkers: vi.fn(() => Promise.resolve([])),
   getEnums: vi.fn(() => Promise.resolve({})),
   getRegions: vi.fn(() => Promise.resolve([])),
   getCuisines: vi.fn(() => Promise.resolve([])),
@@ -18,6 +21,23 @@ vi.mock("@/lib/api", () => ({
 describe("ProfileForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getAllergens).mockResolvedValue([]);
+    vi.mocked(getNutritionMarkers).mockResolvedValue([]);
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+  });
+
+  it("offers the engine nutrition marker vocabulary instead of an independent list", async () => {
+    vi.mocked(getNutritionMarkers).mockResolvedValue(["iron_deficiency"]);
+    const submit = vi.fn();
+    render(<ProfileForm onSubmit={submit} loading={false} />);
+    fireEvent.change(screen.getByLabelText(/Age \(months\)/), { target: { value: "36" } });
+    await userEvent.click(screen.getByRole("button", { name: /^Clinical/ }));
+    screen.getByRole("combobox", { name: "Nutrition target marker" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["None - age-default ranking", "iron deficiency"]);
+    await userEvent.click(screen.getByRole("option", { name: "iron deficiency" }));
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(submit.mock.lastCall?.[0].clinical_marker).toBe("iron_deficiency");
   });
 
   it("shows the age field without any interaction", async () => {
@@ -99,5 +119,50 @@ describe("ProfileForm", () => {
     const allergens = await screen.findByRole("button", { name: /^allergens/i });
     expect(basics).toHaveAttribute("aria-expanded", "true");
     expect(allergens).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("offers every positive month in the existing range and every result limit without rounding", async () => {
+    const submit = vi.fn();
+    render(<ProfileForm onSubmit={submit} loading={false} />);
+    const age = await screen.findByRole("combobox", { name: /Age \(months\)/ });
+    expect(Array.from((age as HTMLSelectElement).options).map((option) => option.value))
+      .toEqual(["", ...Array.from({ length: 216 }, (_, index) => String(index + 1))]);
+    fireEvent.change(age, { target: { value: "155" } });
+    fireEvent.click(screen.getByRole("button", { name: /Logistics/ }));
+    const limit = screen.getByRole("combobox", { name: "Result limit" });
+    expect((limit as HTMLSelectElement).options).toHaveLength(201);
+    fireEvent.change(limit, { target: { value: "137" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Search" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ age_months: 155, limit: 137 }));
+  });
+
+  it("preserves loaded values outside current choices and names every selectable field", async () => {
+    vi.mocked(getProfileEngineInput).mockResolvedValue({
+      profile: { age_months: 240, max_prep_time_min: 17 }, as_of: "2026-11-18", dropped: [],
+    });
+    const submit = vi.fn();
+    render(<ProfileForm onSubmit={submit} loading={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Load stored profile" }));
+    fireEvent.change(screen.getByLabelText("Child id"), { target: { value: "C-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    await waitFor(() => expect(screen.getByLabelText(/Age \(months\)/)).toHaveValue("240"));
+    for (const section of ["Clinical", "Culture & region", "Logistics"]) fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${section}`) }));
+    for (const name of ["Diet type", "Nutrition target marker", "Special-care condition", "Region", "Cuisine cluster", "Meal type", "Budget band", "Max prep (min)", "Max cook (min)"]) {
+      expect(screen.getByRole("combobox", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("combobox", { name: "Max prep (min)" })).toHaveTextContent("17 (loaded value)");
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ age_months: 240, max_prep_time_min: 17 }));
+  });
+
+  it("requires reference recovery before submitting", async () => {
+    vi.mocked(getAllergens).mockRejectedValueOnce(new Error("offline"));
+    render(<ProfileForm onSubmit={() => {}} loading={false} />);
+    fireEvent.change(screen.getByLabelText(/Age \(months\)/), { target: { value: "36" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Reference choices");
+    expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Retry reference choices" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Search" })).toBeEnabled());
   });
 });

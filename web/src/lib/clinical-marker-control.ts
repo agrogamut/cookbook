@@ -38,7 +38,7 @@ export function markerControl(m: ClinicalMarker): MarkerControl {
     return {
       kind: "inert",
       note: "the engine loads no rule for this marker -- it sits in Age/Feeding, which " +
-        "recipe_master's own age bounds already enforce, or in Data Quality, which " +
+        "the engine handles through age ordering, or in Data Quality, which " +
         "describes the dataset rather than the child.",
     };
   }

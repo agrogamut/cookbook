@@ -1,50 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ChoiceField, IntegerChoice } from "@/components/choice-field";
+import { useInputReferences } from "@/hooks/use-input-references";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import {
   Accordion, AccordionContent, AccordionItem,
 } from "@/components/ui/accordion";
 import { SectionTrigger, summarise } from "@/components/section-trigger";
 import { SuspectedAllergenFieldset } from "./suspected-allergen-fieldset";
+import { UnavailableAllergens } from "./unavailable-allergens";
 import { ClinicalFlagsFieldset } from "./clinical-flags-fieldset";
-import {
-  getAllergens, getClinicalMarkers, getEnums, getRegions, getCuisines, getProfileEngineInput,
-  getSpecialCareConditions,
-} from "@/lib/api";
-import type {
-  Allergen, ChildProfile, ClinicalMarker, Cuisine, Region, ReferenceEnums,
-  SpecialCareCondition,
-} from "@/lib/types";
+import { getProfileEngineInput } from "@/lib/api";
+import type { ChildProfile } from "@/lib/types";
 
 interface ProfileFormProps {
   onSubmit: (profile: ChildProfile) => void;
   loading: boolean;
 }
-
-// The operator-facing marker keys the engine's selectTarget understands. These are engine
-// concepts (which nutrition target to activate), not clinical_rule_master trigger fields,
-// which is why they are a separate control from clinical flags below.
-const CLINICAL_MARKERS = [
-  { value: "growth_faltering", label: "Growth faltering" },
-  { value: "thinness", label: "Thinness (BMI-for-age)" },
-  { value: "overweight_under5", label: "Overweight risk under 5" },
-  { value: "overweight_5to19", label: "Overweight / obesity 5-19" },
-  { value: "iron_deficiency", label: "Iron-deficiency risk" },
-  { value: "calcium_bone", label: "Calcium / bone health" },
-  { value: "high_protein", label: "High-protein emphasis" },
-  { value: "vegetarian", label: "Vegetarian adequacy" },
-  { value: "vegan", label: "Vegan adequacy" },
-  { value: "picky_eating", label: "Picky eating / low variety" },
-  { value: "illness_recovery", label: "Illness / recovery" },
-];
-
-const NONE = "__none__"; // Radix Select forbids an empty-string item value
 
 export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
   const [ageMonths, setAgeMonths] = useState<number | "">("");
@@ -63,32 +38,14 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
   const [maxCook, setMaxCook] = useState("");
   const [limit, setLimit] = useState("");
 
-  const [allergenOptions, setAllergenOptions] = useState<Allergen[]>([]);
-  const [markerOptions, setMarkerOptions] = useState<ClinicalMarker[]>([]);
-  const [enums, setEnums] = useState<ReferenceEnums>({});
-  const [regions, setRegions] = useState<Region[]>([]);
-  const [cuisines, setCuisines] = useState<Cuisine[]>([]);
-  const [specialCareOptions, setSpecialCareOptions] = useState<SpecialCareCondition[]>([]);
-  const [refError, setRefError] = useState<string | null>(null);
+  const references = useInputReferences();
+  const { allergens: allergenOptions, markers: markerOptions, enums, regions, cuisines, conditions: specialCareOptions } = references;
 
   const [loadChildID, setLoadChildID] = useState("");
+  const [loadingProfile, setLoadingProfile] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadDropped, setLoadDropped] = useState<string[]>([]);
   const [loadedAsOf, setLoadedAsOf] = useState("");
-
-  useEffect(() => {
-    Promise.all([getAllergens(), getClinicalMarkers(), getEnums(), getRegions(), getCuisines(),
-                 getSpecialCareConditions()])
-      .then(([a, m, e, r, c, sc]) => {
-        setAllergenOptions(a);
-        setMarkerOptions(m);
-        setEnums(e);
-        setRegions(r);
-        setCuisines(c);
-        setSpecialCareOptions(sc);
-      })
-      .catch((err) => setRefError(err instanceof Error ? err.message : String(err)));
-  }, []);
 
   // Populates the form from a stored profile, reading the engine-input endpoint rather
   // than the raw profile: that route already applies the stored-to-query conversion, so
@@ -98,7 +55,8 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
   // stored record.
   async function handleLoadProfile() {
     const id = loadChildID.trim();
-    if (!id) return;
+    if (!id || loadingProfile) return;
+    setLoadingProfile(true);
     setLoadError(null);
     try {
       const res = await getProfileEngineInput(id);
@@ -117,12 +75,15 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
       setBudgetBand(p.budget_band ?? "");
       setMaxPrep(p.max_prep_time_min ? String(p.max_prep_time_min) : "");
       setMaxCook(p.max_cook_time_min ? String(p.max_cook_time_min) : "");
+      setLimit(p.limit ? String(p.limit) : "");
       setLoadDropped(res.dropped);
       setLoadedAsOf(res.as_of);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
       setLoadDropped([]);
       setLoadedAsOf("");
+    } finally {
+      setLoadingProfile(false);
     }
   }
 
@@ -163,7 +124,7 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (ageMonths === "") return;
+    if (ageMonths === "" || ageMonths <= 0 || !Number.isInteger(ageMonths) || references.loading || references.error || loading || loadingProfile) return;
     onSubmit({
       age_months: Number(ageMonths),
       diet_type: dietType ? (dietType as ChildProfile["diet_type"]) : undefined,
@@ -195,17 +156,12 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex h-full flex-col font-mono text-sm">
-      {refError && (
-        <p className="text-xs text-destructive">
-          Reference vocabularies failed to load ({refError}). Controls below are empty
-          rather than guessed; confirm the API server is running.
-        </p>
-      )}
+      {references.loading && <p role="status" className="text-xs text-muted-foreground">Loading reference choices...</p>}
+      {references.error && <div role="alert" className="space-y-2 text-xs text-destructive">
+        <p>{references.error}</p><Button type="button" variant="outline" size="sm" onClick={references.retry}>Retry reference choices</Button>
+      </div>}
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        {/* Age and allergens are engine steps 1 and 2 -- the two hard filters. They are
-            the defaultValue below so neither is ever behind a click. Everything else is
-            a ranker or a stop gate an operator opens when the case calls for it. */}
+      <fieldset disabled={loadingProfile || loading} className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-1">
         <Accordion type="multiple" defaultValue={["basics", "allergens"]}>
           <AccordionItem value="stored">
             <SectionTrigger label="Load stored profile"
@@ -220,7 +176,7 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                   value={loadChildID}
                   onChange={(e) => setLoadChildID(e.target.value)}
                 />
-                <Button type="button" variant="outline" onClick={handleLoadProfile}>Load</Button>
+                <Button type="button" variant="outline" onClick={handleLoadProfile}>{loadingProfile ? "Loading..." : "Load"}</Button>
               </div>
               {loadError && <p className="text-xs text-destructive">{loadError}</p>}
               {loadedAsOf && (
@@ -244,26 +200,14 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
               ageMonths !== "" && `${ageMonths} mo`, dietType, vegan && "vegan",
             )} />
             <AccordionContent className="space-y-3">
-              <div className="space-y-1">
-                <label htmlFor="age" className={label}>Age (months) *</label>
-                <Input
-                  id="age" type="number" min={0} max={216} required
-                  value={ageMonths}
-                  onChange={(e) => setAgeMonths(e.target.value === "" ? "" : Number(e.target.value))}
-                />
-              </div>
+              <IntegerChoice id="age" label="Age (months) *" value={String(ageMonths)}
+                onChange={(value) => setAgeMonths(value === "" ? "" : Number(value))} maximum={216}
+                emptyLabel="Choose completed months" describe={(months) => `${months} months (${Math.floor(months / 12)} years, ${months % 12} months)`} />
+              <p className="text-xs text-muted-foreground">Choices cover the provider age bands through 216 months. Search requires a positive whole number of months. Age orders results; recipes outside the age band can still appear.</p>
 
               <div className="space-y-1">
-                <span className={label}>Diet type</span>
-                <Select value={dietType || NONE} onValueChange={(v) => setDietType(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="No preference" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>No preference</SelectItem>
-                    {enumValues("diet_type").map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value} ({v.count})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-diet" label="Diet type" value={dietType} onChange={setDietType}
+                  emptyLabel="No preference" options={enumValues("diet_type").map((v) => ({ value: v.value, label: `${v.value} (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
               </div>
 
               <label className="flex items-start gap-2 text-xs">
@@ -298,15 +242,17 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                           className={a.screens ? "" : "border-dashed opacity-70"}
                         >
                           {a.allergen_group}
-                          {!a.screens && " - not screened"}
+                          {!a.screens && " - no corpus tag"}
                         </Badge>
                       </button>
                     );
                   })}
                 </div>
+                <UnavailableAllergens options={allergenOptions} selected={allergens} status="confirmed"
+                  onRemove={toggleAllergen} />
                 <p className="text-xs text-muted-foreground">
-                  Dashed groups have no tag anywhere in the corpus. They stay selectable so the
-                  allergy can be recorded, and every result is labelled unscreened for them.
+                  Dashed groups have no corpus tag. Ingredient rules may still apply.
+                  The engine reports any unscreened declaration with the results.
                 </p>
               </fieldset>
 
@@ -324,16 +270,9 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                             summary={clinicalSet > 0 ? `${clinicalSet} set` : undefined} />
             <AccordionContent className="space-y-3">
               <div className="space-y-1">
-                <span className={label}>Nutrition target marker</span>
-                <Select value={clinicalMarker || NONE} onValueChange={(v) => setClinicalMarker(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="None - age-default ranking" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>None - age-default ranking</SelectItem>
-                    {CLINICAL_MARKERS.map((m) => (
-                      <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-target" label="Nutrition target marker" value={clinicalMarker} onChange={setClinicalMarker}
+                  emptyLabel="None - age-default ranking" options={references.nutritionMarkers.map((value) => ({ value, label: value.replaceAll("_", " ") }))} disabled={references.loading || Boolean(references.error)} />
+                <p className="text-xs text-muted-foreground">Select explicitly for this search. Nothing is inferred from diet, growth or clinical flags. If the selected target does not apply at this age, the engine uses its age default.</p>
               </div>
 
               {/* Built from special_care_condition_gate, never a hardcoded list, so the picker
@@ -343,18 +282,8 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                   reviewer and stop text in the step list, and the child is ranked like any
                   other. */}
               <div className="space-y-1">
-                <span className={label}>Special-care condition</span>
-                <Select value={specialCare || NONE} onValueChange={(v) => setSpecialCare(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>None</SelectItem>
-                    {specialCareOptions.map((c) => (
-                      <SelectItem key={c.condition_id} value={c.condition_id}>
-                        {c.condition} ({c.condition_id})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-special-care" label="Special-care condition" value={specialCare} onChange={setSpecialCare}
+                  emptyLabel="None declared" options={specialCareOptions.map((c) => ({ value: c.condition_id, label: `${c.condition} (${c.condition_id})` }))} disabled={references.loading || Boolean(references.error)} />
                 {/* The reviewer the provider names for this condition, printed verbatim. It is
                     the provider's own requirement, not this console's: nothing here withholds a
                     result waiting for that reviewer, so it reads as muted information rather
@@ -366,8 +295,7 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    All six are STOP-REVIEW in the provider&apos;s master. Selecting one records
-                    that row and names the reviewer the provider requires - it does not filter,
+                    Selecting a condition records the provider&apos;s row and names the reviewer the provider requires - it does not filter,
                     rank, or hold the result.
                   </p>
                 )}
@@ -380,13 +308,9 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                 onClear={clearFlag}
               />
               <p className="text-xs text-muted-foreground">
-                Setting a clinical flag no longer stops generation -- nothing does. A dashed,
-                unclickable marker has nothing this console can usefully send: either its
-                operator has no case in the engine&apos;s switch (the one substring-matching
-                allergy flag, which belongs in Declared allergens instead), or its rules sit in
-                Age/Feeding or Data Quality, the two domains clinicalFilter excludes because
-                recipe_master&apos;s age bounds already enforce the first and the second describes
-                the dataset rather than the child.
+                Clinical flags record matching rules. They do not select a nutrition target;
+                use Nutrition target marker above for ranking. Unavailable flags explain
+                why no supported choice can be sent.
               </p>
             </AccordionContent>
           </AccordionItem>
@@ -396,33 +320,13 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                             summary={summarise(regionCulture, cuisineCode)} />
             <AccordionContent className="space-y-3">
               <div className="space-y-1">
-                <span className={label}>Region</span>
-                <Select value={regionCulture || NONE} onValueChange={(v) => setRegionCulture(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="No preference - West Bengal first" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>No preference - West Bengal first</SelectItem>
-                    {regions.map((r) => (
-                      <SelectItem key={r.region_culture} value={r.region_culture}>
-                        {r.region_culture} (tier {r.focus_tier})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-region" label="Region" value={regionCulture} onChange={setRegionCulture}
+                  emptyLabel="No preference - West Bengal first" options={regions.map((r) => ({ value: r.region_culture, label: `${r.region_culture} (tier ${r.focus_tier})` }))} disabled={references.loading || Boolean(references.error)} />
               </div>
 
               <div className="space-y-1">
-                <span className={label}>Cuisine cluster</span>
-                <Select value={cuisineCode || NONE} onValueChange={(v) => setCuisineCode(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="No preference" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>No preference</SelectItem>
-                    {cuisines.map((c) => (
-                      <SelectItem key={c.culture_code} value={c.culture_code}>
-                        {c.cuisine_cluster} - {c.region_culture} ({c.recipe_count})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-cuisine" label="Cuisine cluster" value={cuisineCode} onChange={setCuisineCode}
+                  emptyLabel="No preference" options={cuisines.map((c) => ({ value: c.culture_code, label: `${c.cuisine_cluster} - ${c.region_culture} (${c.recipe_count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -432,74 +336,37 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                             summary={logisticsSet > 0 ? `${logisticsSet} of 5` : undefined} />
             <AccordionContent className="space-y-3">
               <div className="space-y-1">
-                <span className={label}>Meal type</span>
-                <Select value={mealType || NONE} onValueChange={(v) => setMealType(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="No preference" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>No preference</SelectItem>
-                    {enumValues("meal_type").map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value} ({v.count})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-meal" label="Meal type" value={mealType} onChange={setMealType}
+                  emptyLabel="No preference" options={enumValues("meal_type").map((v) => ({ value: v.value, label: `${v.value} (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
               </div>
 
               <div className="space-y-1">
-                <span className={label}>Budget band</span>
-                <Select value={budgetBand || NONE} onValueChange={(v) => setBudgetBand(v === NONE ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="No preference" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>No preference</SelectItem>
-                    {enumValues("budget_band").map((v) => (
-                      <SelectItem key={v.value} value={v.value}>{v.value} ({v.count})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceField id="engine-budget" label="Budget band" value={budgetBand} onChange={setBudgetBand}
+                  emptyLabel="No preference" options={enumValues("budget_band").map((v) => ({ value: v.value, label: `${v.value} (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <span className={label}>Max prep (min)</span>
-                  <Select value={maxPrep || NONE} onValueChange={(v) => setMaxPrep(v === NONE ? "" : v)}>
-                    <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>Any</SelectItem>
-                      {enumValues("prep_time_min").map((v) => (
-                        <SelectItem key={v.value} value={v.value}>{v.value} ({v.count})</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <ChoiceField id="engine-prep" label="Max prep (min)" value={maxPrep} onChange={setMaxPrep}
+                  emptyLabel="Any" options={enumValues("prep_time_min").toSorted((a, b) => Number(a.value) - Number(b.value)).map((v) => ({ value: v.value, label: `${v.value} min (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
                 </div>
                 <div className="space-y-1">
-                  <span className={label}>Max cook (min)</span>
-                  <Select value={maxCook || NONE} onValueChange={(v) => setMaxCook(v === NONE ? "" : v)}>
-                    <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>Any</SelectItem>
-                      {enumValues("cook_time_min").map((v) => (
-                        <SelectItem key={v.value} value={v.value}>{v.value} ({v.count})</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <ChoiceField id="engine-cook" label="Max cook (min)" value={maxCook} onChange={setMaxCook}
+                  emptyLabel="Any" options={enumValues("cook_time_min").toSorted((a, b) => Number(a.value) - Number(b.value)).map((v) => ({ value: v.value, label: `${v.value} min (${v.count} recipes)` }))} disabled={references.loading || Boolean(references.error)} />
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="limit" className={label}>Result limit</label>
-                <Input
-                  id="limit" type="number" min={1} max={200} placeholder="25 (meal_category_target)"
-                  value={limit} onChange={(e) => setLimit(e.target.value)}
-                />
-              </div>
+              <IntegerChoice id="limit" label="Result limit" value={limit} onChange={setLimit} maximum={200}
+                emptyLabel="Use meal-category default" describe={(count) => `${count} recipes`} />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-      </div>
+      </fieldset>
 
       {/* Outside the accordion and pinned: a collapsed section must never put Search
           out of reach. */}
       <div className="sticky bottom-0 border-t bg-background pt-3">
-        <Button type="submit" disabled={ageMonths === "" || loading} className="w-full">
+        <Button type="submit" disabled={ageMonths === "" || ageMonths <= 0 || loading || loadingProfile || references.loading || Boolean(references.error)} className="w-full">
           {loading ? "Running engine..." : "Search"}
         </Button>
       </div>

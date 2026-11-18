@@ -1,11 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ChildInputForm } from "./child-input-form";
-import { matchProfiles, getProfile } from "@/lib/api";
+import { matchProfiles, getProfile, getAllergens, getEnums, getClinicalMarkers, getNutritionMarkers } from "@/lib/api";
 import type { MatchCandidate, StoredProfile } from "@/lib/types";
 
-// ChildInputForm loads six reference vocabularies on mount, same as ProfileForm; mocking
+// ChildInputForm loads reference vocabularies on mount, same as ProfileForm; mocking
 // the whole api module keeps the test off the network. matchProfiles and getProfile are the
 // two calls this test actually drives, so they're left as bare vi.fn()s configured per test.
 vi.mock("@/lib/api", () => ({
@@ -15,6 +15,7 @@ vi.mock("@/lib/api", () => ({
   getEnums: vi.fn(() => Promise.resolve({})),
   getSpecialCareConditions: vi.fn(() => Promise.resolve([])),
   getClinicalMarkers: vi.fn(() => Promise.resolve([])),
+  getNutritionMarkers: vi.fn(() => Promise.resolve([])),
   matchProfiles: vi.fn(),
   getProfile: vi.fn(),
 }));
@@ -37,8 +38,34 @@ const storedProfile: StoredProfile = {
   allergens: [],
 };
 
+afterEach(() => vi.unstubAllGlobals());
+
+async function choose(label: string, option: string) {
+  screen.getByRole("combobox", { name: label }).focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+function deferredReaders() {
+  const readers: { result: string; onload: (() => void) | null; abort: () => void }[] = [];
+  vi.stubGlobal("FileReader", class {
+    result = "data:image/png;base64,b2xk";
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    abort = vi.fn();
+    readAsDataURL() { readers.push(this); }
+  });
+  return readers;
+}
+
 describe("ChildInputForm", () => {
-  it("submits the Bengali code selected from the two-language dropdown", async () => {
+  it("submits the Bengali code selected from the supported-language dropdown", async () => {
     const onGenerate = vi.fn();
     const originalScroll = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -48,7 +75,7 @@ describe("ChildInputForm", () => {
       expect(language).toHaveTextContent("English");
       language.focus();
       await userEvent.keyboard("{ArrowDown}");
-      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["English", "Bengali"]);
+      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default - English", "English", "Bengali"]);
       await userEvent.keyboard("{End}{Enter}");
       await waitFor(() => expect(language).toHaveTextContent("Bengali"));
       await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
@@ -66,8 +93,129 @@ describe("ChildInputForm", () => {
   });
   beforeEach(() => {
     vi.clearAllMocks();
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    vi.mocked(getAllergens).mockResolvedValue([]);
+    vi.mocked(getEnums).mockResolvedValue({});
+    vi.mocked(getClinicalMarkers).mockResolvedValue([]);
+    vi.mocked(getNutritionMarkers).mockResolvedValue([]);
     vi.mocked(matchProfiles).mockResolvedValue([candidate]);
     vi.mocked(getProfile).mockResolvedValue(storedProfile);
+  });
+
+  it("uses the server nutrition markers only after explicit selection and allows clearing", async () => {
+    vi.mocked(getNutritionMarkers).mockResolvedValue(["iron_deficiency"]);
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate both books" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].clinical_marker).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: /^Clinical/ }));
+    expect(screen.getByText(/Optional, for this generation only and not saved/)).toBeInTheDocument();
+    screen.getByRole("combobox", { name: "Nutrition target marker" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["None - age-default ranking", "iron deficiency"]);
+    await userEvent.click(screen.getByRole("option", { name: "iron deficiency" }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].clinical_marker).toBe("iron_deficiency");
+    await choose("Nutrition target marker", "None - age-default ranking");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].clinical_marker).toBeUndefined();
+  });
+
+  it("clears the per-generation marker when loading a different saved child", async () => {
+    vi.mocked(getNutritionMarkers).mockResolvedValue(["iron_deficiency"]);
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.click(screen.getByRole("button", { name: /^Clinical/ }));
+    await choose("Nutrition target marker", "iron deficiency");
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    expect(screen.getByRole("combobox", { name: "Nutrition target marker" })).toHaveTextContent("None - age-default ranking");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].clinical_marker).toBeUndefined();
+  });
+
+  it("blocks submission until failed nutrition-marker references are retried", async () => {
+    vi.mocked(getNutritionMarkers).mockRejectedValueOnce(new Error("unavailable"));
+    render(<ChildInputForm busy={false} onGenerate={vi.fn()} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Reference choices");
+    expect(screen.getByRole("button", { name: "Generate both books" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Retry reference choices" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate both books" })).toBeEnabled());
+  });
+
+  it("preserves an unsupported recorded language and states the renderer fallback", async () => {
+    const generate = vi.fn();
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, language_id: "Recorded language" });
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Language" })).toHaveTextContent("Recorded language"));
+    expect(screen.getByText(/this value prints in English/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].language_id).toBe("Recorded language");
+  });
+
+  it("blocks pending and invalid replacement uploads without retaining the old image", async () => {
+    const readers = deferredReaders();
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Photographs" }));
+    const file = screen.getByLabelText("Prescription", { exact: true });
+    fireEvent.change(file, { target: { files: [new File(["synthetic"], "valid.png", { type: "image/png" })] } });
+    expect(screen.getByRole("button", { name: "Generate both books" })).toBeDisabled();
+    act(() => readers[0].onload?.());
+    expect(screen.getByAltText("Prescription preview")).toBeInTheDocument();
+    fireEvent.change(file, { target: { files: [new File(["synthetic"], "invalid.pdf", { type: "application/pdf" })] } });
+    expect(screen.queryByAltText("Prescription preview")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("cannot be printed");
+    expect(screen.getByRole("button", { name: "Generate both books" })).toBeDisabled();
+    expect(generate).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Remove prescription attachment" }));
+    expect(screen.getByLabelText("Prescription", { exact: true })).toHaveValue("");
+  });
+
+  it("round-trips complete growth and repeated condition history without inferring values", async () => {
+    const generate = vi.fn();
+    const history = [
+      { trigger_field: "Acute_Diarrhoea", flag_value: "Yes", class: "acute", onset_date: "2026-10-01", expires_after_days: 0, entered_by: "recorded clinician", specialist_target_id: "NT02" },
+      { trigger_field: "Acute_Diarrhoea", flag_value: "Yes", class: "chronic", entered_by: "earlier record" },
+    ];
+    const growth = [{ measured_on: "2026-10-01", weight_kg: 12.375, weight_for_age_z: 0, bmi_for_age_z: -1.25, measured_by: "Recorded measurer", interpretation: "Exact recorded note" }];
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, conditions: history, growth, preferences: [{ ingredient_id: "ING-EXACT", kind: "dislike", entered_by: "Recorded parent" }] });
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await screen.findByText(/Loaded saved child/);
+    expect(screen.getByText(/not accepted by inline book generation/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Clinical/ }));
+    expect(screen.getByText(/expiry 0 days; specialist target NT02/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ conditions: history, growth }));
+    expect(generate.mock.lastCall?.[0].preferences).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Remove saved condition 1: Acute_Diarrhoea" }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].conditions).toEqual([history[1]]);
+  });
+
+  it("preserves missing-reference declarations until explicitly removed", async () => {
+    const generate = vi.fn();
+    const known = { group: "Milk", status: "confirmed", source: "clinician_documented" };
+    const legacy = { group: "LegacyGroup", status: "confirmed", source: "clinician_documented", severity: "systemic" };
+    const suspected = { group: "LegacySuspected", status: "suspected", source: "parent_reported" };
+    vi.mocked(getAllergens).mockResolvedValue([{ allergen_group: "Milk", corpus_tag: "Milk", screens: true, note: "" }]);
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, allergens: [known, legacy, suspected] });
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText(/case id/i), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await screen.findByText("LegacyGroup (not in current reference)");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].allergens).toEqual([known, legacy, suspected]);
+    await userEvent.click(screen.getByRole("button", { name: "Remove confirmed declaration LegacyGroup" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove suspected declaration LegacySuspected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].allergens).toEqual([known]);
   });
 
   it("surfaces a match banner for a typed case id and loads it into the form", async () => {
@@ -114,5 +262,265 @@ describe("ChildInputForm", () => {
     // loading it. Wait past the 500ms debounce window to give a regression a chance to fire.
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(screen.queryByRole("button", { name: /load this record/i })).not.toBeInTheDocument();
+  });
+
+  it("clears all attachment data, captions and file selections when another child is loaded", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "First child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Photographs" }));
+    for (const label of ["Front cover", "Back cover", "Prescription"]) {
+      await userEvent.upload(screen.getByLabelText(label, { exact: true }), new File([label], "photo.png", { type: "image/png" }));
+      await userEvent.type(screen.getByLabelText(`${label} caption (optional)`), `${label} for first child`);
+      await screen.findByAltText(`${label} preview`);
+    }
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    for (const label of ["Front cover", "Back cover", "Prescription"]) {
+      expect(screen.queryByAltText(`${label} preview`)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(`${label} caption (optional)`)).toHaveValue("");
+      expect((screen.getByLabelText(label, { exact: true }) as HTMLInputElement).files).toHaveLength(0);
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    const payload = generate.mock.calls[0][0];
+    for (const key of ["photo_data_uri", "photo_caption", "parents_photo_data_uri", "parents_photo_caption", "prescription_photo_data_uri", "prescription_photo_caption"]) expect(payload[key]).toBeUndefined();
+  });
+
+  it("does not let delayed file reads restore an attachment after a child switch", async () => {
+    const readers = deferredReaders();
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.click(screen.getByRole("button", { name: "Photographs" }));
+    for (const label of ["Front cover", "Back cover", "Prescription"]) {
+      await userEvent.upload(screen.getByLabelText(label, { exact: true }), new File([label], "photo.png", { type: "image/png" }));
+    }
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    act(() => readers.forEach((reader) => reader.onload?.()));
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].prescription_photo_data_uri).toBeUndefined();
+    readers.forEach((reader) => expect(reader.abort).toHaveBeenCalled());
+  });
+
+  it("preserves uploads for the same known child and permits reselecting a removed file", async () => {
+    render(<ChildInputForm busy={false} onGenerate={() => {}} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    await userEvent.click(screen.getByRole("button", { name: "Photographs" }));
+    const file = new File(["same document"], "signed.png", { type: "image/png" });
+    await userEvent.upload(screen.getByLabelText("Prescription", { exact: true }), file);
+    await screen.findByAltText("Prescription preview");
+    await userEvent.type(screen.getByLabelText("Prescription caption (optional)"), "Signed visit");
+    await userEvent.type(screen.getByLabelText("Case ID"), " ");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(getProfile).toHaveBeenCalledTimes(2));
+    expect(screen.getByAltText("Prescription preview")).toBeInTheDocument();
+    expect(screen.getByLabelText("Prescription caption (optional)")).toHaveValue("Signed visit");
+    await userEvent.click(screen.getByRole("button", { name: "Remove prescription attachment" }));
+    expect(screen.getByLabelText("Prescription caption (optional)")).toHaveValue("");
+    await userEvent.upload(screen.getByLabelText("Prescription", { exact: true }), file);
+    expect(await screen.findByAltText("Prescription preview")).toBeInTheDocument();
+  });
+
+  it("treats returning to a saved child after explicitly starting a different child as a switch", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Different child" } });
+    await userEvent.click(await screen.findByRole("button", { name: "This is a different child" }, { timeout: 2000 }));
+    await userEvent.click(screen.getByRole("button", { name: "Photographs" }));
+    await userEvent.upload(screen.getByLabelText("Prescription", { exact: true }), new File(["different child"], "signed.png", { type: "image/png" }));
+    await screen.findByAltText("Prescription preview");
+    await userEvent.type(screen.getByLabelText("Case ID"), " ");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    expect(screen.queryByAltText("Prescription preview")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].prescription_photo_data_uri).toBeUndefined();
+  });
+
+  it("keeps the latest requested child when profile responses arrive out of order", async () => {
+    const first = deferred<StoredProfile>();
+    const second = deferred<StoredProfile>();
+    vi.mocked(matchProfiles).mockResolvedValue([candidate, { ...candidate, child_id: "C-2", display_name: "Second child" }]);
+    vi.mocked(getProfile).mockImplementation((id) => id === candidate.child_id ? first.promise : second.promise);
+    render(<ChildInputForm busy={false} onGenerate={() => {}} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Load this record" })).toHaveLength(2));
+    await userEvent.click(screen.getAllByRole("button", { name: "Load this record" })[0]);
+    await userEvent.click(screen.getAllByRole("button", { name: "Load this record" })[1]);
+    await act(async () => second.resolve({ ...storedProfile, child_id: "C-2", display_name: "Second child" }));
+    await act(async () => first.resolve(storedProfile));
+    expect(screen.getByLabelText("Name")).toHaveValue("Second child");
+  });
+
+  it("does not overwrite identity edits made while a saved child is loading", async () => {
+    const pending = deferred<StoredProfile>();
+    vi.mocked(getProfile).mockReturnValue(pending.promise);
+    render(<ChildInputForm busy={false} onGenerate={() => {}} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await userEvent.type(screen.getByLabelText("Name"), "New identity");
+    await act(async () => pending.resolve(storedProfile));
+    expect(screen.getByLabelText("Name")).toHaveValue("New identity");
+    expect(screen.getByRole("alert")).toHaveTextContent("form changed");
+  });
+
+  it("retains saved allergen provenance and resolved history in the generated request", async () => {
+    const allergens = [
+      { group: "Milk", status: "confirmed", source: "clinician_documented", severity: "systemic", last_reaction_on: "2026-01-02", entered_by: "DR-2" },
+      { group: "Peanut", status: "resolved", source: "parent_reported" },
+    ];
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, allergens });
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }, { timeout: 2000 }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].allergens).toEqual(allergens);
+    expect(screen.getByText(/This server did not return growth or condition history/)).toBeInTheDocument();
+  });
+
+  it("deduplicates confirmed and suspected declarations and exposes unscreened groups", async () => {
+    vi.mocked(getAllergens).mockResolvedValue([{ allergen_group: "Tree nuts", screens: false, corpus_tag: null, note: "No tag" }]);
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    const suspected = within(await screen.findByRole("group", { name: "Suspected allergens" })).getByRole("button");
+    await userEvent.click(suspected);
+    const confirmed = within(screen.getByRole("group", { name: /Confirmed allergens/ })).getByRole("button");
+    await userEvent.click(confirmed);
+    expect(confirmed).toHaveAttribute("aria-pressed", "true");
+    expect(suspected).toBeDisabled();
+    expect(confirmed).toHaveTextContent("no corpus tag");
+    await choose("Tree nuts source (required)", "Parent reported");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].allergens).toEqual([{ group: "Tree nuts", status: "confirmed", source: "parent_reported" }]);
+  });
+
+  it.each(["confirmed", "suspected"])("requires an explicit source for a new %s declaration and keeps unknown severity unset", async (status) => {
+    vi.mocked(getAllergens).mockResolvedValue([{ allergen_group: "Milk", screens: true, corpus_tag: "Milk", note: "" }]);
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(within(await screen.findByRole("group", { name: status === "confirmed" ? /Confirmed allergens/ : "Suspected allergens" })).getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("none has been assumed");
+    await choose("Milk source (required)", "Clinician documented");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].allergens).toEqual([{ group: "Milk", status, source: "clinician_documented" }]);
+    await choose("Milk recorded severity", "mild");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].allergens[0].severity).toBe("mild");
+    await choose("Milk recorded severity", "Not recorded");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].allergens[0].severity).toBeUndefined();
+  });
+
+  it("clears declaration metadata and validation when replacing the child", async () => {
+    vi.mocked(getAllergens).mockResolvedValue([{ allergen_group: "Milk", screens: true, corpus_tag: "Milk", note: "" }]);
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Previous child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(within(await screen.findByRole("group", { name: /Confirmed allergens/ })).getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("recorded source");
+    await choose("Milk source (required)", "Clinician documented");
+    await choose("Milk recorded severity", "systemic");
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Milk source (required)" })).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("group", { name: /Confirmed allergens/ })).getByRole("button"));
+    expect(screen.getByRole("combobox", { name: "Milk source (required)" })).toHaveTextContent("Choose the recorded source");
+    expect(screen.getByRole("combobox", { name: "Milk recorded severity" })).toHaveTextContent("Not recorded");
+  });
+
+  it("preserves reaction date and attribution across explicit allergen status changes", async () => {
+    const recorded = { group: "Milk", status: "confirmed", source: "clinician_documented", severity: "systemic", last_reaction_on: "2026-01-02", entered_by: "DR-2" };
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, allergens: [recorded] });
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await screen.findByText(/Last reaction: 2026-01-02. Entered by: DR-2/);
+    for (const status of ["suspected", "resolved", "confirmed"]) {
+      await choose("Milk status", status);
+      await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+      expect(generate.mock.lastCall?.[0].allergens).toEqual([{ ...recorded, status }]);
+    }
+    await choose("Milk status", "Remove from this request");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].allergens).toEqual([]);
+  });
+
+  it("blocks incomplete or invalid growth rows without rounding exact measurements", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Growth measurements" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add a visit" }));
+    fireEvent.change(screen.getByLabelText("Weight (kg) (visit 1)"), { target: { value: "12.375" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("measurement date");
+    fireEvent.change(screen.getByLabelText("Measurement date (visit 1)"), { target: { value: "2026-01-02" } });
+    fireEvent.change(screen.getByLabelText("Weight-for-age z-score (visit 1)"), { target: { value: "invalid" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Weight-for-age z-score (visit 1)"), { target: { value: "-1.25" } });
+    fireEvent.change(screen.getByLabelText("BMI-for-age z-score (visit 1)"), { target: { value: "0" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].growth).toEqual([expect.objectContaining({ weight_kg: 12.375, weight_for_age_z: -1.25, bmi_for_age_z: 0, height_cm: undefined })]);
+  });
+
+  it("requires reference recovery and omits a dropdown value after it is cleared", async () => {
+    vi.mocked(getAllergens).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(getEnums).mockResolvedValue({ diet_type: [{ value: "Vegetarian", count: 10 }] });
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Reference choices");
+    expect(screen.getByRole("button", { name: "Generate both books" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Retry reference choices" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate both books" })).toBeEnabled());
+    await choose("Diet", "Vegetarian (10 recipes)");
+    await choose("Diet", "No preference");
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].diet_type).toBeUndefined();
+  });
+
+  it("does not infer a chronic lifetime and sends explicitly recorded acute timing", async () => {
+    vi.mocked(getClinicalMarkers).mockResolvedValue([{ trigger_field: "Fever_Flag", rule_ids: "R-1", domains: "Illness", engine_actions: "record", specialist_required: "", trigger_operator: "equals", values: [{ value: "Y", rule_id: "R-1", loadable: true }] }]);
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Clinical" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Fever_Flag" }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[0][0].conditions[0].class).toBeUndefined();
+    await choose("Fever_Flag classification", "acute");
+    fireEvent.change(screen.getByLabelText("Fever_Flag onset date (if recorded)"), { target: { value: "2026-01-02" } });
+    fireEvent.change(screen.getByLabelText("Fever_Flag recorded expiry window (days)"), { target: { value: "5" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.calls[1][0].conditions).toEqual([{ trigger_field: "Fever_Flag", flag_value: "Y", class: "acute", onset_date: "2026-01-02", expires_after_days: 5 }]);
+  });
+
+  it("rejects future birth dates and aggregate encoded uploads over the request cap", async () => {
+    const generate = vi.fn();
+    const readers = deferredReaders();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2999-01-01" }} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate both books" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("future");
+    fireEvent.change(screen.getByLabelText(/Date of birth/), { target: { value: "2022-01-01" } });
+    await userEvent.click(screen.getByRole("button", { name: "Photographs" }));
+    for (const label of ["Front cover", "Back cover"]) await userEvent.upload(screen.getByLabelText(label, { exact: true }), new File([label], "photo.png", { type: "image/png" }));
+    act(() => readers.forEach((reader) => { reader.result = `data:image/png;base64,${"A".repeat(9 * 1024 * 1024)}`; reader.onload?.(); }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("combined request exceeds 16 MB");
   });
 });

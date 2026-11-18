@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { Allergen } from "@/lib/types";
+import { UnavailableAllergens } from "./unavailable-allergens";
 
 interface SuspectedAllergenFieldsetProps {
   options: Allergen[];
@@ -8,19 +9,6 @@ interface SuspectedAllergenFieldsetProps {
   onToggle: (group: string) => void;
 }
 
-/**
- * Step 2's ranking half, as an operator control.
- *
- * A declared allergen is a hard filter and removes recipes. A suspected one only ranks
- * them down, by 0.15, and removes nothing -- AS-002 marks a suspected allergy
- * hard_block = N. Rendering the two the same way would let an operator read a demotion as
- * a protection, so this is a separate fieldset with its own wording rather than a second
- * mode of the declared picker.
- *
- * A group already declared confirmed is shown disabled rather than hidden: hiding it would
- * make the operator wonder whether the suspicion registered, and the honest answer is that
- * the confirmed filter already covers it.
- */
 export function SuspectedAllergenFieldset({
   options, selected, declared, onToggle,
 }: SuspectedAllergenFieldsetProps) {
@@ -42,7 +30,7 @@ export function SuspectedAllergenFieldset({
               disabled={isDeclared}
               onClick={() => { if (!isDeclared) onToggle(a.allergen_group); }}
               title={isDeclared
-                ? "Already declared as a confirmed allergen; the hard filter covers it"
+                ? "Already declared confirmed; that declaration takes precedence over suspicion"
                 : a.note}
               aria-pressed={on}
               className="focus-visible:ring-ring rounded focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
@@ -52,16 +40,19 @@ export function SuspectedAllergenFieldset({
                 className={a.screens ? "" : "border-dashed opacity-70"}
               >
                 {a.allergen_group}
-                {!a.screens && " - not screened"}
+                {!a.screens && " - no corpus tag"}
               </Badge>
             </button>
           );
         })}
       </div>
+      <UnavailableAllergens options={options} selected={selected.filter((group) => !declared.includes(group))}
+        status="suspected" onRemove={onToggle} />
       <p className="text-xs text-muted-foreground">
         Suspected allergens are ranked down and never excluded - the provider&apos;s AS-002
         marks a suspected allergy <span className="font-mono">hard_block = N</span>. For a
-        confirmed allergy use Declared allergens above, which is a hard filter.
+        confirmed allergy use the confirmed declarations above. Screening coverage is
+        reported by the engine with the results.
       </p>
       {anyDeclared && (
         <p className="text-xs text-muted-foreground">
