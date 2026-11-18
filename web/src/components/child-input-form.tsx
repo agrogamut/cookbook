@@ -12,7 +12,7 @@ import {
   GenerateInput, matchProfiles, getProfile,
 } from "@/lib/api";
 import type {
-  MatchCandidate, StoredProfileAllergen, StoredProfileCondition, StoredProfilePreference,
+  GrowthExactValues, MatchCandidate, StoredProfileAllergen, StoredProfileCondition, StoredProfilePreference,
 } from "@/lib/types";
 import { ClinicalFlagsFieldset } from "@/components/clinical-flags-fieldset";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,17 @@ const growthLabels: Record<keyof GrowthRow, string> = {
 };
 
 function validNumber(value: string): boolean {
-  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()) && Number.isFinite(Number(value));
+  const text = value.trim();
+  const display = Number(text);
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)
+    && Number.isFinite(display) && (display !== 0 || !/[1-9]/.test(text.split(/e/i)[0]));
+}
+
+function exactDecimal(value: string): string | null {
+  const text = value.trim();
+  if (!text) return null;
+  return text.replace(/^\+/, "").replace(/^(-?)\./, "$10.")
+    .replace(/^(-?)0+(?=\d)/, "$1").replace(/\.(?=e|$)/i, "");
 }
 
 function validDate(value: string): boolean {
@@ -278,7 +288,11 @@ export function ChildInputForm({
       setLoadedPreferences(p.preferences ?? []);
       setMissingHistory(p.growth === undefined || p.conditions === undefined);
       setGrowth((p.growth ?? []).map((row) => Object.fromEntries(
-        Object.keys(emptyGrowth).map((key) => [key, String(row[key as keyof typeof row] ?? "")]),
+        Object.keys(emptyGrowth).map((key) => [key, String(
+          row.exact_values && growthNumberKeys.some((numberKey) => numberKey === key)
+            ? row.exact_values[key as keyof GrowthExactValues] ?? ""
+            : row[key as keyof typeof row] ?? "",
+        )]),
       ) as GrowthRow));
       setAttachmentNotice("Attachments and captions were cleared for the selected saved child. Select documents for this child.");
     }
@@ -400,7 +414,7 @@ export function ChildInputForm({
       if (!Object.values(g).some((value) => value.trim())) return;
       if (!validDate(g.measured_on)) errors.push(`Visit ${index + 1}: enter a valid measurement date or remove this visit.`);
       for (const key of growthNumberKeys) {
-        if (g[key].trim() && !validNumber(g[key])) errors.push(`Visit ${index + 1}: ${growthLabels[key]} must be a number. The value has not been submitted.`);
+        if (g[key].trim() && !validNumber(g[key])) errors.push(`Visit ${index + 1}: ${growthLabels[key]} must be a finite decimal within the book display range. The value has not been submitted.`);
       }
     });
     const selectedConditions = [
@@ -455,12 +469,7 @@ export function ChildInputForm({
       .filter((g) => g.measured_on.trim() !== "")
       .map((g) => ({
         measured_on: g.measured_on,
-        weight_kg: num(g.weight_kg),
-        height_cm: num(g.height_cm),
-        head_circumference_cm: num(g.head_circumference_cm),
-        weight_for_age_z: num(g.weight_for_age_z),
-        height_for_age_z: num(g.height_for_age_z),
-        bmi_for_age_z: num(g.bmi_for_age_z),
+        exact_values: Object.fromEntries(growthNumberKeys.map((key) => [key, exactDecimal(g[key])])) as GrowthExactValues,
         interpretation: g.interpretation || undefined,
         measured_by: g.measured_by || undefined,
       }));
@@ -686,6 +695,7 @@ export function ChildInputForm({
               summary={growthVisits > 0 ? `${growthVisits} visit${growthVisits === 1 ? "" : "s"}` : undefined}
             />
             <AccordionContent className="space-y-2">
+              <p className="text-xs text-muted-foreground">Exact entered decimals are retained in this request. Book displays use rounded measurements: growth tables print one decimal place, and summary height prints whole centimetres. Printed values are not the full measurement record.</p>
               {growth.length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   None recorded. The growth page prints only if there is at least one measurement.

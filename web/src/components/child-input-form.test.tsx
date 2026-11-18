@@ -192,7 +192,10 @@ describe("ChildInputForm", () => {
     await userEvent.click(screen.getByRole("button", { name: /Clinical/ }));
     expect(screen.getByText(/expiry 0 days; specialist target NT02/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
-    expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ conditions: history, growth }));
+    expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ conditions: history, growth: [{
+      measured_on: "2026-10-01", measured_by: "Recorded measurer", interpretation: "Exact recorded note",
+      exact_values: { weight_kg: "12.375", height_cm: null, head_circumference_cm: null, weight_for_age_z: "0", height_for_age_z: null, bmi_for_age_z: "-1.25" },
+    }] }));
     expect(generate.mock.lastCall?.[0].preferences).toBeUndefined();
     await userEvent.click(screen.getByRole("button", { name: "Remove saved condition 1: Acute_Diarrhoea" }));
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
@@ -475,7 +478,55 @@ describe("ChildInputForm", () => {
     fireEvent.change(screen.getByLabelText("Weight-for-age z-score (visit 1)"), { target: { value: "-1.25" } });
     fireEvent.change(screen.getByLabelText("BMI-for-age z-score (visit 1)"), { target: { value: "0" } });
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
-    expect(generate.mock.calls[0][0].growth).toEqual([expect.objectContaining({ weight_kg: 12.375, weight_for_age_z: -1.25, bmi_for_age_z: 0, height_cm: undefined })]);
+    expect(generate.mock.calls[0][0].growth).toEqual([expect.objectContaining({ exact_values: { weight_kg: "12.375", weight_for_age_z: "-1.25", bmi_for_age_z: "0", height_cm: null, height_for_age_z: null, head_circumference_cm: null } })]);
+  });
+
+  it("preserves exact saved decimal strings through unrelated and intentional measurement edits", async () => {
+    const generate = vi.fn();
+    const exact = { weight_kg: "12.375000000000000001", height_cm: "96.543210987654321", head_circumference_cm: null, weight_for_age_z: "0", height_for_age_z: null, bmi_for_age_z: "-1.234567890123456789" };
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, growth_revision: "revision", growth: [{ measured_on: "2026-10-01", weight_kg: 12.375, height_cm: 96.54321098765432, head_circumference_cm: 0, exact_values: exact, measured_by: "Recorded measurer" }] });
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await screen.findByText(/Loaded saved child/);
+    await userEvent.click(screen.getByRole("button", { name: /^Growth measurements/ }));
+    expect(screen.getByLabelText("Weight (kg) (visit 1)")).toHaveValue(exact.weight_kg);
+    expect(screen.getByLabelText("Head circumference (cm) (visit 1)")).toHaveValue("");
+    expect(screen.getByText(/summary height prints whole centimetres/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Clinician note (visit 1)"), { target: { value: "Unrelated note edit" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].growth).toEqual([{ measured_on: "2026-10-01", measured_by: "Recorded measurer", interpretation: "Unrelated note edit", exact_values: exact }]);
+    fireEvent.change(screen.getByLabelText("Height (cm) (visit 1)"), { target: { value: "97.1234567890123456789" } });
+    fireEvent.change(screen.getByLabelText("BMI-for-age z-score (visit 1)"), { target: { value: "" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    const payload = JSON.parse(JSON.stringify(generate.mock.lastCall?.[0]));
+    expect(payload.growth[0].exact_values).toEqual({ ...exact, height_cm: "97.1234567890123456789", bmi_for_age_z: null });
+    expect(payload.growth[0]).not.toHaveProperty("height_cm");
+    expect(payload).not.toHaveProperty("growth_revision");
+  });
+
+  it("rejects display overflow and nonzero underflow while normalizing decimal syntax without rounding", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Growth measurements" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add a visit" }));
+    fireEvent.change(screen.getByLabelText("Measurement date (visit 1)"), { target: { value: "2026-01-02" } });
+    for (const value of ["1e999", "1e-999", "NaN", "Infinity"]) {
+      fireEvent.change(screen.getByLabelText("Weight (kg) (visit 1)"), { target: { value } });
+      await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+      expect(generate).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent("book display range");
+    }
+    fireEvent.change(screen.getByLabelText("Weight (kg) (visit 1)"), { target: { value: "+0012.375000000000000001" } });
+    fireEvent.change(screen.getByLabelText("BMI-for-age z-score (visit 1)"), { target: { value: "-.1234567890123456789" } });
+    fireEvent.change(screen.getByLabelText("Height (cm) (visit 1)"), { target: { value: "96." } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].growth[0].exact_values).toEqual({ weight_kg: "12.375000000000000001", height_cm: "96", bmi_for_age_z: "-0.1234567890123456789", head_circumference_cm: null, weight_for_age_z: null, height_for_age_z: null });
+    for (const [value, expected] of [["+.5", "0.5"], ["-.5", "-0.5"], ["000.5", "0.5"], ["1.e+02", "1e+02"], ["0e-999", "0e-999"]]) {
+      fireEvent.change(screen.getByLabelText("Weight (kg) (visit 1)"), { target: { value } });
+      await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+      expect(generate.mock.lastCall?.[0].growth[0].exact_values.weight_kg).toBe(expected);
+    }
   });
 
   it("requires reference recovery and omits a dropdown value after it is cleared", async () => {

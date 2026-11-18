@@ -320,10 +320,16 @@ export interface StoredProfileAllergen {
   entered_by?: string;
 }
 
+export type GrowthExactValues = Record<
+  "weight_kg" | "height_cm" | "head_circumference_cm" | "weight_for_age_z" | "height_for_age_z" | "bmi_for_age_z",
+  string | null
+>;
+
 export interface StoredProfileGrowth {
   measured_on: string;
   weight_kg?: number; height_cm?: number; head_circumference_cm?: number;
   weight_for_age_z?: number; height_for_age_z?: number; bmi_for_age_z?: number;
+  exact_values?: GrowthExactValues | null;
   interpretation?: string; measured_by?: string;
 }
 
@@ -370,6 +376,7 @@ export interface StoredProfile {
   created_by?: string;
   allergens: StoredProfileAllergen[];
   growth?: StoredProfileGrowth[];
+  growth_revision?: string;
   conditions?: StoredProfileCondition[];
   preferences?: StoredProfilePreference[];
 }
