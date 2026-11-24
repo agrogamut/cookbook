@@ -69,7 +69,9 @@ func TestSwallowingGuidanceUsesRetainedConcern(t *testing.T) {
 				t.Fatal("guidance changed profile timing or hold input")
 			}
 			baseline := NativeBindings(profile.Stored{}, set)
-			if !reflect.DeepEqual(n.Books[1], baseline.Books[1]) {
+			book2Before := nativeObjectHash(baseline.Books[1])
+			baseline.nativeSwallowingGuidance(s.HasRecordedSwallowingConcern())
+			if nativeObjectHash(baseline.Books[1]) != book2Before {
 				t.Fatal("guidance changed Book 2")
 			}
 			before := nativeObjectHash(n.Books)
