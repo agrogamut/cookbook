@@ -3,8 +3,11 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"html"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -13,15 +16,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/madamgy/recipie/internal/aidraft"
 	"github.com/madamgy/recipie/internal/book"
 	"github.com/madamgy/recipie/internal/bookdocx"
-	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/profile"
 )
 
 func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
-	pool := sourceAPIPool(t)
+	// This positive control uses the provider corpus; coded case-source titles stay blocked.
+	pool := testPool(t)
 	h := New(pool, aidraft.Disabled)
 	defer book.ShutdownBrowser()
 	printPDF := os.Getenv("PAIR_REFERENCE_PDF") == "1"
@@ -31,7 +35,7 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 	var htmlBooks [2]string
 	var pdfBooks [2][]byte
 	var calls int
-	dob := time.Now().UTC().AddDate(0, -8, 0).Format(dateLayout)
+	dob := time.Now().UTC().AddDate(0, -36, 0).Format(dateLayout)
 	h.reader = func(ctx context.Context, req bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 		calls++
 		if options.Book1.Child.DisplayName != "Synthetic pair child" || options.Book2.Child.DisplayName != "Synthetic pair child" ||
@@ -65,7 +69,8 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 		pdfBooks[req.Book-1] = result.PDF
 		return result, err
 	}
-	request := map[string]any{"child_id": "SYNTHETIC-PAIR-REQUEST", "display_name": "Synthetic pair child", "date_of_birth": dob, "language_id": "English"}
+	// Inline generation has no saved history to authorize or child ID to return.
+	request := map[string]any{"display_name": "Synthetic pair child", "date_of_birth": dob, "language_id": "English"}
 	run := func(state string) {
 		t.Helper()
 		calls = 0
@@ -82,7 +87,7 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 		if err := json.Unmarshal(response.Body.Bytes(), &reply); err != nil {
 			t.Fatal(err)
 		}
-		if reply.ChildID != "SYNTHETIC-PAIR-REQUEST" || !reflect.DeepEqual(requestBooks[0].RecipeReferences, requestBooks[1].RecipeReferences) {
+		if reply.ChildID != "" || !reflect.DeepEqual(requestBooks[0].RecipeReferences, requestBooks[1].RecipeReferences) {
 			t.Fatal("request identity or paired pointers changed")
 		}
 		if evidence != "" {
@@ -116,46 +121,61 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 	var allergenGroup string
 	for _, meal := range selected.MealSections {
 		for _, card := range meal.Recipes {
-			if target.RecipeID != "" || card.SourceRevision == nil {
+			if card.Source != "provider" || card.SourceRevision != nil || card.SourceCandidateID != "" || card.RecipeVersion == "" {
+				t.Fatal("positive control lost its exact provider source identity")
+			}
+			if target.RecipeID != "" {
 				continue
 			}
-			codes := strings.Split(card.SourceFields["Allergen_Tags"], ";")
-			if card.SourcePolicy != nil {
-				codes = card.SourcePolicy.AllergenCodes
+			var group string
+			err := pool.QueryRow(context.Background(), `
+				SELECT v.allergen_group FROM recipe_master r
+				JOIN allergen_tag_vocabulary v ON r.allergen_tags ILIKE '%' || v.corpus_tag || '%'
+				WHERE r.recipe_id=$1 AND v.corpus_tag IS NOT NULL
+				  AND EXISTS (SELECT 1 FROM allergen_mapping m WHERE m.allergen_group=v.allergen_group)
+				ORDER BY v.allergen_group LIMIT 1`, card.RecipeID).Scan(&group)
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue
 			}
-			for _, code := range codes {
-				var group string
-				err := pool.QueryRow(context.Background(), `SELECT allergen_group FROM allergen_mapping WHERE allergen_id=$1`, strings.TrimSpace(code)).Scan(&group)
-				if err == nil {
-					target, allergenGroup = card, group
-					break
-				}
+			if err != nil {
+				t.Fatal(err)
 			}
+			target, allergenGroup = card, group
 		}
 	}
 	if target.RecipeID == "" {
 		t.Fatal("positive control absent: no selected source recipe with an exactly mapped allergen")
 	}
-	source, err := casesource.Recipes(context.Background(), pool, []string{target.SourceCandidateID})
-	if err != nil || len(source) != 1 || !reflect.DeepEqual(source[0].Citation, *target.SourceRevision) || source[0].Fields["Recipe_Name"] != target.Title {
-		t.Fatal("selected recipe identity/title did not match exact imported source row")
+	var sourceTitle, sourceVersion string
+	err := pool.QueryRow(context.Background(), `
+		SELECT r.recipe_name, s.content_hash FROM recipe_master r
+		CROSS JOIN import_table_stat s
+		WHERE r.recipe_id=$1 AND s.table_name='recipe_master'
+		  AND s.run_id=(SELECT max(run_id) FROM import_table_stat WHERE table_name='recipe_master')`, target.RecipeID).Scan(&sourceTitle, &sourceVersion)
+	if err != nil || sourceTitle != target.Title || sourceVersion != target.RecipeVersion {
+		t.Fatalf("selected recipe identity/title did not match exact imported provider row: %v", err)
 	}
+	identity, err := json.Marshal(book.RecipeIdentity{Source: "provider", RecipeID: target.RecipeID, Version: sourceVersion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceKey := fmt.Sprintf("%x", sha256.Sum256(identity))
 	var pointer bookdocx.RecipeReference
 	for _, ref := range requestBooks[0].RecipeReferences {
 		if ref.Number == target.Number && ref.RecipeID == target.RecipeID {
 			pointer = ref
 		}
 	}
-	if pointer.SourceKey == "" {
-		t.Fatal("selected positive control has no resolved pair pointer")
+	if pointer.SourceKey != sourceKey || pointer.Title != sourceTitle {
+		t.Fatal("selected positive control has no exact source-qualified named pair pointer")
 	}
 	for i, text := range htmlBooks {
 		want := fmt.Sprintf("Find in Book 2, %s: %s.", pointer.Meal, pointer.Title)
 		if i == 1 {
 			want = fmt.Sprintf("Return to Book 1, Recipe links: %s, %s.", pointer.Meal, pointer.Title)
 		}
-		if !strings.Contains(text, want) {
-			t.Fatalf("book %d lost resolved named locator", i+1)
+		if !strings.Contains(text, html.EscapeString(want)) {
+			t.Fatalf("book %d lost resolved named locator %q", i+1, want)
 		}
 		if printPDF && !strings.Contains(strings.Join(strings.Fields(pdfText(t, pdfBooks[i])), " "), want) {
 			t.Fatalf("book %d actual PDF lost resolved locator", i+1)
@@ -165,7 +185,7 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 	run("selected-off")
 	for _, meal := range selected.MealSections {
 		for _, card := range meal.Recipes {
-			if card.SourceCandidateID == target.SourceCandidateID {
+			if card.Source == target.Source && card.RecipeVersion == target.RecipeVersion && card.RecipeID == target.RecipeID {
 				t.Fatal("confirmed source allergen did not remove positive-control recipe")
 			}
 		}
@@ -182,14 +202,14 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 		if i == 1 {
 			old = fmt.Sprintf("Return to Book 1, Recipe links: %s, %s.", pointer.Meal, pointer.Title)
 		}
-		if strings.Contains(text, old) {
+		if strings.Contains(text, html.EscapeString(old)) {
 			t.Fatal("deselected recipe locator remains in rendered output")
 		}
 		if printPDF && strings.Contains(strings.Join(strings.Fields(pdfText(t, pdfBooks[i])), " "), old) {
 			t.Fatal("deselected recipe locator remains in actual PDF")
 		}
 	}
-	t.Logf("PAIR_REQUEST_OK candidate=%s source_row=%d allergen=%s actual_pdf=%t", target.SourceCandidateID, target.SourceRevision.Row, allergenGroup, printPDF)
+	t.Logf("PAIR_REQUEST_OK source=%s recipe=%s version=%s allergen=%s actual_pdf=%t", target.Source, target.RecipeID, target.RecipeVersion, allergenGroup, printPDF)
 	if path := os.Getenv("PAIR_REFERENCE_LAYOUT_FIXTURE"); path != "" {
 		stored := profile.Stored{ChildID: "SYNTHETIC-PAIR-LAYOUT", DisplayName: "Fictional Pair Review Child", DateOfBirth: time.Date(2023, 11, 15, 0, 0, 0, 0, time.UTC), LanguageID: "English"}
 		set, err := book.AssembleSet(context.Background(), pool, stored, time.Now().UTC())
