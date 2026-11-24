@@ -545,6 +545,45 @@ func TestTheCoverIsOnePageWithAndWithoutAPhotograph(t *testing.T) {
 	}
 }
 
+func TestWelcomePageSharesSpaceWithContents(t *testing.T) {
+	set := printableSet(t)
+	pages := pageBoxes(t, set.Book1PDF)
+	fills := pageFills(t, set.Book1PDF)
+	welcomePage := -1
+	var printedWords []string
+	for i, page := range pages {
+		var words []string
+		for _, word := range page.Words {
+			if word.inTextBlock() {
+				words = append(words, word.Text)
+			}
+		}
+		printedWords = append(printedWords, words...)
+		text := strings.ToLower(strings.Join(words, " "))
+		if strings.HasPrefix(text, "welcome a note before") {
+			if welcomePage >= 0 {
+				t.Fatal("welcome heading printed more than once")
+			}
+			welcomePage = i
+			if fills[i] < underfillThreshold {
+				t.Errorf("welcome page %d ends at %.0f%% of the text block, minimum %.0f%%", i+1, fills[i]*100, underfillThreshold*100)
+			}
+			if !strings.Contains(text, "what is in this book") {
+				t.Error("contents did not follow the welcome letter on its page")
+			}
+		}
+	}
+	if welcomePage != 1 {
+		t.Errorf("welcome printed on page %d, want page 2 after the cover", welcomePage+1)
+	}
+	text := strings.Join(printedWords, " ")
+	for _, paragraph := range set.Set.Book1.Letter.Body {
+		if want := strings.Join(strings.Fields(paragraph), " "); !strings.Contains(text, want) {
+			t.Errorf("printed letter lost paragraph: %q", paragraph)
+		}
+	}
+}
+
 // TestTheCoverTitleIsCentredOnThePage.
 //
 // tokens.css set the auto side margins on one line and threw them away two rules later with a
