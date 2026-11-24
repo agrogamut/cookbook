@@ -376,6 +376,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		module.Blocks = append(module.Blocks, form.blocks...)
 		n.Books[form.book-1].Modules[key] = module
 	}
+	n.nativeResponsiveSource(set)
 	applyNativeRecipeHold(set, &n)
 	n.nativeCaptureBindings(s, set)
 	bindRecipeReferences(&n, set)

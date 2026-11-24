@@ -1,0 +1,287 @@
+{
+  "mapping_revision": 3,
+  "mapping_sha256": "086502a74b26037986eaed989e6979ffb4033ffd6fe75cca240f757de0056372",
+  "word_extraction_sha256": "31382d45ecbbcefa73dccc95921f001088802ecb71f143caf42457c959a1644c",
+  "permission": "User explicitly permits commercial use of supplied sample illustrations. No external generation or service used.",
+  "slots": [
+    {
+      "binding_id": "B1-28/responsive-adult-role",
+      "selection_authority": "New topic/age binding selected by source reviewer under explicit coordinator6 authorization; not a pre-existing Word image instruction or installed manifest.",
+      "destination_section": "B1-28",
+      "destination_parent_name": "Responsive feeding",
+      "destination_slot": "responsive-adult-role",
+      "linked_picture_section": "B1-28",
+      "source_drive_id": "1JCTIxSbMbv-pevHnHcV00SDDmr7nQfG0",
+      "source_url": "https://drive.google.com/file/d/1JCTIxSbMbv-pevHnHcV00SDDmr7nQfG0/view?usp=drivesdk",
+      "source_title": "MadamGy_Toddler_Table_Part_A_Bengali (1).pdf",
+      "source_pdf_sha256": "22996f9a4b9ec05f5f64bcc12b476b71cb9799729f7bd157234b9209cea58d49",
+      "source_physical_page": 12,
+      "source_object": "17:0",
+      "asset_path": "/tmp/recipie-parent-lineup/r19/Toddler-A-p6-obj17.jpg",
+      "asset_sha256": "347a1badc38076a59fed6aea25728dafefb1fd819bf2161e8286d73bd59ca7f7",
+      "asset_dimensions": [
+        500,
+        485
+      ],
+      "asset_format": "JPEG; unchanged original embedded object stream",
+      "selected_crop_pixels_top_left": [
+        0,
+        0,
+        500,
+        485
+      ],
+      "selected_crop_reason": "Individual source object is a complete scene. Original source clipping removes less than one pixel at the borders; selected crop deliberately keeps entire individual scene, not the source page or a multi-scene sheet.",
+      "original_source_clip": {
+        "source_clip_pdf_points_bottom_left": [
+          69.5,
+          514.09,
+          212.5,
+          206.1
+        ],
+        "source_transform_pdf": [
+          212.6,
+          0.0,
+          0.0,
+          206.2,
+          69.45,
+          514.089
+        ],
+        "source_object": "17:0",
+        "operator_excerpt": "69.5 514.09 212.5 206.1 re\nW* n\nq 212.6 0 0 206.2 69.45 514.089 cm\n/Im17 Do",
+        "source_resource": "Im17",
+        "source_crop_normalized_top_left": [
+          0.00023518344308559342,
+          0.0004801163918525253,
+          0.9997648165569145,
+          0.9999951503394764
+        ]
+      },
+      "original_source_fractional_crop_pixels": [
+        0.117592,
+        0.232856,
+        499.882408,
+        484.997648
+      ],
+      "source_age_completed_months": {
+        "min_inclusive": 24,
+        "max_inclusive": 47,
+        "evidence": "ToddlerPartA physical1 Ages2 to under4; header on physical12/28/40/48 repeats range; ToddlerPartC2 explicitly24-47completedmonths in prior source receipt."
+      },
+      "source_topic_evidence": {
+        "bn_page_text_path": "/tmp/recipie-parent-lineup/r19/Toddler-A-p12-source-text.txt",
+        "english_zip_member": "MadamGy_Toddler_Table_Nutrition_English_Part_A.pdf",
+        "en_same_page_topic_locator": 12,
+        "warning": "Exact EN ZIP member name/hashes are in source-check receipt; English and Bengali editions are not assumed literal translations.",
+        "en_pdf_sha256": "1f08b495909b80a7d2658eed0f2d0266170d035b6aca3bfe79a58e38f0a0fb86"
+      },
+      "word_evidence": {
+        "locator": "W-F D379-380",
+        "short_quote": "5. Parent's Role During Meals",
+        "word_member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467"
+      },
+      "visible_scene": "Illustration of adults and toddler at a shared meal.",
+      "visible_lettering": "No words, labels, numerical values or personal identifying record seen inside the selected object.",
+      "orientation": {
+        "rotation_degrees": 0,
+        "mirror": false,
+        "upright_visually_checked": true,
+        "aspect_ratio_policy": "contain full individual object without stretch"
+      },
+      "proposed_portrait_slot": {
+        "page_size_points": [
+          595.2756,
+          841.8898
+        ],
+        "rect_points_top_left": [
+          69.5,
+          121.699764,
+          212.5,
+          206.1
+        ],
+        "rect_mm_top_left": [
+          24.5181,
+          42.933,
+          74.9653,
+          72.7075
+        ],
+        "contained_image_points": [
+          212.474227,
+          206.1
+        ],
+        "basis": "Copy source scene rectangle on A4 portrait; actual physical page number assigned by final fixed section layout, not assumed equal to source page.",
+        "following_body_minimum_top_points": 339.799764,
+        "clearance_design": "Reserve the entire image rectangle in page flow plus proposed12point gap before subsequent body/writing. Do not position over existing text or writing rows. This is a proposed spacing constraint, not an observed output measurement.",
+        "writing_clearance_status": "UNVERIFIED until final parent PDF inspected; preserve every required form row.",
+        "full_growth_log_constraint": "Do not place these pictures on the reserved longitudinal growth-log page."
+      },
+      "eligibility": {
+        "age": "24 through47completedmonths from actual recorded age/as_of; no inferred age",
+        "section": "Only while destination section is included under its actual selection rule",
+        "toilet_condition": null,
+        "facts": "Generic illustration only; not a child/family photograph, assessed ability, prescription, feeding-plan evidence or recipe selection",
+        "hold": "Never serves as a recipe card or bypasses swallowing hold; no picture-to-recipe identity claimed"
+      },
+      "parent_caption": null,
+      "caption_rule": "Do not copy Bengali page caption. No new personal sentence or label. Exact English Word source heading/body supplies context.",
+      "source_visual_evidence": {
+        "individual_object_viewed": true,
+        "source_page12_viewed": true,
+        "source_page_raster_is_asset": false
+      },
+      "binding_status": "SELECTED_SOURCE_BINDING; implementation and actual PDF placement pending",
+      "actual_output": {
+        "pdf_path": null,
+        "pdf_sha256": null,
+        "physical_page": null,
+        "placement": null,
+        "status": "UNVERIFIED"
+      },
+      "word_anchor_receipt": "/tmp/recipie-parent-lineup/r19/selected-word-anchors.json"
+    },
+    {
+      "binding_id": "B1-28/responsive-fullness-cue",
+      "selection_authority": "New topic/age binding selected by source reviewer under explicit coordinator6 authorization; not a pre-existing Word image instruction or installed manifest.",
+      "destination_section": "B1-28",
+      "destination_parent_name": "Responsive feeding",
+      "destination_slot": "responsive-fullness-cue",
+      "linked_picture_section": "B1-28",
+      "source_drive_id": "1JCTIxSbMbv-pevHnHcV00SDDmr7nQfG0",
+      "source_url": "https://drive.google.com/file/d/1JCTIxSbMbv-pevHnHcV00SDDmr7nQfG0/view?usp=drivesdk",
+      "source_title": "MadamGy_Toddler_Table_Part_A_Bengali (1).pdf",
+      "source_pdf_sha256": "22996f9a4b9ec05f5f64bcc12b476b71cb9799729f7bd157234b9209cea58d49",
+      "source_physical_page": 12,
+      "source_object": "1002:0",
+      "asset_path": "/tmp/recipie-parent-lineup/r19/Toddler-A-p12-obj1002.jpg",
+      "asset_sha256": "173758affc6e86a8e3176bee3e24023d8feabce1a153e10714aa07c0b0341fdb",
+      "asset_dimensions": [
+        496,
+        494
+      ],
+      "asset_format": "JPEG; unchanged original embedded object stream",
+      "selected_crop_pixels_top_left": [
+        0,
+        0,
+        496,
+        494
+      ],
+      "selected_crop_reason": "Individual source object is a complete scene. Original source clipping removes less than one pixel at the borders; selected crop deliberately keeps entire individual scene, not the source page or a multi-scene sheet.",
+      "original_source_clip": {
+        "source_clip_pdf_points_bottom_left": [
+          313.3,
+          508.49,
+          212.5,
+          211.7
+        ],
+        "source_transform_pdf": [
+          212.6,
+          0.0,
+          0.0,
+          211.75,
+          313.25,
+          508.539
+        ],
+        "source_object": "1002:0",
+        "operator_excerpt": "313.3 508.49 212.5 211.7 re\nW* n\nq 212.6 0 0 211.75 313.25 508.539 cm\n/Im1002 Do",
+        "source_resource": "Im1002",
+        "source_crop_normalized_top_left": [
+          0.00023518344308566026,
+          0.00046753246753217237,
+          0.9997648165569142,
+          1
+        ]
+      },
+      "original_source_fractional_crop_pixels": [
+        0.116651,
+        0.230961,
+        495.883349,
+        494
+      ],
+      "source_age_completed_months": {
+        "min_inclusive": 24,
+        "max_inclusive": 47,
+        "evidence": "ToddlerPartA physical1 Ages2 to under4; header on physical12/28/40/48 repeats range; ToddlerPartC2 explicitly24-47completedmonths in prior source receipt."
+      },
+      "source_topic_evidence": {
+        "bn_page_text_path": "/tmp/recipie-parent-lineup/r19/Toddler-A-p12-source-text.txt",
+        "english_zip_member": "MadamGy_Toddler_Table_Nutrition_English_Part_A.pdf",
+        "en_same_page_topic_locator": 12,
+        "warning": "Exact EN ZIP member name/hashes are in source-check receipt; English and Bengali editions are not assumed literal translations.",
+        "en_pdf_sha256": "1f08b495909b80a7d2658eed0f2d0266170d035b6aca3bfe79a58e38f0a0fb86"
+      },
+      "word_evidence": {
+        "locator": "W-F D374 and D379-380",
+        "short_quote": "Respect the child's hunger and fullness signals.",
+        "word_member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467"
+      },
+      "visible_scene": "Illustration of a seated child raising a stop hand while adult stays nearby.",
+      "visible_lettering": "No words, labels, numerical values or personal identifying record seen inside the selected object.",
+      "orientation": {
+        "rotation_degrees": 0,
+        "mirror": false,
+        "upright_visually_checked": true,
+        "aspect_ratio_policy": "contain full individual object without stretch"
+      },
+      "proposed_portrait_slot": {
+        "page_size_points": [
+          595.2756,
+          841.8898
+        ],
+        "rect_points_top_left": [
+          313.3,
+          121.699764,
+          212.5,
+          211.7
+        ],
+        "rect_mm_top_left": [
+          110.5253,
+          42.933,
+          74.9653,
+          74.6831
+        ],
+        "contained_image_points": [
+          212.5,
+          211.643145
+        ],
+        "basis": "Copy source scene rectangle on A4 portrait; actual physical page number assigned by final fixed section layout, not assumed equal to source page.",
+        "following_body_minimum_top_points": 345.399764,
+        "clearance_design": "Reserve the entire image rectangle in page flow plus proposed12point gap before subsequent body/writing. Do not position over existing text or writing rows. This is a proposed spacing constraint, not an observed output measurement.",
+        "writing_clearance_status": "UNVERIFIED until final parent PDF inspected; preserve every required form row.",
+        "full_growth_log_constraint": "Do not place these pictures on the reserved longitudinal growth-log page."
+      },
+      "eligibility": {
+        "age": "24 through47completedmonths from actual recorded age/as_of; no inferred age",
+        "section": "Only while destination section is included under its actual selection rule",
+        "toilet_condition": null,
+        "facts": "Generic illustration only; not a child/family photograph, assessed ability, prescription, feeding-plan evidence or recipe selection",
+        "hold": "Never serves as a recipe card or bypasses swallowing hold; no picture-to-recipe identity claimed"
+      },
+      "parent_caption": null,
+      "caption_rule": "Do not copy Bengali page caption. No new personal sentence or label. Exact English Word source heading/body supplies context.",
+      "source_visual_evidence": {
+        "individual_object_viewed": true,
+        "source_page12_viewed": true,
+        "source_page_raster_is_asset": false
+      },
+      "binding_status": "SELECTED_SOURCE_BINDING; implementation and actual PDF placement pending",
+      "actual_output": {
+        "pdf_path": null,
+        "pdf_sha256": null,
+        "physical_page": null,
+        "placement": null,
+        "status": "UNVERIFIED"
+      },
+      "word_anchor_receipt": "/tmp/recipie-parent-lineup/r19/selected-word-anchors.json"
+    }
+  ],
+  "word_presentation": {
+    "heading": "Remove only the internal B1-28 prefix; parent heading Responsive feeding.",
+    "nonempty_elements": 20,
+    "empty_spacing_elements": "D382..420 preserved in source excerpt; not writing fields and not emitted as empty paragraphs.",
+    "bullets": {
+      "source": "word/document.xml D369..375; word/numbering.xml numId15/abstractNum15/ilvl0 numFmt=bullet",
+      "verified_from_original_member": true
+    },
+    "provider": "Retain original native blocks. Reader omits exact duplicate plain paragraphs and the repeated B1-007 Responsive feeding title only. Unique warnings and tables remain.",
+    "provider_display_title": "B1-007: Feeding Approach displays as Feeding Approach; identical Responsive feeding subtitle omitted; original native blocks retained"
+  }
+}

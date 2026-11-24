@@ -1,0 +1,1063 @@
+{
+  "source_zip_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "section": "B1-28",
+  "parent_heading": "Responsive feeding",
+  "range": "word/document.xml direct body D362..D420 inclusive",
+  "prior_boundary": {
+    "D": 361,
+    "text": ""
+  },
+  "next_boundary": {
+    "D": 421,
+    "text": "B1-29 \u2014 PICKY EATING"
+  },
+  "scope": "Narrow exact source excerpt and structure for owner30 implementation, not a replacement Word file. Source warnings/body verbatim; internal section code stays internal. Existing provider safety remains separately source-owned.",
+  "blocks": [
+    {
+      "D": 362,
+      "kind": "p",
+      "text": "B1-28 \u2014 RESPONSIVE FEEDING",
+      "paragraph_style": "Heading1",
+      "runs": [
+        {
+          "text": "B1-28 \u2014 RESPONSIVE FEEDING",
+          "bold": true,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 363,
+      "kind": "p",
+      "text": "1. Understanding Responsive Feeding",
+      "paragraph_style": "Heading2",
+      "runs": [
+        {
+          "text": "1. Understanding Responsive Feeding",
+          "bold": true,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 364,
+      "kind": "p",
+      "text": "Responsive feeding is an approach in which parents recognise and respond appropriately to a child's hunger and fullness cues. It encourages a positive relationship with food and supports the development of healthy eating habits.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Responsive feeding is an approach in which parents recognise and respond appropriately to a child's hunger and fullness cues. It encourages a positive relationship with food and supports the development of healthy eating habits.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 365,
+      "kind": "p",
+      "text": "2. Recognising Hunger and Fullness Cues",
+      "paragraph_style": "Heading2",
+      "runs": [
+        {
+          "text": "2. Recognising Hunger and Fullness Cues",
+          "bold": true,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 366,
+      "kind": "tbl",
+      "text": "Hunger cuesFullness cuesShows interest in foodTurns head awayReaches for foodCloses mouthOpens mouth when food is offeredPushes food awaySignals or asks for foodSlows down or stops eatingBecomes restless before mealsIndicates being finished",
+      "T": 19,
+      "rows": [
+        {
+          "R": 1,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Hunger cues",
+              "paragraphs": [
+                "Hunger cues"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Fullness cues",
+              "paragraphs": [
+                "Fullness cues"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 2,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Shows interest in food",
+              "paragraphs": [
+                "Shows interest in food"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Turns head away",
+              "paragraphs": [
+                "Turns head away"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 3,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Reaches for food",
+              "paragraphs": [
+                "Reaches for food"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Closes mouth",
+              "paragraphs": [
+                "Closes mouth"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 4,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Opens mouth when food is offered",
+              "paragraphs": [
+                "Opens mouth when food is offered"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Pushes food away",
+              "paragraphs": [
+                "Pushes food away"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 5,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Signals or asks for food",
+              "paragraphs": [
+                "Signals or asks for food"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Slows down or stops eating",
+              "paragraphs": [
+                "Slows down or stops eating"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 6,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Becomes restless before meals",
+              "paragraphs": [
+                "Becomes restless before meals"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Indicates being finished",
+              "paragraphs": [
+                "Indicates being finished"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "D": 367,
+      "kind": "p",
+      "text": "Cues vary with age, development and communication ability.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Cues vary with age, development and communication ability.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 368,
+      "kind": "p",
+      "text": "3. Positive Feeding Practices",
+      "paragraph_style": "Heading2",
+      "runs": [
+        {
+          "text": "3. Positive Feeding Practices",
+          "bold": true,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 369,
+      "kind": "p",
+      "text": "Maintain a calm and comfortable mealtime environment.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Maintain a calm and comfortable mealtime environment.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 370,
+      "kind": "p",
+      "text": "Offer meals and snacks at reasonably consistent times.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Offer meals and snacks at reasonably consistent times.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 371,
+      "kind": "p",
+      "text": "Allow the child to eat at their own pace.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Allow the child to eat at their own pace.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 372,
+      "kind": "p",
+      "text": "Encourage age-appropriate self-feeding.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Encourage age-appropriate self-feeding.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 373,
+      "kind": "p",
+      "text": "Offer a variety of suitable foods without pressure.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Offer a variety of suitable foods without pressure.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 374,
+      "kind": "p",
+      "text": "Respect the child's hunger and fullness signals.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Respect the child's hunger and fullness signals.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 375,
+      "kind": "p",
+      "text": "Keep mealtimes free from distractions where possible.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Keep mealtimes free from distractions where possible.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 376,
+      "kind": "p",
+      "text": "4. Avoid Force-Feeding",
+      "paragraph_style": "Heading2",
+      "runs": [
+        {
+          "text": "4. Avoid Force-Feeding",
+          "bold": true,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 377,
+      "kind": "p",
+      "text": "Avoid pressuring, threatening, or forcing a child to finish food. Do not use food as a punishment or reward.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Avoid pressuring, threatening, or forcing a child to finish food. Do not use food as a punishment or reward.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 378,
+      "kind": "p",
+      "text": "Repeated pressure can make mealtimes stressful and interfere with the child's ability to respond to hunger and fullness.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Repeated pressure can make mealtimes stressful and interfere with the child's ability to respond to hunger and fullness.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 379,
+      "kind": "p",
+      "text": "5. Parent's Role During Meals",
+      "paragraph_style": "Heading2",
+      "runs": [
+        {
+          "text": "5. Parent's Role During Meals",
+          "bold": true,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 380,
+      "kind": "tbl",
+      "text": "Parent or caregiverChildDecides what food is offeredResponds to the food offeredProvides suitable meal and snack opportunitiesDecides whether to eatCreates a safe and pleasant environmentResponds to hunger and fullnessOffers encouragement without pressureDevelops feeding independence",
+      "T": 20,
+      "rows": [
+        {
+          "R": 1,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Parent or caregiver",
+              "paragraphs": [
+                "Parent or caregiver"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Child",
+              "paragraphs": [
+                "Child"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 2,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Decides what food is offered",
+              "paragraphs": [
+                "Decides what food is offered"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Responds to the food offered",
+              "paragraphs": [
+                "Responds to the food offered"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 3,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Provides suitable meal and snack opportunities",
+              "paragraphs": [
+                "Provides suitable meal and snack opportunities"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Decides whether to eat",
+              "paragraphs": [
+                "Decides whether to eat"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 4,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Creates a safe and pleasant environment",
+              "paragraphs": [
+                "Creates a safe and pleasant environment"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Responds to hunger and fullness",
+              "paragraphs": [
+                "Responds to hunger and fullness"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        },
+        {
+          "R": 5,
+          "cells": [
+            {
+              "C": 1,
+              "text": "Offers encouragement without pressure",
+              "paragraphs": [
+                "Offers encouragement without pressure"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            },
+            {
+              "C": 2,
+              "text": "Develops feeding independence",
+              "paragraphs": [
+                "Develops feeding independence"
+              ],
+              "gridSpan": null,
+              "vMerge": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "D": 381,
+      "kind": "p",
+      "text": "Remember: The goal is to create a supportive mealtime environment where children can develop confidence, independence and a healthy relationship with food.",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "Remember:",
+          "bold": true,
+          "italic": false
+        },
+        {
+          "text": " The goal is to create a supportive mealtime environment where children can develop confidence, independence and a healthy relationship with food.",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 382,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 383,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 384,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 385,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 386,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 387,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 388,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 389,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 390,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 391,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 392,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 393,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 394,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 395,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 396,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 397,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 398,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 399,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 400,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 401,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 402,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 403,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 404,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 405,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 406,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 407,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 408,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 409,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 410,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 411,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 412,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 413,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 414,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 415,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 416,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 417,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 418,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 419,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": null,
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    },
+    {
+      "D": 420,
+      "kind": "p",
+      "text": "",
+      "paragraph_style": "Heading1",
+      "runs": [
+        {
+          "text": "",
+          "bold": false,
+          "italic": false
+        }
+      ]
+    }
+  ],
+  "range_text_sha256": "8438e4644b2fcbb049834b7bda612416de4f4a004392a18d96c281af565cc456",
+  "direct_count": 59,
+  "table_shapes": [
+    {
+      "D": 366,
+      "T": 19,
+      "rows": 6,
+      "cells_per_row": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "D": 380,
+      "T": 20,
+      "rows": 5,
+      "cells_per_row": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  ]
+}

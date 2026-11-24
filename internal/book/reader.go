@@ -121,6 +121,9 @@ func readerMetadata(book int, language string, options ReaderOptions) (Metadata,
 }
 
 func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options ReaderOptions) error {
+	if err := validateResponsiveSource(content, options); err != nil {
+		return err
+	}
 	copy, err := readerLocale(content.Language)
 	if err != nil {
 		return err
@@ -316,6 +319,9 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 			readerFixedTable(&out, *t, nil)
 		}
 		if m := n.Module; m != nil {
+			if readerResponsiveModule(&out, *m, copy, context) {
+				continue
+			}
 			pairIndex := d.Book == 1 && m.Code == "B1-03" && len(d.RecipeReferences) > 0
 			var title strings.Builder
 			for _, p := range m.Title {
