@@ -64,6 +64,8 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .domain-limit { font-size: 14pt; font-weight: 700; font-style: normal; }
 .reader-flow .reader-data { margin: 0 0 4mm; break-inside: auto; }
 .reader-flow .reader-data tr { break-inside: avoid; }
+/* Clinical column labels are the first source row, rather than a thead. */
+.reader-flow :is([data-module=B1-05], [data-module=B1-52], [data-module=B1-60]) .reader-data:not(:has(> thead)) > tbody > tr:first-child:has(> td:nth-child(3):last-child) { break-after: avoid; }
 .reader-flow .reader-writing td { min-height: 7.4mm; height: 7.4mm; }
 .reader-flow .write-line { box-sizing: border-box; max-width: 100%; }
 .reader-flow .reader-writing > thead th { text-transform: none; letter-spacing: normal; }
