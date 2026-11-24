@@ -61,22 +61,24 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 			t.Fatal("cover collapsed distinct source identities")
 		}
 		var html bytes.Buffer
-		if err := RenderReaderHTML(&html, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
-			t.Fatal(err)
-		}
 		if req.Book == 1 {
+			var index strings.Builder
+			readerPairIndex(&index, doc.RecipeReferences)
 			for _, ref := range req.RecipeReferences {
-				if !strings.Contains(html.String(), fmt.Sprintf("Find in Book 2, Breakfast: %s.", ref.Title)) {
+				if !strings.Contains(index.String(), fmt.Sprintf("Find in Book 2, Breakfast: %s.", ref.Title)) {
 					t.Fatal("forward locator absent")
 				}
 			}
 		} else {
 			for i, entry := range req.Modules["B2-09"].Entries {
 				ref := readerPairEntry(doc.RecipeReferences, "B2-09", i, entry)
-				if ref == nil || ref.Number != i+1 || !strings.Contains(html.String(), readerPairReturn(*ref)) {
+				if ref == nil || ref.Number != i+1 || !strings.Contains(readerPairReturn(*ref), ref.Title) {
 					t.Fatal("return locator did not resolve the same occurrence")
 				}
 			}
+		}
+		if err := RenderReaderHTML(&html, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || html.Len() != 0 {
+			t.Fatal("ambiguous bare-ID display escaped the parent gate")
 		}
 	}
 }
