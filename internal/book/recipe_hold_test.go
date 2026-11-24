@@ -82,3 +82,41 @@ func TestRecipeHoldStopsFallbackBeforeDependencies(t *testing.T) {
 		t.Fatal("fallback did not refuse")
 	}
 }
+
+func TestRecipeHoldClearsBothNamedReferenceDirections(t *testing.T) {
+	for _, cause := range []string{"raw_record", "book1", "book2", "native"} {
+		t.Run(cause, func(t *testing.T) {
+			s, set := pairReferenceFixture(t)
+			hold := (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+			ordinary := NativeBindings(s, set)
+			if len(ordinary.Books[0].RecipeReferences) != 1 || len(ordinary.Books[1].RecipeReferences) != 1 {
+				t.Fatal("ordinary reference control did not bind")
+			}
+			switch cause {
+			case "raw_record":
+				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
+			case "book1":
+				set.Book1.RecipeHold = hold
+			case "book2":
+				set.Book2.RecipeHold = hold
+			case "native":
+				ordinary.recipeHold = hold
+				bindRecipeReferences(&ordinary, set)
+				if len(ordinary.Books[0].RecipeReferences)+len(ordinary.Books[1].RecipeReferences) != 0 {
+					t.Fatal("native hold rebound stale references")
+				}
+				return
+			}
+			held := heldSet(s, set)
+			if len(held.RecipeReferences) != 0 {
+				t.Fatal("held set retained reference sidecar")
+			}
+			n := NativeBindings(s, held)
+			for _, req := range n.Books {
+				if len(req.RecipeReferences) != 0 {
+					t.Fatal("held book retained named pointer")
+				}
+			}
+		})
+	}
+}

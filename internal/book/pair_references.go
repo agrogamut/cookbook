@@ -72,6 +72,9 @@ func recipeMealModule(title string) string {
 }
 
 func buildRecipeReferences(b Book2) ([]RecipePairReference, []string) {
+	if b.RecipeHold != nil {
+		return nil, nil
+	}
 	var refs []RecipePairReference
 	var omitted []string
 	numbers := map[int]bool{}
@@ -120,6 +123,9 @@ func recipeReferenceLabel(meal, title string) string {
 func bindRecipeReferences(n *NativeSet, set Set) {
 	for i := range n.Books {
 		n.Books[i].RecipeReferences = nil
+	}
+	if set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil || n.recipeHold != nil {
+		return
 	}
 	if len(set.RecipeReferences) == 0 {
 		return

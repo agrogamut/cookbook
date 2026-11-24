@@ -25,6 +25,7 @@ func heldSet(s profile.Stored, set Set) Set {
 		set.Book2.RecipeHold = hold
 		set.Book2.MealSections = nil
 		set.Book2.RotationPlan = nil
+		set.RecipeReferences = nil
 	}
 	return set
 }
@@ -41,6 +42,9 @@ func applyNativeRecipeHold(set Set, n *NativeSet) {
 		return
 	}
 	n.recipeHold = hold
+	for i := range n.Books {
+		n.Books[i].RecipeReferences = nil
+	}
 	for _, book := range []int{1, 2} {
 		n.Books[book-1].Modules[fmt.Sprintf("B%d-03", book)] = bookdocx.Module{Blocks: []bookdocx.Block{nativeText(hold.Message)}}
 	}
