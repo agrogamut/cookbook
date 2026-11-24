@@ -67,7 +67,7 @@ func parentRecordedField(label string) bool {
 	switch label {
 	case "Name", "Child", "Printed name", "Examining doctor", "Doctor", "Measured by",
 		"Date of birth", "Age in completed months", "Recorded language", "Region",
-		"Weight", "Height / length", "Head circumference", "Recorded z-scores", "Clinician note",
+		"Weight", "Height / length", "Head circumference", "Recorded z-scores", "Clinician note", "Recorded note",
 		"Recorded value", "Class", "Personalized summary", "Actual observation", "Observed date", "Concern / action",
 		"Given date & time", "Brand / batch", "Reaction / note", "Next due",
 		"Clinical finding", "Medicine", "Dose", "Frequency", "Duration", "Instruction",

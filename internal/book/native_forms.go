@@ -80,7 +80,7 @@ func nativeSectionRows(s Section) []bookdocx.Block {
 		for range 3 {
 			rows = append(rows, nil)
 		}
-		blocks = append(blocks, nativeWritingTable([]string{"Date", "Weight", "Height / length", "Head circumference", "Recorded z-scores", "Clinician note", "Measured by"}, rows, 0))
+		blocks = append(blocks, nativeWritingTable([]string{"Date", "Weight", "Height / length", "Head circumference", "Recorded z-scores", "Recorded note", "Measured by"}, rows, 0))
 	}
 	return blocks
 }
