@@ -65,7 +65,11 @@ func TestGenerateSurfacesUnscreenedAllergenToStaffAndPrint(t *testing.T) {
 				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 					t.Fatal(err)
 				}
-				for surface, text := range map[string]string{"Book1": body.Book1, "Book2": body.Book2, "staff": strings.Join(body.ProfileOmissions, "\n")} {
+				for surface, text := range map[string]string{
+					"Book1": strings.Join(strings.Fields(pdfText(t, previewPDF(t, body.Book1))), " "),
+					"Book2": strings.Join(strings.Fields(pdfText(t, previewPDF(t, body.Book2))), " "),
+					"staff": strings.Join(body.ProfileOmissions, "\n"),
+				} {
 					if tc.warning != "" && !strings.Contains(text, tc.warning) {
 						t.Errorf("%s lacks named screening limitation", surface)
 					}
