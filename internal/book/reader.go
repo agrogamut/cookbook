@@ -82,6 +82,9 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if err := validateGrowthLog(content); err != nil {
 		return ReaderResult{}, err
 	}
+	if err := validateFeedingCueSource(content); err != nil {
+		return ReaderResult{}, err
+	}
 	content, err = PrepareParentReader(content, options)
 	if err != nil {
 		return ReaderResult{}, err
@@ -142,6 +145,9 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 		return err
 	}
 	if err := validateGrowthLog(content); err != nil {
+		return err
+	}
+	if err := validateFeedingCueSource(content); err != nil {
 		return err
 	}
 	prepared, err := PrepareParentReader(content, options)
@@ -235,7 +241,7 @@ func renderReaderDocument(w io.Writer, content bookdocx.ReaderDocument, options 
 	} else if utf8.RuneCountInString(name) > 20 {
 		bookClass += " reader-cover-long-name"
 	}
-	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay) + swallowingReaderCSS + growthLogCSS), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
+	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay) + swallowingReaderCSS + growthLogCSS + feedingCueReaderCSS), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
 	if err = t.ExecuteTemplate(w, "base.html", render); err != nil {
 		return fmt.Errorf("render reader: %w", err)
 	}
@@ -356,6 +362,9 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 		}
 		if m := n.Module; m != nil {
 			if readerGrowthLog(&out, *m, copy, context) {
+				continue
+			}
+			if readerFeedingCueModule(&out, *m, copy, context) {
 				continue
 			}
 			if readerSwallowingModule(&out, *m, copy, context) {

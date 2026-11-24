@@ -73,6 +73,11 @@ export function ClinicalFlagsFieldset({
                 >
                   <Badge variant={on ? "default" : "outline"}>{m.trigger_field}</Badge>
                 </button>
+                {m.trigger_field === "Force_Feeding_or_Cue_Issue" && (
+                  <span className="text-xs text-muted-foreground">
+                    Present includes fixed feeding-cue guidance in English Book 1 while this recorded condition is active.
+                  </span>
+                )}
                 {control.mixedCount > 0 && (
                   <span className="text-xs text-muted-foreground">
                     +{control.mixedCount} recorded value(s) not offered: the engine loads no rule for them

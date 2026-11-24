@@ -50,6 +50,7 @@ func newParentLabels(options ReaderOptions) (*parentLabels, error) {
 	// web/src/components/allergen-details.tsx keeps the stored values separate.
 	p.add("parent_reported", "Parent reported")
 	p.add("clinician_documented", "Clinician documented")
+	p.add("Force_Feeding_or_Cue_Issue", strings.TrimPrefix(feedingCueSource.Blocks[0].Text, "MC-014 \u2014 "))
 	if b := options.Book1; b != nil {
 		p.know(b.Metadata.ReleaseID)
 		for _, s := range b.Sections {

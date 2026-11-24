@@ -132,7 +132,7 @@ func validateResponsiveSource(d bookdocx.ReaderDocument, options ReaderOptions) 
 		}
 		m := node.Module
 		for _, b := range m.Content.Blocks {
-			if m.Code == "B1-28" && b.Source != "" && !strings.HasPrefix(b.Source, responsiveWordSHA+"/") && !strings.HasPrefix(b.Source, responsiveDriveSHA+"/") {
+			if m.Code == "B1-28" && b.Source != "" && !strings.HasPrefix(b.Source, responsiveWordSHA+"/") && !strings.HasPrefix(b.Source, responsiveDriveSHA+"/") && !strings.HasPrefix(b.Source, feedingCueSourcePrefix) {
 				return fmt.Errorf("responsive feeding source identity is unknown")
 			}
 		}
@@ -155,6 +155,7 @@ func readerResponsiveModule(out *strings.Builder, m bookdocx.ReaderModule, copy 
 	if m.Code != "B1-28" || len(source) == 0 {
 		return false
 	}
+	feedingCues, provider := feedingCueParts(bookdocx.Module{Blocks: provider})
 	out.WriteString(`<section class="reader-responsive" data-module="B1-28">`)
 	openPage := func() {
 		out.WriteString(`<div class="reader-source-page"><h2>Responsive feeding</h2>`)
@@ -204,7 +205,9 @@ func readerResponsiveModule(out *strings.Builder, m bookdocx.ReaderModule, copy 
 		readerBlocks(out, responsiveUniqueProvider(provider), m.Code, copy, context)
 		out.WriteString(`</tbody></table>`)
 	}
-	out.WriteString(`</div></section>`)
+	out.WriteString(`</div>`)
+	readerFeedingCueBlocks(out, feedingCues)
+	out.WriteString(`</section>`)
 	return true
 }
 

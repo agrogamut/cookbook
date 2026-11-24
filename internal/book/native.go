@@ -379,6 +379,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	n.nativeResponsiveSource(set)
 	n.nativeGrowthLog()
 	n.nativeSwallowingGuidance(s.HasRecordedSwallowingConcern())
+	n.nativeFeedingCueGuidance(s, set)
 	applyNativeRecipeHold(set, &n)
 	n.nativeCaptureBindings(s, set)
 	bindRecipeReferences(&n, set)

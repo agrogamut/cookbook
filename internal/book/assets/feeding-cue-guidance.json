@@ -1,0 +1,336 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng 18 Medical Categories.docx",
+  "member_sha256": "16789628be1499545abb6a1ee0b86277e8e979c55c3dc63f3f58d12db192968a",
+  "part": "word/document.xml",
+  "source_code": "MC-014",
+  "source_age_range": null,
+  "blocks": [
+    {
+      "D": 277,
+      "Text": "MC-014 \u2014 Force-Feeding / Feeding-Cue Concerns",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "MC-014 \u2014 Force-Feeding / Feeding-Cue Concerns",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 278,
+      "Text": "Input field: clinical_flags\nInput tag: Force_Feeding_or_Cue_Issue\nCondition: Force-feeding / feeding-cue concerns",
+      "paragraph_style": "",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Input field:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " ",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "clinical_flags\n",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "Input tag:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " ",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "Force_Feeding_or_Cue_Issue\n",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "Condition:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Force-feeding / feeding-cue concerns",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 279,
+      "Text": "Understanding feeding-cue concerns",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Understanding feeding-cue concerns",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 280,
+      "Text": "Children communicate hunger, interest, fullness, discomfort and the need for a break through behaviour, facial expressions, movements and other cues.",
+      "paragraph_style": "",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Children communicate hunger, interest, fullness, discomfort and the need for a break through behaviour, facial expressions, movements and other cues.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 281,
+      "Text": "Repeatedly pressuring a child to eat, forcing food into the mouth or ignoring signs of fullness can make mealtimes stressful and may interfere with the child's developing relationship with food.",
+      "paragraph_style": "",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Repeatedly pressuring a child to eat, forcing food into the mouth or ignoring signs of fullness can make mealtimes stressful and may interfere with the child's developing relationship with food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 282,
+      "Text": "Supporting responsive feeding",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Supporting responsive feeding",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 283,
+      "Text": "Offer meals and snacks at predictable times.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Offer meals and snacks at predictable times.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 284,
+      "Text": "Allow the child to participate according to their developmental abilities.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Allow the child to participate according to their developmental abilities.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 285,
+      "Text": "Watch for signs of hunger, interest, fullness and refusal.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Watch for signs of hunger, interest, fullness and refusal.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 286,
+      "Text": "Encourage eating without threats, punishment or pressure.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Encourage eating without threats, punishment or pressure.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 287,
+      "Text": "Allow the child to stop when they show clear signs of fullness.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Allow the child to stop when they show clear signs of fullness.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 288,
+      "Text": "Keep mealtimes calm and reasonably structured.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Keep mealtimes calm and reasonably structured.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 289,
+      "Text": "Offer appropriate food choices without preparing unlimited replacement meals.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Offer appropriate food choices without preparing unlimited replacement meals.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 290,
+      "Text": "What to avoid",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "What to avoid",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 291,
+      "Text": "Forcing the child to finish a plate.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Forcing the child to finish a plate.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 292,
+      "Text": "Holding the child's mouth open or pushing food into it.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Holding the child's mouth open or pushing food into it.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 293,
+      "Text": "Using screens, threats or punishment to make the child eat.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Using screens, threats or punishment to make the child eat.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 294,
+      "Text": "Repeatedly offering food after the child has clearly refused.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Repeatedly offering food after the child has clearly refused.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 295,
+      "Text": "Treating every refusal as deliberate misbehaviour.",
+      "paragraph_style": "",
+      "list_item": true,
+      "Runs": [
+        {
+          "Text": "Treating every refusal as deliberate misbehaviour.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 296,
+      "Text": "When professional support is needed",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "When professional support is needed",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 297,
+      "Text": "Seek advice if feeding becomes persistently stressful, the child eats very little, growth is affected or mealtimes involve repeated distress, gagging or refusal.",
+      "paragraph_style": "",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Seek advice if feeding becomes persistently stressful, the child eats very little, growth is affected or mealtimes involve repeated distress, gagging or refusal.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 298,
+      "Text": "Parent reminder: The goal is to support the child's ability to eat safely and comfortably, not to make every meal a completed target.",
+      "paragraph_style": "",
+      "list_item": false,
+      "Runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " The goal is to support the child's ability to eat safely and comfortably, not to make every meal a completed target.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    }
+  ]
+}
