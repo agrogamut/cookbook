@@ -109,6 +109,9 @@ func newParentLabels(options ReaderOptions) (*parentLabels, error) {
 			}
 		}
 	}
+	if err := validateParentRecordedOptions(options, p); err != nil {
+		return nil, err
+	}
 	return p, nil
 }
 

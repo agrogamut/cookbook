@@ -159,6 +159,9 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 			}
 		}
 		if t := block.Table; t != nil {
+			if err := validateParentRecordedTable(t, labels, path); err != nil {
+				return nil, err
+			}
 			if block.Role == "safety-record" && len(t.Rows) == 2 && len(t.Rows[0]) == 4 {
 				t.Rows[0][0] = t.Rows[0][1]
 			}
