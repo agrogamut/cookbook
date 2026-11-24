@@ -201,9 +201,22 @@ func TestReaderFixedTablesRepeatSourceContext(t *testing.T) {
 		for _, number := range []int{1, 2} {
 			t.Run(fmt.Sprintf("%s/book%d", language, number), func(t *testing.T) {
 				d := readerFixture(t, number, language)
-				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}); err != nil {
+				before, err := json.Marshal(d)
+				if err != nil {
 					t.Fatal(err)
+				}
+				options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}
+				prepared, err := PrepareParentReader(d, options)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var out bytes.Buffer
+				if err := RenderReaderHTML(&out, d, options); err != nil {
+					t.Fatal(err)
+				}
+				after, err := json.Marshal(d)
+				if err != nil || !bytes.Equal(before, after) {
+					t.Fatal("fixed source document changed")
 				}
 				if got := strings.Count(out.String(), `<table class="reader-fixed reader-fixed-context">`); got != 2 {
 					t.Fatalf("repeating source-context tables %d, want contents and FAQ", got)
@@ -227,7 +240,7 @@ func TestReaderFixedTablesRepeatSourceContext(t *testing.T) {
 				visit(root)
 				var sourceTables []bookdocx.ReaderTable
 				var contexts [][]bookdocx.ReaderNode
-				for i, n := range d.Nodes {
+				for i, n := range prepared.Nodes {
 					if n.Table == nil {
 						continue
 					}
@@ -239,7 +252,7 @@ func TestReaderFixedTablesRepeatSourceContext(t *testing.T) {
 					}
 					if count > 0 {
 						sourceTables = append(sourceTables, *n.Table)
-						contexts = append(contexts, d.Nodes[i-count:i])
+						contexts = append(contexts, prepared.Nodes[i-count:i])
 					}
 				}
 				if len(sourceTables) != 2 || len(tables) != 2 {
