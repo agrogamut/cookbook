@@ -272,9 +272,15 @@ func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := compactNodeText(parseParentHTML(t, out.String()))
-	for _, want := range []string{card.Title, card.Safety, card.StorageRule, "Aar fish, boneless", "25 g", "0.3 g", "0.5 g"} {
+	for _, want := range []string{card.Title, card.Safety, card.StorageRule, card.ReviewStatus, "Source serving: " + card.Serving} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("lost source text %q", want)
+		}
+	}
+	for _, ingredient := range card.Ingredients {
+		want := fmt.Sprintf("%d. %s: %s", ingredient.SourceOrdinal, ingredient.Name, ingredient.Quantity)
+		if !strings.Contains(text, want) {
+			t.Fatalf("ingredient name, amount or order changed: %q", want)
 		}
 	}
 	for _, code := range []string{card.RecipeID, "WBING0011", "case_source", "B2-56"} {
