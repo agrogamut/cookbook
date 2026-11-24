@@ -1,6 +1,7 @@
 package book
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -15,6 +16,27 @@ import (
 	"github.com/chromedp/chromedp"
 )
 
+func formattingReaderHTML(t *testing.T, number int, language, name string) string {
+	t.Helper()
+	d := readerFixture(t, number, language)
+	meta := Metadata{Language: language, GenerationDate: time.Date(2026, 10, 24, 0, 0, 0, 0, time.UTC)}
+	child := ChildSummary{DisplayName: name, DateOfBirth: "2024-10-24", AgeLabel: "24 months"}
+	b1, b2 := &Book1{Metadata: meta, Child: child}, &Book2{Metadata: meta, Child: child}
+	b1.Metadata.Title = readerCatalog.Items["growth_metadata_title"].Canonical
+	b2.Metadata.Title = readerCatalog.Items["recipe_metadata_title"].Canonical
+	for _, node := range d.Nodes {
+		if node.Module != nil {
+			node.Module.Content.Blocks = append(node.Module.Content.Blocks, nativeWritingTable([]string{"Printed name", "Signature", "Date"}, nil, 3))
+			break
+		}
+	}
+	var document bytes.Buffer
+	if err := RenderReaderHTML(&document, d, ReaderOptions{Book1: b1, Book2: b2}); err != nil {
+		t.Fatal(err)
+	}
+	return document.String()
+}
+
 func TestReaderFormattingNativeGeometry(t *testing.T) {
 	if os.Getenv("BOOK_READER_NATIVE") != "1" {
 		t.Skip("set BOOK_READER_NATIVE=1 for printed layout geometry")
@@ -27,13 +49,8 @@ func TestReaderFormattingNativeGeometry(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		for _, number := range []int{1, 2} {
 			t.Run(fmt.Sprintf("%s/book%d", language, number), func(t *testing.T) {
-				set := paritySet(t, language)
-				if number == 2 {
-					set = parityBook2(t, language)
-				}
-				for _, name := range []string{"PARITY_B2_Child_DisplayName", strings.Repeat("W", 20), strings.Repeat("W", 21), strings.Repeat("W", 45), strings.Repeat("W", 46), strings.Repeat("W", 100)} {
-					set.Book1.Child.DisplayName, set.Book2.Child.DisplayName = name, name
-					_, document := parityBookHTML(t, set, number)
+				for _, name := range []string{"Layout Test Child", strings.Repeat("W", 20), strings.Repeat("W", 21), strings.Repeat("W", 45), strings.Repeat("W", 46), strings.Repeat("W", 100)} {
+					document := formattingReaderHTML(t, number, language, name)
 					document = strings.Replace(document, "</head>", `<style>body { width:170mm; margin:0; }</style></head>`, 1)
 					ctx, cancel := chromedp.NewContext(browser)
 					ctx, timeout := context.WithTimeout(ctx, 45*time.Second)
@@ -81,7 +98,7 @@ func TestReaderFormattingNativeGeometry(t *testing.T) {
 					if len(failures) != 0 {
 						t.Errorf("name length %d: %v", len(name), failures)
 					}
-					if number == 2 && (len(name) == 100 || name == "PARITY_B2_Child_DisplayName") {
+					if number == 2 && (len(name) == 100 || name == "Layout Test Child") {
 						ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 						pdf, err := PrintPDF(ctx, []byte(document), Metadata{Language: language})
 						cancel()
@@ -97,7 +114,7 @@ func TestReaderFormattingNativeGeometry(t *testing.T) {
 						}
 						path := filepath.Join(dir, fmt.Sprintf("cover-%d-%s.pdf", len(name), language))
 						text, _ := parityPDFText(t, path, pdf)
-						if !strings.Contains(text, name) {
+						if !strings.Contains(text, strings.Join(strings.Fields(name), "")) {
 							t.Fatal("printed long name lost characters")
 						}
 						parityPDFBounds(t, path)

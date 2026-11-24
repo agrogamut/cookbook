@@ -566,13 +566,21 @@ func TestReaderCopyFooterNativeFonts(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			pdf, err := printIn(ctx, browser, []byte(`<html><body style="font:12pt 'Noto Sans'">FOOTER-CONTROL</body></html>`), meta, footer)
+			pdf, err := printIn(ctx, browser, []byte(`<html><body style="font:12pt 'Noto Sans'"><p>FOOTER-CONTROL</p><p style="break-before:page">SECOND-PAGE-CONTROL</p></body></html>`), meta, footer)
 			if err != nil {
 				t.Fatal(err)
 			}
 			path := filepath.Join(t.TempDir(), "footer.pdf")
 			if err := os.WriteFile(path, pdf, 0600); err != nil {
 				t.Fatal(err)
+			}
+			if dir := os.Getenv("BOOK_READER_EVIDENCE_DIR"); dir != "" {
+				if err := os.MkdirAll(dir, 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, "footer-"+language+".pdf"), pdf, 0600); err != nil {
+					t.Fatal(err)
+				}
 			}
 			fonts, err := exec.CommandContext(ctx, "pdffonts", path).Output()
 			if err != nil {
@@ -594,10 +602,38 @@ func TestReaderCopyFooterNativeFonts(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := strings.Join(strings.Fields(string(text)), "")
-			for _, value := range []string{readerTestLocale(t, language)["footer_generated"], readerTestLocale(t, language)["footer_release"], "V-0007", "R-0008", "2026-10-24"} {
-				if !strings.Contains(got, strings.Join(strings.Fields(value), "")) {
-					t.Fatalf("footer missing %q: %s", value, text)
+			for _, value := range []string{meta.BookVersion, meta.ReleaseID, readerTestLocale(t, language)["footer_release"]} {
+				if strings.Contains(string(text), value) {
+					t.Fatalf("private footer identifier exposed %q: %s", value, text)
+				}
+			}
+			bbox, err := exec.CommandContext(ctx, "pdftotext", "-bbox", path, "-").Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var positioned struct {
+				Pages []struct {
+					Height float64         `xml:"height,attr"`
+					Words  []readerPDFWord `xml:"word"`
+				} `xml:"body>doc>page"`
+			}
+			if err := xml.Unmarshal(bbox, &positioned); err != nil {
+				t.Fatal(err)
+			}
+			if len(positioned.Pages) != 2 {
+				t.Fatalf("footer page-number control has %d pages, want 2", len(positioned.Pages))
+			}
+			compact := func(s string) string { return norm.NFC.String(strings.Join(strings.Fields(s), "")) }
+			for i, page := range positioned.Pages {
+				var words []string
+				for _, word := range page.Words {
+					if word.Y > page.Height-40 {
+						words = append(words, word.Text)
+					}
+				}
+				want := fmt.Sprintf("MadamGY · %s 2026-10-24 %d", readerTestLocale(t, language)["footer_generated"], i+1)
+				if got := compact(strings.Join(words, " ")); got != compact(want) {
+					t.Fatalf("page %d footer %q, want %q", i+1, got, want)
 				}
 			}
 		})

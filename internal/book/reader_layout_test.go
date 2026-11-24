@@ -13,8 +13,32 @@ import (
 	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/xuri/excelize/v2"
 	"golang.org/x/net/html"
 )
+
+func compactSourceSection(t *testing.T, code string) Section {
+	t.Helper()
+	f, err := excelize.OpenFile("../../data/provider/MadamGY_Book1_Content_Master_V1_1_DailyLife.xlsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	rows, err := f.GetRows("Book 1 Content Master")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) < 4 || len(rows[3]) < 3 || rows[3][0] != "Block_ID" || rows[3][2] != "Section" {
+		t.Fatal("provider section columns changed")
+	}
+	for _, row := range rows[4:] {
+		if len(row) >= 3 && row[0] == code && row[2] != "" {
+			return Section{BlockID: code, Title: row[2]}
+		}
+	}
+	t.Fatalf("provider section title missing: %s", code)
+	return Section{}
+}
 
 func compactFixture(t *testing.T, number int, language string) (bookdocx.Request, ReaderOptions) {
 	t.Helper()
@@ -26,20 +50,21 @@ func compactFixture(t *testing.T, number int, language string) (bookdocx.Request
 		}
 	}
 	phrase := map[string]string{"en": "Synthetic reference with a long description", "bn": "পরীক্ষামূলক ব্যক্তিগত সংস্করণে দীর্ঘ বিবরণ এবং সংশ্লিষ্ট তথ্য", "hi": "परीक्षण हेतु व्यक्तिगत संस्करण में विस्तृत विवरण और संबंधित जानकारी"}[language]
-	safety := Section{BlockID: "B1-018", Title: "SYNTHETIC SAFETY FIXTURE", Safety: &SafetyCard{Confirmed: []string{"SYNTHETIC-CONFIRMED"}, Suspected: []string{"SYNTHETIC-SUSPECTED"}}}
+	safety := compactSourceSection(t, "B1-018")
+	safety.Safety = &SafetyCard{Confirmed: []string{"SYNTHETIC-CONFIRMED"}, Suspected: []string{"SYNTHETIC-SUSPECTED"}}
 	for i := 0; i < 8; i++ {
 		safety.Safety.Choking = append(safety.Safety.Choking, ChokingRule{Food: fmt.Sprintf("FORM-%02d %s", i, phrase), Risk: fmt.Sprintf("RISK-%02d %s", i, phrase), Rule: fmt.Sprintf("WARNING-%02d preserve 0.005 g / 12.50 mL", i), AgeFor: fmt.Sprintf("APPLIES-%02d synthetic scope", i)})
 	}
-	refs := Section{BlockID: "B1-022", Title: "SYNTHETIC REFERENCES"}
+	refs := compactSourceSection(t, "B1-022")
 	for i := 0; i < 14; i++ {
 		refs.Refs = append(refs.Refs, EvidenceSource{SourceID: fmt.Sprintf("SOURCE-%03d", i), Authority: phrase, Reference: "CITATION " + phrase, URL: fmt.Sprintf("https://example.invalid/reference/%03d/%s", i, strings.Repeat("abcdefgh", 8)), Limitation: "LIMITATION " + phrase, Status: "SYNTHETIC-UNREVIEWED"})
 	}
+	development := compactSourceSection(t, "B1-020")
 	if number == 1 {
 		for _, code := range []string{"B1-07", "B1-54", "B1-58"} {
 			r.Modules[code] = bookdocx.Module{Blocks: nativeSection(safety)}
 		}
 		r.Modules["B1-63"] = bookdocx.Module{Blocks: nativeSection(refs)}
-		development := Section{BlockID: "B1-020", Title: "SYNTHETIC REFERENCE ROWS"}
 		for i := 0; i < 18; i++ {
 			development.Rows = append(development.Rows, Row{Label: fmt.Sprintf("ITEM-%03d", i), Reference: phrase, Note: fmt.Sprintf("NOTE-%03d 0007 %s", i, phrase)})
 		}
@@ -61,7 +86,7 @@ func compactFixture(t *testing.T, number int, language string) (bookdocx.Request
 	}
 	meta := Metadata{Title: "SYNTHETIC LAYOUT CHECK", BookVersion: "synthetic-v1", ReleaseID: "SYNTHETIC-20261114", GenerationDate: time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC), Language: language}
 	child := ChildSummary{DisplayName: "SYNTHETIC LAYOUT CHILD", DateOfBirth: "2024-11-14", AgeMonths: 24, AgeLabel: "24 months", Language: language, AllergyStatus: "Synthetic fixture only"}
-	return r, ReaderOptions{Book1: &Book1{Metadata: meta, Child: child}, Book2: &Book2{Metadata: meta, Child: child}}
+	return r, ReaderOptions{Book1: &Book1{Metadata: meta, Child: child, Sections: []Section{safety, refs, development}}, Book2: &Book2{Metadata: meta, Child: child}}
 }
 
 func compactHTMLNodes(t *testing.T, body string, match func(*html.Node) bool) []*html.Node {
