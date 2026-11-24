@@ -167,6 +167,9 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 			}
 			for ri := range t.Rows {
 				for ci, text := range t.Rows[ri] {
+					if ci == 1 && len(t.Rows[ri]) == 2 && t.Rows[ri][0] == "Derived formula" {
+						text = parentNutritionFormula(text)
+					}
 					if label, ok := parentFieldLabels[text]; ok {
 						text = label
 					}
