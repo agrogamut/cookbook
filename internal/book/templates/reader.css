@@ -67,6 +67,16 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-writing td { min-height: 7.4mm; height: 7.4mm; }
 .reader-flow .write-line { box-sizing: border-box; max-width: 100%; }
 .reader-flow .reader-writing > thead th { text-transform: none; letter-spacing: normal; }
+/* Recorded dates and notes need more width than the measurement cells. */
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) :is(th, td) { box-sizing: border-box; padding-right: 1mm; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) :is(th, td):last-child { padding-right: 0; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(1) { width: 16%; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(2) { width: 10%; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(3) { width: 9%; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(4) { width: 20%; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(5) { width: 13%; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(6) { width: 18.5%; }
+.reader-flow [data-module=B1-13] .reader-writing:has(> thead > tr > th:nth-child(7):last-child) > thead > tr > th:nth-child(7) { width: 13.5%; }
 .reader-flow .reader-wide-form th:first-child { width: 10%; }
 .reader-flow .reader-wide-form th:nth-child(2), .reader-flow .reader-wide-form th:nth-child(3) { width: 45%; }
 .reader-flow .reader-record { margin: 0 0 5mm; }
