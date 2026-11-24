@@ -1,0 +1,377 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng 18 Medical Categories.docx",
+  "member_sha256": "16789628be1499545abb6a1ee0b86277e8e979c55c3dc63f3f58d12db192968a",
+  "part": "word/document.xml",
+  "locator_basis": "D is the one-based direct child index of w:body",
+  "source_code": "MC-013",
+  "source_age_range": null,
+  "source_status": "Draft for clinical and nutrition review",
+  "blocks": [
+    {
+      "D": 251,
+      "text": "MC-013 \u2014 Suspected Swallowing Difficulty",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "MC-013 \u2014 Suspected Swallowing Difficulty",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 252,
+      "text": "Input field: clinical_flags\nInput tag: Dysphagia_Suspected\nCondition: Suspected swallowing difficulty",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Input field:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " ",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "clinical_flags\n",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "Input tag:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " ",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "Dysphagia_Suspected\n",
+          "Bold": false,
+          "Italic": false
+        },
+        {
+          "Text": "Condition:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Suspected swallowing difficulty",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 253,
+      "text": "Understanding swallowing difficulty",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Understanding swallowing difficulty",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 254,
+      "text": "Swallowing difficulty, also called dysphagia, refers to difficulty safely or effectively moving food or liquid from the mouth towards the stomach.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Swallowing difficulty, also called dysphagia, refers to difficulty safely or effectively moving food or liquid from the mouth towards the stomach.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 255,
+      "text": "It may affect feeding safety, hydration, nutrition and respiratory health.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "It may affect feeding safety, hydration, nutrition and respiratory health.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 256,
+      "text": "Possible signs to observe",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Possible signs to observe",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 257,
+      "text": "Coughing or choking during meals",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Coughing or choking during meals",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 258,
+      "text": "Gagging repeatedly with particular textures",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Gagging repeatedly with particular textures",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 259,
+      "text": "Wet or gurgly voice after eating or drinking",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wet or gurgly voice after eating or drinking",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 260,
+      "text": "Food remaining in the mouth",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Food remaining in the mouth",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 261,
+      "text": "Difficulty chewing or managing food",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Difficulty chewing or managing food",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 262,
+      "text": "Meals taking unusually long",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Meals taking unusually long",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 263,
+      "text": "Congestion or breathing changes during or after feeding",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Congestion or breathing changes during or after feeding",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 264,
+      "text": "Recurrent respiratory problems associated with feeding",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Recurrent respiratory problems associated with feeding",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 265,
+      "text": "These signs do not establish a diagnosis but should be shared with the child's healthcare professional.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "These signs do not establish a diagnosis but should be shared with the child's healthcare professional.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 266,
+      "text": "Feeding and nutrition considerations",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Feeding and nutrition considerations",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 267,
+      "text": "Arrange assessment by the appropriate healthcare team, which may include a speech-language pathologist or swallowing specialist.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Arrange assessment by the appropriate healthcare team, which may include a speech-language pathologist or swallowing specialist.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 268,
+      "text": "Follow the prescribed feeding and swallowing plan.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Follow the prescribed feeding and swallowing plan.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 269,
+      "text": "Do not independently thicken liquids, puree all foods or change food consistency.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not independently thicken liquids, puree all foods or change food consistency.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 270,
+      "text": "Do not use positioning techniques or specialised feeding equipment without professional instruction.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not use positioning techniques or specialised feeding equipment without professional instruction.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 271,
+      "text": "Maintain the child's prescribed food and fluid textures.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Maintain the child's prescribed food and fluid textures.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 272,
+      "text": "Ensure caregivers and school staff understand the child's feeding plan.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ensure caregivers and school staff understand the child's feeding plan.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 273,
+      "text": "When to seek urgent help",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "When to seek urgent help",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 274,
+      "text": "Choking, breathing difficulty, blue or grey colour, inability to swallow or suspected aspiration requires immediate attention.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Choking, breathing difficulty, blue or grey colour, inability to swallow or suspected aspiration requires immediate attention.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 275,
+      "text": "Parent reminder: Safe swallowing takes priority over increasing food quantity. Texture and liquid modifications must be based on professional assessment.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Safe swallowing takes priority over increasing food quantity. Texture and liquid modifications must be based on professional assessment.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    }
+  ]
+}
