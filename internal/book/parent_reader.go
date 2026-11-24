@@ -21,6 +21,15 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 		return bookdocx.ReaderDocument{}, err
 	}
 	out := content
+	out.RecipeReferences = append([]bookdocx.RecipeReference(nil), content.RecipeReferences...)
+	for _, ref := range out.RecipeReferences {
+		if err := labels.check(ref.Title, "recipe-reference/title"); err != nil {
+			return bookdocx.ReaderDocument{}, err
+		}
+		if err := labels.check(ref.Meal, "recipe-reference/meal"); err != nil {
+			return bookdocx.ReaderDocument{}, err
+		}
+	}
 	out.Nodes = nil
 	if err := json.Unmarshal(body, &out.Nodes); err != nil {
 		return bookdocx.ReaderDocument{}, err
@@ -239,7 +248,7 @@ func parentAnnotations(text string, options ReaderOptions, recipeID string) stri
 					continue
 				}
 				if text == fmt.Sprintf("%d. %s [%s]", card.Number, card.Title, card.RecipeID) {
-					return fmt.Sprintf("%d. %s", card.Number, card.Title)
+					return card.Title
 				}
 				for i, ingredient := range card.Ingredients {
 					if ingredient.SourceID == "" {

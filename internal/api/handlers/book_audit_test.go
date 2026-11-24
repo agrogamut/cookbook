@@ -61,10 +61,45 @@ func TestGenerationAuditBindsRequestSnapshotAndReturnedBytes(t *testing.T) {
 		if got.Books[i].PDFSHA256 != bytesSHA256(pdf) || got.Books[i].PDFBytes != len(pdf) {
 			t.Fatal("returned bytes mismatch")
 		}
+		if got.Books[i].PreparedState != "not_observed" || len(got.Books[i].Modules) != 0 {
+			t.Fatal("binding-only result claimed prepared output")
+		}
 	}
 	resp.pdfs[1] = nil
 	if _, err := generationAudit(r, s, history, set, n, resp); err == nil {
 		t.Fatal("missing PDF recorded as success")
+	}
+}
+
+func TestGenerationAuditUsesExactPreparedDocument(t *testing.T) {
+	r := httptest.NewRequest("POST", "/api/books/generate", nil)
+	s := profile.Stored{DateOfBirth: time.Date(2023, 11, 15, 0, 0, 0, 0, time.UTC)}
+	recordInlineBookInput(r, s)
+	set := book.Set{AsOf: time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC), Book1: book.Book1{Child: book.ChildSummary{AgeMonths: 36}}}
+	image := []byte("synthetic picture metadata fixture")
+	ref := bookdocx.RecipeReference{RecipeID: "SYN-RECIPE", SourceKey: strings.Repeat("a", 64), Title: "Synthetic dish", Meal: "Breakfast", Module: "B2-09"}
+	prepared := bookdocx.ReaderDocument{RecipeReferences: []bookdocx.RecipeReference{ref}, Nodes: []bookdocx.ReaderNode{
+		{Module: &bookdocx.ReaderModule{Code: "B2-09", Content: bookdocx.Module{Entries: []bookdocx.Entry{{ID: ref.RecipeID, SourceKey: ref.SourceKey}}}}},
+		{Module: &bookdocx.ReaderModule{Code: "B2-07", Content: bookdocx.Module{Blocks: []bookdocx.Block{{Source: "synthetic-source", Image: &bookdocx.Image{Data: image, MIMEType: "image/jpeg", WidthTwips: 200, HeightTwips: 100}}}}}},
+	}}
+	n := book.NativeSet{Books: [2]bookdocx.Request{{}, {Modules: map[string]bookdocx.Module{"B2-10": {Gap: "synthetic binding-only gap"}}}}}
+	resp := bookSetResponse{pdfs: [2][]byte{[]byte("synthetic returned one"), []byte("synthetic returned two")}, prepared: [2]*bookdocx.ReaderDocument{nil, &prepared}}
+	got, err := generationAudit(r, s, profile.Stored{}, set, n, resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := got.Books[1]
+	if b.PreparedState != "prepared_document_observed" || len(b.Modules) != 2 || b.Modules[0].ID != "B2-09" || b.Modules[1].ID != "B2-07" {
+		t.Fatal("prepared module order not retained")
+	}
+	if len(b.BindingModules) != 1 || b.BindingModules[0].ID != "B2-10" || len(b.BindingEntries) != 0 {
+		t.Fatal("binding and prepared states conflated")
+	}
+	if len(b.RenderedEntries) != 1 || b.RenderedEntries[0].SourceKey != ref.SourceKey || b.RenderedEntries[0].RecordID != ref.RecipeID || len(b.RecipeReferences) != 1 {
+		t.Fatal("prepared source identity lost")
+	}
+	if len(b.Pictures) != 1 || b.Pictures[0].SHA256 != bytesSHA256(image) || b.Pictures[0].Source != "synthetic-source" {
+		t.Fatal("prepared picture provenance lost")
 	}
 }
 

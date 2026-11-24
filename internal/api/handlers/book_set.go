@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/madamgy/recipie/internal/book"
+	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/engine"
 	"github.com/madamgy/recipie/internal/profile"
 )
@@ -26,6 +27,7 @@ import (
 type bookSetResponse struct {
 	pdfs                [2][]byte
 	docx                [2][]byte
+	prepared            [2]*bookdocx.ReaderDocument
 	ChildID             string               `json:"child_id"`
 	AsOf                time.Time            `json:"as_of"`
 	Book1               string               `json:"book1_html"`
@@ -107,6 +109,7 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 			return bookSetResponse{}, book.Set{}, false
 		}
 		resp.pdfs[i], resp.docx[i] = result.PDF, result.DOCX
+		resp.prepared[i] = result.PreparedDocument
 		if i == 0 {
 			resp.Book1TemplateSHA256 = result.TemplateSHA256
 			resp.Book1LayoutVersion = result.LayoutVersion

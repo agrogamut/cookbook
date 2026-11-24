@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/madamgy/recipie/internal/book"
+	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
@@ -100,12 +101,17 @@ type selectedRecipeAudit struct {
 	SourceRevision    *casesource.Citation `json:"source_revision,omitempty"`
 }
 type bookOutputAudit struct {
-	PDFSHA256      string        `json:"pdf_sha256"`
-	PDFBytes       int           `json:"pdf_bytes"`
-	TemplateSHA256 string        `json:"template_sha256"`
-	LayoutVersion  string        `json:"layout_version"`
-	Modules        []moduleAudit `json:"modules"`
-	BindingEntries []entryAudit  `json:"binding_entries"`
+	PDFSHA256        string                     `json:"pdf_sha256"`
+	PDFBytes         int                        `json:"pdf_bytes"`
+	TemplateSHA256   string                     `json:"template_sha256"`
+	LayoutVersion    string                     `json:"layout_version"`
+	Modules          []moduleAudit              `json:"modules"`
+	BindingModules   []moduleAudit              `json:"binding_modules"`
+	BindingEntries   []entryAudit               `json:"binding_entries"`
+	PreparedState    string                     `json:"prepared_state"`
+	RenderedEntries  []entryAudit               `json:"rendered_entries"`
+	RecipeReferences []bookdocx.RecipeReference `json:"recipe_references"`
+	Pictures         []pictureAudit             `json:"pictures"`
 }
 type moduleAudit struct {
 	ID     string `json:"id"`
@@ -113,8 +119,19 @@ type moduleAudit struct {
 	Reason string `json:"reason,omitempty"`
 }
 type entryAudit struct {
-	ModuleID string `json:"module_id"`
-	RecordID string `json:"record_id"`
+	ModuleID  string `json:"module_id"`
+	RecordID  string `json:"record_id"`
+	SourceKey string `json:"source_key,omitempty"`
+	Position  int    `json:"position"`
+}
+
+type pictureAudit struct {
+	ModuleID    string `json:"module_id"`
+	Source      string `json:"source"`
+	SHA256      string `json:"sha256"`
+	MIMEType    string `json:"mime_type"`
+	WidthTwips  int    `json:"width_twips"`
+	HeightTwips int    `json:"height_twips"`
 }
 
 func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n book.NativeSet, resp bookSetResponse) (bookGenerationAudit, error) {
@@ -185,7 +202,7 @@ func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n
 		if len(resp.pdfs[bi]) == 0 {
 			return out, fmt.Errorf("book%d has no returned PDF bytes", bi+1)
 		}
-		b := bookOutputAudit{PDFSHA256: bytesSHA256(resp.pdfs[bi]), PDFBytes: len(resp.pdfs[bi]), Modules: []moduleAudit{}, BindingEntries: []entryAudit{}}
+		b := bookOutputAudit{PDFSHA256: bytesSHA256(resp.pdfs[bi]), PDFBytes: len(resp.pdfs[bi]), Modules: []moduleAudit{}, BindingModules: []moduleAudit{}, BindingEntries: []entryAudit{}, PreparedState: "not_observed", RenderedEntries: []entryAudit{}, RecipeReferences: []bookdocx.RecipeReference{}, Pictures: []pictureAudit{}}
 		if bi == 0 {
 			b.TemplateSHA256 = resp.Book1TemplateSHA256
 			b.LayoutVersion = resp.Book1LayoutVersion
@@ -207,10 +224,37 @@ func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n
 			if m.Suppressed {
 				state = "suppressed"
 			}
-			b.Modules = append(b.Modules, moduleAudit{ID: key, State: state, Reason: m.Gap})
+			b.BindingModules = append(b.BindingModules, moduleAudit{ID: key, State: state, Reason: m.Gap})
 			if !m.Suppressed {
-				for _, entry := range m.Entries {
-					b.BindingEntries = append(b.BindingEntries, entryAudit{ModuleID: key, RecordID: entry.ID})
+				for position, entry := range m.Entries {
+					b.BindingEntries = append(b.BindingEntries, entryAudit{ModuleID: key, RecordID: entry.ID, SourceKey: entry.SourceKey, Position: position})
+				}
+			}
+		}
+		if prepared := resp.prepared[bi]; prepared != nil {
+			b.PreparedState = "prepared_document_observed"
+			b.RecipeReferences = append(b.RecipeReferences, prepared.RecipeReferences...)
+			for _, node := range prepared.Nodes {
+				m := node.Module
+				if m == nil {
+					continue
+				}
+				state := "included"
+				if m.Content.Gap != "" {
+					state = "source_gap"
+				}
+				b.Modules = append(b.Modules, moduleAudit{ID: m.Code, State: state, Reason: m.Content.Gap})
+				pictures := func(blocks []bookdocx.Block) {
+					for _, block := range blocks {
+						if image := block.Image; image != nil {
+							b.Pictures = append(b.Pictures, pictureAudit{ModuleID: m.Code, Source: block.Source, SHA256: bytesSHA256(image.Data), MIMEType: image.MIMEType, WidthTwips: image.WidthTwips, HeightTwips: image.HeightTwips})
+						}
+					}
+				}
+				pictures(m.Content.Blocks)
+				for position, entry := range m.Content.Entries {
+					b.RenderedEntries = append(b.RenderedEntries, entryAudit{ModuleID: m.Code, RecordID: entry.ID, SourceKey: entry.SourceKey, Position: position})
+					pictures(entry.Blocks)
 				}
 			}
 		}
