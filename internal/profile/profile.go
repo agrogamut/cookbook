@@ -208,7 +208,7 @@ func (s Stored) ToChildProfile(asOf time.Time) (models.ChildProfile, []string, e
 //
 // Two cases, and the difference matters:
 //
-//   - A condition past a stated window is dropped from clinical flags and feeding notes.
+//   - A condition past a stated window is dropped from active clinical flags.
 //   - A condition with no stated window is KEPT and reported as possibly stale. Dropping
 //     it would mean inventing an expiry the provider has not given (outstanding question
 //     12), and several acute triggers escalate -- failing to apply one is the dangerous
@@ -230,9 +230,13 @@ func acuteStatus(c ClinicalCondition, asOf time.Time) (live bool, note string) {
 	}
 
 	if days > *c.ExpiresAfterDays {
-		return false, fmt.Sprintf(
-			"%s is acute, entered %d days ago, past its %d-day window; it is no longer applied to clinical flags or feeding notes",
+		note := fmt.Sprintf(
+			"%s is acute, entered %d days ago, past its %d-day window; it is no longer applied to active clinical flags",
 			c.TriggerField, days, *c.ExpiresAfterDays)
+		if models.IsSwallowingConcern(c.TriggerField, c.FlagValue) {
+			note += "; the recorded swallowing concern remains, so the recipe review hold and recorded-concern source guidance are unaffected by this expiry"
+		}
+		return false, note
 	}
 	return true, ""
 }

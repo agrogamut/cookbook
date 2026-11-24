@@ -174,12 +174,16 @@ func TestLinkedHistorySurvivesSearchAndBookRequestOmissions(t *testing.T) {
 	}
 	var loaded struct {
 		Profile models.ChildProfile `json:"profile"`
+		Dropped []string            `json:"dropped"`
 	}
 	if err := json.Unmarshal(get.Body.Bytes(), &loaded); err != nil {
 		t.Fatal(err)
 	}
 	if loaded.Profile.ChildID != s.ChildID || loaded.Profile.ClinicalFlags[models.SwallowingConcernField] != "" {
 		t.Fatal("identity lost or expired concern made active")
+	}
+	if len(loaded.Dropped) != 1 || !strings.Contains(loaded.Dropped[0], "recipe review hold and recorded-concern source guidance are unaffected by this expiry") || strings.Contains(loaded.Dropped[0], "or feeding notes") {
+		t.Fatalf("stored engine input misreported the retained concern: %v", loaded.Dropped)
 	}
 	for _, linked := range []bool{true, false} {
 		cp := loaded.Profile

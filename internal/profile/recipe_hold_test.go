@@ -2,6 +2,8 @@ package profile
 
 import (
 	"encoding/json"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -74,5 +76,39 @@ func TestHoldSignalCannotBeDecodedFromCaller(t *testing.T) {
 	cp.ClinicalFlags = map[string]string{models.SwallowingConcernField: "Yes", "prescribed_plan": "true"}
 	if cp.RecipeHold() == nil {
 		t.Fatal("arbitrary plan flag waived hold")
+	}
+}
+
+func TestExpiredConditionNotesDistinguishRetainedConcern(t *testing.T) {
+	asOf := date("2026-11-24")
+	onset, expiry := asOf.AddDate(0, 0, -8), 7
+	for _, tc := range []struct {
+		field, value string
+		wantHold     bool
+	}{
+		{models.SwallowingConcernField, "Yes", true},
+		{models.SwallowingConcernField, "yEs", true},
+		{models.SwallowingConcernField, "No", false},
+		{"Acute_Diarrhoea", "Yes", false},
+	} {
+		t.Run(tc.field+"/"+tc.value, func(t *testing.T) {
+			condition := ClinicalCondition{TriggerField: tc.field, FlagValue: tc.value, Class: "acute", OnsetDate: &onset, ExpiresAfterDays: &expiry}
+			s := Stored{DateOfBirth: asOf.AddDate(-3, 0, 0), Conditions: []ClinicalCondition{condition}}
+			cp, notes, err := s.ToChildProfile(asOf)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(notes) != 1 || !strings.Contains(notes[0], "entered 8 days ago, past its 7-day window; it is no longer applied to active clinical flags") || strings.Contains(notes[0], "or feeding notes") {
+				t.Fatalf("inaccurate expiry explanation: %v", notes)
+			}
+			for _, explanation := range []string{"recorded swallowing concern remains", "recipe review hold", "recorded-concern source guidance are unaffected by this expiry"} {
+				if strings.Contains(notes[0], explanation) != tc.wantHold {
+					t.Errorf("retained concern explanation %q: %s", explanation, notes[0])
+				}
+			}
+			if len(cp.ClinicalFlags) != 0 || (cp.RecipeHold() != nil) != tc.wantHold || !reflect.DeepEqual(s.Conditions, []ClinicalCondition{condition}) {
+				t.Fatalf("expiry changed active flags, hold, or recorded history: %+v, %+v", cp, s.Conditions)
+			}
+		})
 	}
 }
