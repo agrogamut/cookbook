@@ -77,7 +77,7 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 				}
 			}
 		}
-		if err := RenderReaderHTML(&html, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || html.Len() != 0 {
+		if err := RenderReaderHTML(&html, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || !strings.Contains(err.Error(), `unresolved source identity "SYNTHETIC-001"`) || html.Len() != 0 {
 			t.Fatal("ambiguous bare-ID display escaped the parent gate")
 		}
 	}
