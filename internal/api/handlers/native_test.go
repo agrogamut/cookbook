@@ -8,8 +8,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/madamgy/recipie/internal/book"
 	"github.com/madamgy/recipie/internal/bookdocx"
@@ -63,9 +65,37 @@ func pdfContainsPNG(t *testing.T, pdf []byte, encoded string) bool {
 	if err := os.WriteFile(path, pdf, 0600); err != nil {
 		t.Fatal(err)
 	}
-	output, err := exec.Command("pdfimages", "-png", path, filepath.Join(dir, "image")).CombinedOutput()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, "pdfimages", "-list", path).CombinedOutput()
 	if err != nil {
 		t.Fatalf("PDF image inspection: %v: %s", err, output)
+	}
+	seen := map[string]bool{}
+	for _, line := range strings.Split(string(output), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || fields[0] == "page" || strings.HasPrefix(fields[0], "---") {
+			continue
+		}
+		if len(fields) < 5 {
+			t.Fatalf("invalid PDF image inventory row: %s", line)
+		}
+		page, pageErr := strconv.Atoi(fields[0])
+		width, widthErr := strconv.Atoi(fields[3])
+		height, heightErr := strconv.Atoi(fields[4])
+		if pageErr != nil || widthErr != nil || heightErr != nil || page < 1 {
+			t.Fatalf("invalid PDF image dimensions: %s", line)
+		}
+		if width != want.Bounds().Dx() || height != want.Bounds().Dy() || seen[fields[0]] {
+			continue
+		}
+		seen[fields[0]] = true
+		// Repeated page artwork need not be decoded to compare an exact upload.
+		prefix := filepath.Join(dir, "image-page"+fields[0])
+		output, err = exec.CommandContext(ctx, "pdfimages", "-f", fields[0], "-l", fields[0], "-png", path, prefix).CombinedOutput()
+		if err != nil {
+			t.Fatalf("PDF image page inspection: %v: %s", err, output)
+		}
 	}
 	files, err := filepath.Glob(filepath.Join(dir, "image-*.png"))
 	if err != nil {
