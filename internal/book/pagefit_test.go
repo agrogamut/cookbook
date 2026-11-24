@@ -75,6 +75,7 @@ const underfillThreshold = 0.62
 //	13  The signature page (B1-SIGNOFF-01 / B2-SIGNOFF-01) added to both books: a short form
 //	    of six write-lines on its own sheet, the same legitimate case as the imprint pages
 //	    either side of it.
+//
 // 13, and there is no slack left: the measured count is exactly 13.
 //
 // It was 11 before SP1 removed three printed scope caveats (2026-09-05). Removing the
@@ -92,15 +93,16 @@ const underfillThreshold = 0.62
 // gate removal.
 //
 // 14  B1-STAGE-01's "target" facet (stage.html) never got the break-inside guard
-//     .growth-table/.data-quality already carry, despite being the identical shape -- at
-//     most nine label/value rows, no thead. A real printed book split it after three rows,
-//     landing Feeding phase/Milk-breastfeeding/Complementary food on one sheet and the
-//     remaining six rows plus all three warning callouts on the next, both halves reading as
-//     a torn form rather than a page. tokens.css's .stage-target table now takes the same
-//     break-inside: avoid every other table this size already has. It moves book1 p6 from
-//     70% to 59% fill -- the same trade the .domain-guidance/.illness/.stage-target callout
-//     fixes above already made, raising the budget rather than leaving a known bad page
-//     break in place to protect a number.
+//
+//	.growth-table/.data-quality already carry, despite being the identical shape -- at
+//	most nine label/value rows, no thead. A real printed book split it after three rows,
+//	landing Feeding phase/Milk-breastfeeding/Complementary food on one sheet and the
+//	remaining six rows plus all three warning callouts on the next, both halves reading as
+//	a torn form rather than a page. tokens.css's .stage-target table now takes the same
+//	break-inside: avoid every other table this size already has. It moves book1 p6 from
+//	70% to 59% fill -- the same trade the .domain-guidance/.illness/.stage-target callout
+//	fixes above already made, raising the budget rather than leaving a known bad page
+//	break in place to protect a number.
 const maxUnderfilledPages = 14
 
 // maxPagesOpeningOnAnOrphan is the same kind of budget for the other half of the problem: a
@@ -295,10 +297,10 @@ func buildPrintedSet(url string) (printedSet, error) {
 	defer pool.Close()
 
 	s := profile.Stored{
-		ChildID:       "PAGEFIT-001",
-		DisplayName:   "Ananya Roy",
-		DateOfBirth:   time.Date(2022, 3, 14, 0, 0, 0, 0, time.UTC),
-		Sex:           "female",
+		ChildID:     "PAGEFIT-001",
+		DisplayName: "Ananya Roy",
+		DateOfBirth: time.Date(2022, 3, 14, 0, 0, 0, 0, time.UTC),
+		Sex:         "female",
 		// English, deliberately: this suite measures page-fit budgets tuned against English
 		// glyph widths (see colwidth.go and tokens.css's own notes). "bn" was harmless filler
 		// here before Metadata.Language actually drove anything -- now that bookLanguage
@@ -508,32 +510,34 @@ func printBook1Cover(t *testing.T, photo bool) []byte {
 	return pdf
 }
 
-// TestTheCoverIsOnePageWithAndWithoutAPhotograph.
-//
-// It was not. The drop that carries the title down the sheet was a single 105mm constant while
-// the band above it was 75mm taller whenever a portrait was present, so the cover with a
-// photograph measured 262mm into a 255mm text block: the facts row printed alone on page 2
-// above 250mm of white and the contents page moved to page 3. Without a photograph the same
-// stack measured 201mm and left the foot floating 54mm above the bottom margin.
-//
-// Both halves matter. A cover that fits but stops two thirds of the way down is the other
-// failure, and only checking for the spill would accept it.
 func TestTheCoverIsOnePageWithAndWithoutAPhotograph(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		photo bool
 	}{{"with a photograph", true}, {"without one", false}} {
 		t.Run(tc.name, func(t *testing.T) {
-			fills := pageFills(t, printBook1Cover(t, tc.photo))
+			pdf := printBook1Cover(t, tc.photo)
+			fills := pageFills(t, pdf)
 			if len(fills) < 2 {
 				t.Fatalf("book printed %d pages", len(fills))
 			}
-			// Page 2 is the contents page. If the cover spilled, it holds the three facts cells
-			// and ends in the first fifth of the sheet.
-			if fills[1] < 0.30 {
-				t.Errorf("page 2 ends at %.0f%% of the text block: the cover spilled onto it", fills[1]*100)
+			pages := pageBoxes(t, pdf)
+			var coverWords []string
+			for _, word := range pages[0].Words {
+				if word.inTextBlock() {
+					coverWords = append(coverWords, word.Text)
+				}
 			}
-			// And the cover reaches the foot of its own sheet rather than stopping in the middle.
+			cover := strings.ToLower(strings.Join(coverWords, " "))
+			for _, field := range []string{"date of birth", "age at generation", "pages in this book"} {
+				if !strings.Contains(cover, field) {
+					t.Errorf("cover field spilled off page 1: %q", field)
+				}
+			}
+			opener := strings.ToLower(pageOpeners(t, pdf)[1])
+			if !strings.HasPrefix(opener, "welcome a note before") {
+				t.Errorf("page 2 starts with %q instead of the welcome page", opener)
+			}
 			if fills[0] < 0.80 {
 				t.Errorf("the cover ends at %.0f%%: the facts row should sit near the foot", fills[0]*100)
 			}
