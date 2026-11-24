@@ -56,14 +56,6 @@ func TestAgeLabel(t *testing.T) {
 	}
 }
 
-// An unrecorded allergy must read as a recorded negative, not as a blank the reader has to
-// interpret. The prototype's wording is the provider's, so it is used verbatim -- but only
-// for a child with nothing recorded at all.
-//
-// The suspected-only row is the regression. A child with a clinician-documented suspected
-// peanut allergy got a book reading "No known food allergy reported" while AS-002 correctly
-// left peanut recipes in the ranked set, so the page denied the allergy and the book could
-// serve it. The only disclosure was an HTTP header that never reaches the printed page.
 func TestAllergyStatusNamesEveryRecordedState(t *testing.T) {
 	for _, c := range []struct {
 		name            string
@@ -76,6 +68,12 @@ func TestAllergyStatusNamesEveryRecordedState(t *testing.T) {
 		{
 			name:     "nothing recorded",
 			wantNone: true,
+		},
+		{
+			name:      "empty lists",
+			confirmed: []string{},
+			suspected: []string{},
+			wantNone:  true,
 		},
 		{
 			name:            "confirmed only",
@@ -104,7 +102,7 @@ func TestAllergyStatusNamesEveryRecordedState(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := allergyStatus(c.confirmed, c.suspected)
-			const none = "No known food allergy reported"
+			const none = "No active allergy declarations recorded"
 			if c.wantNone {
 				if got != none {
 					t.Fatalf("allergy status = %q, want %q", got, none)
@@ -198,7 +196,7 @@ func TestResolvedAllergenIsReportedAsAnOmission(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AssembleBook1: %v", err)
 	}
-	if b.Child.AllergyStatus != "No known food allergy reported" {
+	if b.Child.AllergyStatus != "No active allergy declarations recorded" {
 		t.Fatalf("a resolved allergen excludes nothing and must not print as a current "+
 			"status, got %q", b.Child.AllergyStatus)
 	}

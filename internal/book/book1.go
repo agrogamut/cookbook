@@ -1585,23 +1585,8 @@ func ageLabel(months int) string {
 	return fmt.Sprintf("%d years %d months", y, m)
 }
 
-// allergyStatus renders the allergy line both books print on the child's profile page. One
-// function, called by both assemblers, so the two books can never disagree about a child's
-// allergy status.
-//
-// It takes both lists because internal/profile splits them: only a confirmed allergen
-// reaches models.ChildProfile.Allergens and is filtered on, while a suspected one goes to
-// SuspectedAllergens and, per the provider's AS-002 (hard_block = N), ranks recipes down
-// without excluding any. A page that printed only the confirmed list would tell a parent
-// with a clinician-recorded suspected peanut allergy "No known food allergy reported" while
-// the book still carried peanut recipes, which is the confident-wrong output CLAUDE.md names
-// as the dangerous failure. So the suspected groups are named, and the line states what the
-// engine actually did with them -- the recorded status and AS-002's own consequence, not a
-// clinical sentence composed here.
-//
-// A resolved allergen is deliberately absent from this line: it excludes nothing and is
-// history rather than current status. ToChildProfile already emits a note saying so, and
-// that note reaches both books' omission list.
+// Empty active lists do not establish a negative assessment. Resolved declarations
+// remain in the stored history and the profile conversion notes.
 func allergyStatus(confirmed, suspected []string) string {
 	var parts []string
 	if len(confirmed) > 0 {
@@ -1614,10 +1599,7 @@ func allergyStatus(confirmed, suspected []string) string {
 			"of this book")
 	}
 	if len(parts) == 0 {
-		// The prototype's own wording for the empty case, and correct only when both lists
-		// are empty. An empty string here would render a blank cell that reads as an
-		// unanswered question rather than a recorded negative.
-		return "No known food allergy reported"
+		return "No active allergy declarations recorded"
 	}
 	return strings.Join(parts, ". ")
 }
