@@ -12,24 +12,20 @@ interface ClinicalFlagsFieldsetProps {
   flags: Record<string, string>;
   onSet: (field: string, value: string) => void;
   onClear: (field: string) => void;
+  lockedFields?: string[];
 }
 
-/**
- * The clinical_rule_master picker, as a form control. Shared by ProfileForm (the engine
- * console's search) and ChildInputForm (the /books generate action) rather than duplicated,
- * so a rule offerable from one screen is offerable from both -- see markerControl's own
- * doc comment for why the two must never drift apart.
- *
- * Two states appear here. A live control (toggle badge or dropdown) sends a value the
- * engine's rule query actually loads: the rule is recorded in the step list with the
- * provider's own reason and specialist text, and it feeds nutrition-target selection and
- * the drafted per-recipe modification notes. A dashed, unclickable marker has nothing this
- * console can usefully send -- either its operator has no case in the engine's switch, or
- * its rules sit in a domain clinicalFilter excludes.
- */
 export function ClinicalFlagsFieldset({
-  markers, flags, onSet, onClear,
+  markers, flags, onSet, onClear, lockedFields = [],
 }: ClinicalFlagsFieldsetProps) {
+  const unrepresented = Object.entries(flags).filter(([field, value]) => {
+    const marker = markers.find((item) => item.trigger_field === field);
+    if (!marker) return true;
+    const control = markerControl(marker);
+    return control.kind === "inert" || (control.kind === "toggle"
+      ? control.value.value !== value
+      : !control.values.some((option) => option.value === value));
+  });
   function toggle(field: string, value: string) {
     if (flags[field] === value) onClear(field);
     else onSet(field, value);
@@ -38,6 +34,16 @@ export function ClinicalFlagsFieldset({
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-xs uppercase text-muted-foreground">Clinical flags</legend>
+      {unrepresented.length > 0 && <div className="space-y-1 text-xs">
+        <p>These loaded flags are not offered by the current reference choices. Their exact values are preserved until changed or cleared.</p>
+        <ul className="space-y-1">
+          {unrepresented.map(([field, value]) => <li key={field} className="flex flex-wrap items-center gap-2">
+            <span>{field}: {value || "(empty value)"}</span>
+            <button type="button" onClick={() => onClear(field)} aria-label={`Clear loaded flag ${field}`}
+              className="rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Clear flag</button>
+          </li>)}
+        </ul>
+      </div>}
       <div className="flex flex-col gap-1.5">
         {markers.map((m) => {
           const control = markerControl(m);
@@ -45,7 +51,7 @@ export function ClinicalFlagsFieldset({
 
           if (control.kind === "inert") {
             return (
-              <div key={m.trigger_field} className="flex items-center gap-2 opacity-50" title={title}>
+              <div key={m.trigger_field} className="flex flex-wrap items-center gap-2 opacity-50" title={title}>
                 <Badge variant="outline" className="border-dashed">{m.trigger_field}</Badge>
                 <span className="text-xs text-muted-foreground">{control.note}</span>
               </div>
@@ -55,14 +61,15 @@ export function ClinicalFlagsFieldset({
           if (control.kind === "toggle") {
             const on = flags[m.trigger_field] === control.value.value;
             return (
-              <div key={m.trigger_field} className="flex items-center gap-2">
+              <div key={m.trigger_field} className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  disabled={lockedFields.includes(m.trigger_field)}
                   onClick={() => toggle(m.trigger_field, control.value.value)}
                   title={title}
                   aria-pressed={on}
                   aria-label={m.trigger_field}
-                  className="focus-visible:ring-ring w-fit rounded focus-visible:outline-none focus-visible:ring-2"
+                  className="focus-visible:ring-ring w-fit rounded focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Badge variant={on ? "default" : "outline"}>{m.trigger_field}</Badge>
                 </button>
@@ -75,21 +82,27 @@ export function ClinicalFlagsFieldset({
             );
           }
 
-          const current = flags[m.trigger_field] ?? NONE;
+          const current = flags[m.trigger_field] || NONE;
           return (
-            <div key={m.trigger_field} className="flex items-center gap-2" title={title}>
+            <div key={m.trigger_field} className="flex min-w-0 flex-wrap items-center gap-2" title={title}>
               <Badge variant={current !== NONE ? "default" : "outline"}>
                 {m.trigger_field}
               </Badge>
               <Select
+                disabled={lockedFields.includes(m.trigger_field)}
                 value={current}
-                onValueChange={(v) => (v === NONE ? onClear(m.trigger_field) : onSet(m.trigger_field, v))}
+                onValueChange={(v) => {
+                  if (v === "") return;
+                  if (v === NONE) onClear(m.trigger_field);
+                  else onSet(m.trigger_field, v);
+                }}
               >
-                <SelectTrigger className="h-7 w-44 text-xs" aria-label={m.trigger_field}>
+                <SelectTrigger className="h-7 w-full min-w-0 text-xs" aria-label={m.trigger_field}>
                   <SelectValue placeholder="not set" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE}>not set</SelectItem>
+                  {current !== NONE && !control.values.some((option) => option.value === current) && <SelectItem value={current}>{current} (loaded value)</SelectItem>}
                   {control.values.map((v) => (
                     <SelectItem key={v.value} value={v.value}>{v.value}</SelectItem>
                   ))}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useStackedWorkspace } from "@/hooks/use-stacked-workspace";
 import {
   generateBooksPrinted, BookSet, GenerateInput,
   RendererUnavailableError, PrintFailedError,
@@ -26,6 +27,7 @@ type ZipDownload = { url: string | null; filename: string; pending: boolean };
 const NO_PDFS: Record<Which, string | null> = { book1: null, book2: null };
 
 export function BookGenerator({ initialChild, registrationID }: { initialChild?: { display_name: string; date_of_birth: string }; registrationID?: string } = {}) {
+  const stacked = useStackedWorkspace();
   // The inputs that produced the books on screen. Held so a download re-sends exactly what
   // was generated: re-reading the form would let an edit made after Generate slip into a PDF
   // that does not match the preview beside it.
@@ -36,6 +38,10 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
   const [set, setSet] = useState<BookSet | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
+  const [draftChanged, setDraftChanged] = useState(false);
+  const generation = useRef(0);
+  const pendingGeneration = useRef<AbortController | null>(null);
+  const markDraftChanged = useCallback(() => setDraftChanged(true), []);
 
   // The printed PDF for each book of the current run, as object URLs. They arrive in the same
   // response as the HTML: one request, one server-side assembly. Printing is a single
@@ -57,7 +63,6 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
   // torn down are reachable for revocation without depending on a stale closure over state.
   const heldPdfUrls = useRef<Record<Which, string | null>>(NO_PDFS);
   const heldZip = useRef<ZipDownload | null>(null);
-  const generation = useRef(0);
 
   function releaseZip() {
     if (heldZip.current?.url) URL.revokeObjectURL(heldZip.current.url);
@@ -78,9 +83,24 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
   // equivalent for a console the operator simply navigates away from.
   useEffect(() => () => {
     generation.current++;
+    pendingGeneration.current?.abort();
     revokeHeldPdfUrls();
     releaseZip();
   }, []);
+
+  function replaceChild() {
+    generation.current++;
+    releaseZip();
+    pendingGeneration.current?.abort();
+    setBusy(false);
+    setSet(null);
+    setSubmitted(null);
+    setProblem(null);
+    setPdfFallbackNote(null);
+    revokeHeldPdfUrls();
+    setPdfUrls(NO_PDFS);
+    pdfBlobs.current = { book1: null, book2: null };
+  }
 
   function classify(err: unknown): Problem {
     if (err instanceof RendererUnavailableError) {
@@ -93,8 +113,12 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
   }
 
   async function generate(input: GenerateInput) {
-    const run = ++generation.current;
+    const request = ++generation.current;
     releaseZip();
+    pendingGeneration.current?.abort();
+    const controller = new AbortController();
+    pendingGeneration.current = controller;
+    setDraftChanged(false);
     setBusy(true);
     setProblem(null);
     setSet(null);
@@ -111,8 +135,8 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
     setPdfUrls(NO_PDFS);
     pdfBlobs.current = { book1: null, book2: null };
     try {
-      const printed = await generateBooksPrinted(input, registrationID);
-      if (generation.current !== run) return;
+      const printed = await generateBooksPrinted(input, registrationID, controller.signal);
+      if (request !== generation.current) return;
       setSet(printed.set);
       setSubmitted(input);
 
@@ -145,9 +169,10 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
       if (fallbackMessage) setPdfFallbackNote(fallbackMessage);
       if (printProblem) setProblem(printProblem);
     } catch (err) {
-      if (generation.current === run) setProblem(classify(err));
+      if (request !== generation.current) return;
+      setProblem(classify(err));
     } finally {
-      if (generation.current === run) setBusy(false);
+      if (request === generation.current) setBusy(false);
     }
   }
 
@@ -236,17 +261,22 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
     // Form on the left, the document it produced on the right -- the same split the engine
     // console uses, for the same reason: an operator adjusting one input wants to see what it
     // changed without scrolling a page's worth of controls out of the way first.
-    <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1 rounded-lg border-2 border-[#c31352] p-3 dark:border-pink-400">
-      <ResizablePanel defaultSize="38%" minSize="26%" maxSize="60%">
-        <div className="h-full pr-4">
-          <ChildInputForm busy={busy} onGenerate={generate} initialChild={initialChild} />
+    <ResizablePanelGroup orientation={stacked ? "vertical" : "horizontal"} className="min-h-0 flex-1 rounded-lg border-2 border-[#c31352] p-3 dark:border-pink-400">
+      <ResizablePanel defaultSize={stacked ? "65%" : "38%"} minSize={stacked ? "45%" : "26%"} maxSize={stacked ? "80%" : "60%"}>
+        <div className={stacked ? "h-full pb-3" : "h-full pr-4"}>
+          <ChildInputForm busy={busy} onGenerate={generate} initialChild={initialChild}
+            onChildReplacement={replaceChild} onDraftChange={markDraftChanged} />
         </div>
       </ResizablePanel>
       <ResizableHandle withHandle />
-      <ResizablePanel defaultSize="62%">
-        <section className="flex h-full min-h-0 flex-col gap-3 pl-4">
+      <ResizablePanel defaultSize={stacked ? "35%" : "62%"}>
+        <section className={`flex h-full min-h-0 flex-col gap-3 ${stacked ? "pt-3" : "pl-4"}`}>
       {set !== null && (
         <div className="flex flex-wrap items-center gap-2 border-b pb-3">
+          {submitted && <div className="w-full space-y-1 text-xs">
+            <p className="font-medium">Generated for {submitted.display_name || "Unnamed child"}; date of birth {submitted.date_of_birth}{submitted.case_id ? `; case ${submitted.case_id}` : ""}.</p>
+            {draftChanged && <p role="status" className="text-destructive">The form has changed since this run. These documents still use the submitted details above. Generate again to include edits.</p>}
+          </div>}
           <Tabs value={shown} onValueChange={(v) => setShown(v as Which)}>
             <TabsList>
               <TabsTrigger value="book1">Book 1 &middot; daily life</TabsTrigger>
@@ -406,8 +436,8 @@ export function BookGenerator({ initialChild, registrationID }: { initialChild?:
             <p>{busy ? "Generating both books…" : "No books generated yet."}</p>
             {!busy && (
               <p className="mt-1 text-xs">
-                Enter a date of birth and press Generate. Every other field changes what the
-                books contain; none of them is required.
+                Enter a date of birth and press Generate. Optional fields and attachments are
+                described in the form, including any limits on how they are used.
               </p>
             )}
           </div>

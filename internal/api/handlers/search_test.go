@@ -7,11 +7,41 @@ import (
 	"github.com/madamgy/recipie/internal/aidraft"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/madamgy/recipie/internal/models"
 )
+
+func TestSearchVeganWithoutDietMatchesExplicitVegan(t *testing.T) {
+	h := New(testPool(t), aidraft.Disabled)
+	var results [][]string
+	for _, diet := range []string{"", "Vegetarian"} {
+		body, err := json.Marshal(models.ChildProfile{AgeMonths: 36, DietType: diet, Vegan: true, Limit: 10000})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		h.Search(rec, httptest.NewRequest("POST", "/api/search", bytes.NewReader(body)))
+		if rec.Code != 200 {
+			t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+		}
+		var result models.EngineResult
+		if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, recipe := range result.Recipes {
+			ids = append(ids, recipe.RecipeID)
+		}
+		slices.Sort(ids)
+		results = append(results, ids)
+	}
+	if len(results[1]) == 0 || !slices.Equal(results[0], results[1]) {
+		t.Fatalf("vegan-only returned %d recipes, explicit vegetarian vegan returned %d", len(results[0]), len(results[1]))
+	}
+}
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()

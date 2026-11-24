@@ -20,12 +20,9 @@ describe("SuspectedAllergenFieldset", () => {
   });
 
   it("offers a group that is already declared, but marks it superseded", () => {
-    // Declaring Peanut confirmed and also suspecting it is not a contradiction the UI
-    // should hide -- the confirmed hard filter already removed those recipes, so the
-    // suspicion changes nothing and the row must say so rather than looking active.
     render(<SuspectedAllergenFieldset options={options} selected={[]} declared={["Peanut"]} onToggle={() => {}} />);
     expect(screen.getByRole("button", { name: /Peanut/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Peanut/ })).toHaveAttribute("title", "Already declared as a confirmed allergen; use its confirmed control above.");
+    expect(screen.getByRole("button", { name: /Peanut/ })).toHaveAttribute("title", "Already declared confirmed; that declaration takes precedence over suspicion");
     expect(screen.getByText(/already declared/i)).toBeInTheDocument();
   });
 
@@ -38,6 +35,14 @@ describe("SuspectedAllergenFieldset", () => {
     expect(mustard).toHaveAttribute("title", expect.stringContaining("Legacy tag mapping note: legacy mapping note"));
     expect(screen.getByRole("button", { name: "Milk" })).toHaveAttribute("title", "Legacy corpus tag: Milk. ");
     expect(screen.queryByText(/not screened/)).not.toBeInTheDocument();
+  });
+
+  it("does not claim a confirmed unscreened group is covered", () => {
+    render(<SuspectedAllergenFieldset options={options} selected={[]} declared={["Tree nuts"]} onToggle={() => {}} />);
+    const group = screen.getByRole("button", { name: /Tree nuts/ });
+    expect(group).toBeDisabled();
+    expect(group).toHaveAttribute("title", "Already declared confirmed; that declaration takes precedence over suspicion");
+    expect(screen.queryByText(/which is a hard filter/)).not.toBeInTheDocument();
   });
 
   it("toggles a selectable group", () => {

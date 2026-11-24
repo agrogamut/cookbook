@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/madamgy/recipie/internal/models"
@@ -32,6 +33,15 @@ var clinicalMarkerToTarget = map[string]string{
 	"vegan":             "NT10",
 	"picky_eating":      "NT11",
 	"illness_recovery":  "NT12",
+}
+
+func NutritionMarkerKeys() []string {
+	keys := make([]string, 0, len(clinicalMarkerToTarget))
+	for key := range clinicalMarkerToTarget {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	return keys
 }
 
 // SelectTarget is engine step 5's target-selection half. NT01 auto-activates for ages

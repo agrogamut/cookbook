@@ -36,6 +36,48 @@ const generateBody = `{
   "growth":[{"measured_on":"2026-07-01","weight_kg":14.2,"height_cm":96.5,"measured_by":"Dr Sen"}]
 }`
 
+func TestGenerateSurfacesUnscreenedAllergenToStaffAndPrint(t *testing.T) {
+	r := generateRouter(t)
+	for _, path := range []string{"/api/books/generate", "/api/books/generate.printed"} {
+		for _, tc := range []struct {
+			group, status, warning string
+			code                   int
+		}{
+			{"Tree nuts", "confirmed", "Allergen screening unavailable for: Tree nuts.", 200},
+			{"Tree nuts", "suspected", "Suspected-allergen ranking unavailable for: Tree nuts.", 200},
+			{"Penut", "suspected", "Suspected-allergen ranking unavailable for: Penut.", 200},
+			{"Penut", "confirmed", "Penut", 400},
+			{"Mustard", "confirmed", "", 200},
+		} {
+			t.Run(path+"/"+tc.status+"/"+tc.group, func(t *testing.T) {
+				payload, _ := json.Marshal(map[string]any{"display_name": "Screening test", "date_of_birth": "2023-11-18", "allergens": []map[string]string{{"group": tc.group, "status": tc.status, "source": "parent_reported"}}})
+				rec := postGenerate(t, r, path, string(payload))
+				if rec.Code != tc.code {
+					t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
+				}
+				if tc.code != 200 {
+					if !strings.Contains(rec.Body.String(), tc.warning) {
+						t.Fatal(rec.Body.String())
+					}
+					return
+				}
+				var body bookSetResponse
+				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+					t.Fatal(err)
+				}
+				for surface, text := range map[string]string{"Book1": body.Book1, "Book2": body.Book2, "staff": strings.Join(body.ProfileOmissions, "\n")} {
+					if tc.warning != "" && !strings.Contains(text, tc.warning) {
+						t.Errorf("%s lacks named screening limitation", surface)
+					}
+					if tc.warning == "" && strings.Contains(text, "screening unavailable") {
+						t.Errorf("%s ignores working override", surface)
+					}
+				}
+			})
+		}
+	}
+}
+
 // One request, no stored child, both books. This is the console's whole flow: an operator
 // types the inputs and gets the two books, with nothing written down about the child.
 func TestGenerateProducesBothBooksWithoutAStoredProfile(t *testing.T) {

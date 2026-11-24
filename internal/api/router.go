@@ -104,6 +104,7 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Get("/api/reference/nutrition-targets", h.ReferenceNutritionTargets)
 		r.Get("/api/reference/allergens", h.ReferenceAllergens)
 		r.Get("/api/reference/clinical-markers", h.ReferenceClinicalMarkers)
+		r.Get("/api/reference/nutrition-markers", h.ReferenceNutritionMarkers)
 		r.Get("/api/reference/enums", h.ReferenceEnums)
 		r.Get("/api/reference/book1-blocks", h.ReferenceBook1Blocks)
 		r.Get("/api/reference/special-care-conditions", h.ReferenceSpecialCareConditions)
@@ -132,14 +133,18 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Use(security.RequireStaff)
 		r.Post("/api/books/generate", h.BookGenerate)
 		r.With(security.RequireProfile).Get("/api/books/{childID}/preview", h.BookSetPreview)
+		r.With(security.RequireProfile).Post("/api/books/{childID}/preview", h.BookSetPreview)
 		r.With(security.RequireProfile).Get("/api/books/{childID}/{book}/preview", h.BookPreview)
+		r.With(security.RequireProfile).Post("/api/books/{childID}/{book}/preview", h.BookPreview)
 		// The console's action: one assembly, both books' HTML and both printed PDFs.
 		r.Post("/api/books/generate.printed", h.BookGeneratePrinted)
 		r.Post("/api/registrations/{registrationID}/book-releases", h.GenerateBookReleases)
 		r.Post("/api/books/generate.zip", h.BookGenerateZip)
 		r.Post("/api/books/generate/{book}.pdf", h.BookGenerateOne)
 		r.With(security.RequireProfile).Get("/api/books/{childID}/books.zip", h.BookSetDownload)
+		r.With(security.RequireProfile).Post("/api/books/{childID}/books.zip", h.BookSetDownload)
 		r.With(security.RequireProfile).Get("/api/books/{childID}/{book}.pdf", h.BookDownload)
+		r.With(security.RequireProfile).Post("/api/books/{childID}/{book}.pdf", h.BookDownload)
 	})
 
 	return r

@@ -30,9 +30,14 @@
   </div>
 
   <div class="note warning">
-    <h3>Safety</h3>
-    <p>Age suitability and allergy exclusion are absolute filters. A recipe excluded for an
-      allergen is not in this book and cannot be put back into it.</p>
+    <h3>Selection limits</h3>
+    <p>Recipes within the recorded age range are ranked first. Recipes outside that range may
+      also appear; age is not an exclusion filter. Confirmed allergies exclude recipes with
+      matching recorded allergen tags or documented ingredient overrides. This does not
+      establish the absence of unrecorded allergens.</p>
+    {{ if .Child.AllergenScreeningWarning }}<p>{{ .Child.AllergenScreeningWarning }}</p>{{ end }}
+    {{ if .Child.SuspectedAllergenWarning }}<p>{{ .Child.SuspectedAllergenWarning }}</p>{{ end }}
+    {{ if .Child.NutritionTargetReason }}<p>Nutrition target selection: {{ .Child.NutritionTargetReason }}</p>{{ end }}
   </div>
 </section>
 {{ end }}

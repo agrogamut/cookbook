@@ -29,6 +29,30 @@ func TestSelectTargetFallsBackToNT00(t *testing.T) {
 	}
 }
 
+func TestTargetSelectionRequiresAnExplicitMarker(t *testing.T) {
+	pool := testPool(t)
+	for _, tc := range []struct {
+		name    string
+		profile models.ChildProfile
+		want    string
+	}{
+		{"flags do not infer a marker", models.ChildProfile{AgeMonths: 36, ClinicalFlags: map[string]string{"Growth_Faltering": "Yes"}}, "NT00"},
+		{"vegan does not infer a marker", models.ChildProfile{AgeMonths: 36, Vegan: true}, "NT00"},
+		{"explicit marker", models.ChildProfile{AgeMonths: 36, ClinicalMarker: "iron_deficiency"}, "NT06"},
+		{"marker below source minimum", models.ChildProfile{AgeMonths: 5, ClinicalMarker: "iron_deficiency"}, "NT00"},
+		{"complementary lower boundary", models.ChildProfile{AgeMonths: 6}, "NT01"},
+		{"complementary upper boundary", models.ChildProfile{AgeMonths: 23}, "NT01"},
+		{"after complementary boundary", models.ChildProfile{AgeMonths: 24}, "NT00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, _, err := SelectTarget(context.Background(), pool, tc.profile)
+			if err != nil || got != tc.want {
+				t.Fatalf("target = %q, want %q, error = %v", got, tc.want, err)
+			}
+		})
+	}
+}
+
 func TestRankByTargetOrdersDescending(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()

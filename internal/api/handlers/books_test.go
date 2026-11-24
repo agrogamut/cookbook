@@ -23,9 +23,13 @@ func booksRouter(t *testing.T) (*chi.Mux, *Handlers) {
 	h := New(testPool(t), aidraft.Disabled)
 	r := chi.NewRouter()
 	r.Get("/api/books/{childID}/preview", h.BookSetPreview)
+	r.Post("/api/books/{childID}/preview", h.BookSetPreview)
 	r.Get("/api/books/{childID}/books.zip", h.BookSetDownload)
+	r.Post("/api/books/{childID}/books.zip", h.BookSetDownload)
 	r.Get("/api/books/{childID}/{book}/preview", h.BookPreview)
+	r.Post("/api/books/{childID}/{book}/preview", h.BookPreview)
 	r.Get("/api/books/{childID}/{book}.pdf", h.BookDownload)
+	r.Post("/api/books/{childID}/{book}.pdf", h.BookDownload)
 	return r, h
 }
 

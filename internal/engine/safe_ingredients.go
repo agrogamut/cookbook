@@ -3,7 +3,9 @@ package engine
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/madamgy/recipie/internal/models"
 )
@@ -36,6 +38,13 @@ type SafeIngredient struct {
 //     (narrower pool, not an unsafe one) rather than under-excluding meat for anybody.
 func SafeIngredients(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile) ([]SafeIngredient, error) {
 	excludedGroups := append(append([]string{}, p.Allergens...), p.SuspectedAllergens...)
+	gaps, err := ingredientAllergenScreeningGaps(ctx, pool, excludedGroups)
+	if err != nil {
+		return nil, fmt.Errorf("engine: ingredient screening coverage: %w", err)
+	}
+	if len(gaps) > 0 {
+		return nil, fmt.Errorf("ingredient screening unavailable for: %s; optional recipe fallback cannot verify these declarations", strings.Join(gaps, ", "))
+	}
 	restrictDiet := p.Vegan || p.DietType == "Vegetarian" || p.DietType == "Eggetarian"
 
 	rows, err := pool.Query(ctx, `
@@ -74,4 +83,43 @@ func SafeIngredients(ctx context.Context, pool *pgxpool.Pool, p models.ChildProf
 		return nil, fmt.Errorf("engine: safe ingredient rows: %w", err)
 	}
 	return out, nil
+}
+
+type ingredientQueryer interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+func ingredientAllergenScreeningGaps(ctx context.Context, db ingredientQueryer, groups []string) ([]string, error) {
+	if len(groups) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT DISTINCT g FROM unnest($1::text[]) AS declared(g)
+		WHERE NOT EXISTS (SELECT 1 FROM allergen_mapping m WHERE m.allergen_group = g)
+		   OR NOT (
+		       EXISTS (
+		           SELECT 1 FROM ingredient_master i
+		           JOIN allergen_tag_vocabulary v ON v.allergen_group = g
+		           WHERE v.corpus_tag IS NOT NULL
+		             AND i.allergen_tags ILIKE '%' || v.corpus_tag || '%'
+		       ) OR EXISTS (
+		           SELECT 1 FROM ingredient_allergen_override o
+		           JOIN ingredient_master i ON i.ingredient_id = o.ingredient_id
+		           WHERE o.allergen_group = g
+		       )
+		   )
+		ORDER BY g`, groups)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var gaps []string
+	for rows.Next() {
+		var group string
+		if err := rows.Scan(&group); err != nil {
+			return nil, err
+		}
+		gaps = append(gaps, group)
+	}
+	return gaps, rows.Err()
 }

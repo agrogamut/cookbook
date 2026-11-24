@@ -31,6 +31,8 @@ const maxGenerateBody = 16 << 20
 type generateRequest struct {
 	profileDTO
 
+	ClinicalMarker string `json:"clinical_marker,omitempty"`
+
 	// Growth measurements print in Book 1's monitoring table. Supplied per request rather
 	// than read from a stored history, because there is no stored child here to have one.
 	Growth []generateGrowthDTO `json:"growth,omitempty"`
@@ -56,6 +58,9 @@ type generateRequest struct {
 }
 
 type generateGrowthDTO struct {
+	ExactValues         map[string]*string `json:"exact_values,omitempty"`
+	numericPresent      map[string]bool
+	numericText         map[string]*string
 	MeasuredOn          string   `json:"measured_on"`
 	WeightKg            *float64 `json:"weight_kg,omitempty"`
 	HeightCm            *float64 `json:"height_cm,omitempty"`
@@ -67,6 +72,32 @@ type generateGrowthDTO struct {
 	MeasuredBy          string   `json:"measured_by,omitempty"`
 }
 
+func (g *generateGrowthDTO) UnmarshalJSON(data []byte) error {
+	type plain generateGrowthDTO
+	var decoded plain
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*g = generateGrowthDTO(decoded)
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	g.numericPresent = map[string]bool{}
+	for key := range fields {
+		g.numericPresent[key] = true
+	}
+	g.numericText = map[string]*string{}
+	for _, key := range []string{"weight_kg", "height_cm", "head_circumference_cm", "bmi_for_age_z", "weight_for_age_z", "height_for_age_z"} {
+		g.numericText[key] = nil
+		if raw, ok := fields[key]; ok && string(raw) != "null" {
+			text := string(raw)
+			g.numericText[key] = &text
+		}
+	}
+	return nil
+}
+
 type generateConditionDTO struct {
 	TriggerField string `json:"trigger_field"`
 	FlagValue    string `json:"flag_value"`
@@ -74,7 +105,9 @@ type generateConditionDTO struct {
 	OnsetDate    string `json:"onset_date,omitempty"`
 	// ExpiresAfterDays lets an acute condition age out, the same way a stored one does. An
 	// acute flag with no expiry is applied as entered and reported as an omission.
-	ExpiresAfterDays *int `json:"expires_after_days,omitempty"`
+	ExpiresAfterDays   *int   `json:"expires_after_days,omitempty"`
+	SpecialistTargetID string `json:"specialist_target_id,omitempty"`
+	EnteredBy          string `json:"entered_by,omitempty"`
 }
 
 // toStored turns the request into the same profile.Stored the database path produces, so the
@@ -101,13 +134,35 @@ func (g generateRequest) toStored() (profile.Stored, error) {
 			return profile.Stored{}, fmt.Errorf(
 				"growth measurement %d: measured_on %q is not a YYYY-MM-DD date", i+1, m.MeasuredOn)
 		}
-		s.Growth = append(s.Growth, profile.GrowthMeasurement{
+		measurement := profile.GrowthMeasurement{
 			MeasuredOn: on, WeightKg: m.WeightKg, HeightCm: m.HeightCm,
 			HeadCircumferenceCm: m.HeadCircumferenceCm,
 			BMIForAgeZ:          m.BMIForAgeZ, WeightForAgeZ: m.WeightForAgeZ,
 			HeightForAgeZ:  m.HeightForAgeZ,
 			Interpretation: m.Interpretation, MeasuredBy: m.MeasuredBy,
-		})
+			ExactValues: m.ExactValues,
+			NumericText: m.numericText,
+		}
+		if err := measurement.ApplyExactValues(); err != nil {
+			return profile.Stored{}, fmt.Errorf("growth measurement %d: %w", i+1, err)
+		}
+		if m.ExactValues != nil {
+			for _, field := range []struct {
+				key           string
+				number, exact *float64
+			}{
+				{"weight_kg", m.WeightKg, measurement.WeightKg}, {"height_cm", m.HeightCm, measurement.HeightCm},
+				{"head_circumference_cm", m.HeadCircumferenceCm, measurement.HeadCircumferenceCm},
+				{"bmi_for_age_z", m.BMIForAgeZ, measurement.BMIForAgeZ}, {"weight_for_age_z", m.WeightForAgeZ, measurement.WeightForAgeZ},
+				{"height_for_age_z", m.HeightForAgeZ, measurement.HeightForAgeZ},
+			} {
+				if (m.numericPresent[field.key] || field.number != nil) &&
+					((field.number == nil) != (field.exact == nil) || (field.number != nil && field.exact != nil && *field.number != *field.exact)) {
+					return profile.Stored{}, fmt.Errorf("growth measurement %d: %s conflicts with exact_values; send the intended decimal once", i+1, field.key)
+				}
+			}
+		}
+		s.Growth = append(s.Growth, measurement)
 	}
 	// Newest first, matching what profile.Load returns from the database. Book 1's growth
 	// table reverses it for display; anything else reading Growth[0] expects the latest.
@@ -116,6 +171,7 @@ func (g generateRequest) toStored() (profile.Stored, error) {
 	for _, c := range g.Conditions {
 		cc := profile.ClinicalCondition{
 			TriggerField: c.TriggerField, FlagValue: c.FlagValue, Class: c.Class,
+			SpecialistTargetID: c.SpecialistTargetID, EnteredBy: c.EnteredBy,
 		}
 		cc.ExpiresAfterDays = c.ExpiresAfterDays
 		if c.OnsetDate != "" {
@@ -145,44 +201,44 @@ func sortGrowthNewestFirst(ms []profile.GrowthMeasurement) {
 // saved record must be rejected as a generated book too: the failure it prevents -- a region
 // the corpus does not carry, silently producing a book ranked against nothing -- is about the
 // book, not about the row.
-func (h *Handlers) decodeGenerate(w http.ResponseWriter, r *http.Request) (profile.Stored, *book.ChildPhoto, *book.ChildPhoto, *book.ChildPhoto, bool) {
+func (h *Handlers) decodeGenerate(w http.ResponseWriter, r *http.Request) (profile.Stored, *book.ChildPhoto, *book.ChildPhoto, *book.ChildPhoto, string, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxGenerateBody)
 
 	var req generateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "malformed request body: "+err.Error())
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	}
 
 	s, err := req.toStored()
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	}
 	if msg, err := h.validateProfileVocabularies(r.Context(), s); err != nil {
 		writeError(w, http.StatusInternalServerError, "vocabulary check failed: "+err.Error())
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	} else if msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	}
 
 	photo, err := book.ParsePhoto(req.PhotoDataURI, req.PhotoCaption)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	}
 	parentsPhoto, err := book.ParsePhoto(req.ParentsPhotoDataURI, req.ParentsPhotoCaption)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	}
 	prescriptionPhoto, err := book.ParsePhoto(req.PrescriptionPhotoDataURI, req.PrescriptionPhotoCaption)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, false
+		return profile.Stored{}, nil, nil, nil, "", false
 	}
-	return s, photo, parentsPhoto, prescriptionPhoto, true
+	return s, photo, parentsPhoto, prescriptionPhoto, req.ClinicalMarker, true
 }
 
 // slugOrDefault turns a child's name into something safe to put in a filename.
@@ -220,11 +276,11 @@ func slugOrDefault(name, fallback string) string {
 //
 // The console's primary action. No child id, no saved profile, no second step.
 func (h *Handlers) BookGenerate(w http.ResponseWriter, r *http.Request) {
-	s, photo, parentsPhoto, prescriptionPhoto, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto)
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
 	if !ok {
 		return
 	}
@@ -238,11 +294,11 @@ func (h *Handlers) BookGenerateOne(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, fmt.Sprintf("unknown book %q: must be book1 or book2", which))
 		return
 	}
-	s, photo, parentsPhoto, prescriptionPhoto, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto)
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
 	if !ok {
 		return
 	}
@@ -274,11 +330,11 @@ func omissionsFor(which string, resp bookSetResponse) []string {
 
 // BookGenerateZip runs one generation from inline inputs and returns both printed PDFs.
 func (h *Handlers) BookGenerateZip(w http.ResponseWriter, r *http.Request) {
-	s, photo, parentsPhoto, prescriptionPhoto, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, set, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto)
+	resp, set, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
 	if !ok {
 		return
 	}
@@ -313,11 +369,11 @@ type printedSetResponse struct {
 
 // BookGeneratePrinted returns both native PDFs and previews from one generation.
 func (h *Handlers) BookGeneratePrinted(w http.ResponseWriter, r *http.Request) {
-	s, photo, parentsPhoto, prescriptionPhoto, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto)
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
 	if !ok {
 		return
 	}

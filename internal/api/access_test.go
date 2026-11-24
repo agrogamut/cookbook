@@ -16,6 +16,8 @@ func TestExistingRoutesRequireStaff(t *testing.T) {
 		{"GET", "/api/profile-matches?case_id=test"}, {"POST", "/api/search"}, {"POST", "/api/books/generate"},
 		{"POST", "/api/books/generate.zip"}, {"POST", "/api/books/generate/book1.pdf"}, {"GET", "/api/books/test/preview"},
 		{"GET", "/api/books/test/book1/preview"}, {"GET", "/api/books/test/books.zip"}, {"GET", "/api/books/test/book1.pdf"},
+		{"GET", "/api/reference/nutrition-markers"}, {"POST", "/api/books/test/preview"},
+		{"POST", "/api/books/test/book1/preview"}, {"POST", "/api/books/test/books.zip"}, {"POST", "/api/books/test/book1.pdf"},
 		{"GET", "/api/admin/staff"}, {"GET", "/api/registrations"},
 	} {
 		t.Run(request.path, func(t *testing.T) {

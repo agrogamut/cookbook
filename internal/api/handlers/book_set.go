@@ -4,12 +4,14 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/madamgy/recipie/internal/book"
+	"github.com/madamgy/recipie/internal/engine"
 	"github.com/madamgy/recipie/internal/profile"
 )
 
@@ -40,7 +42,11 @@ type bookSetResponse struct {
 
 // renderSet assembles one shared snapshot for both books.
 func (h *Handlers) renderSet(w http.ResponseWriter, r *http.Request, s profile.Stored) (bookSetResponse, book.Set, bool) {
-	return h.renderSetWithPhotos(w, r, s, nil, nil, nil)
+	opts, ok := decodeStoredBookOptions(w, r)
+	if !ok {
+		return bookSetResponse{}, book.Set{}, false
+	}
+	return h.renderSetWithPhotos(w, r, s, nil, nil, nil, opts...)
 }
 
 // renderSetWithPhotos is renderSet with three optional images: the front cover's child
@@ -48,13 +54,13 @@ func (h *Handlers) renderSet(w http.ResponseWriter, r *http.Request, s profile.S
 // prescription. All three are attached after assembly rather than carried through it --
 // none changes a recipe, a filter or an omission, so threading any of them through the
 // assemblers would put a decoration in the path of the clinical logic.
-func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s profile.Stored, photo, parentsPhoto, prescriptionPhoto *book.ChildPhoto) (bookSetResponse, book.Set, bool) {
+func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s profile.Stored, photo, parentsPhoto, prescriptionPhoto *book.ChildPhoto, opts ...book.AssembleOption) (bookSetResponse, book.Set, bool) {
 	ctx := r.Context()
 	asOf := time.Now().UTC()
 
-	set, err := book.AssembleSet(ctx, h.pool, s, asOf, book.WithDrafter(h.drafter))
+	set, err := book.AssembleSet(ctx, h.pool, s, asOf, append(opts, book.WithDrafter(h.drafter))...)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "book set assembly failed: "+err.Error())
+		writeError(w, bookAssemblyStatus(err), "book set assembly failed: "+err.Error())
 		return bookSetResponse{}, book.Set{}, false
 	}
 
@@ -120,6 +126,13 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 	resp.Book1 = nativePDFPreview(resp.pdfs[0])
 	resp.Book2 = nativePDFPreview(resp.pdfs[1])
 	return resp, set, true
+}
+
+func bookAssemblyStatus(err error) int {
+	if errors.Is(err, engine.ErrInvalidProfile) || errors.Is(err, profile.ErrInvalidProfile) {
+		return http.StatusBadRequest
+	}
+	return http.StatusInternalServerError
 }
 
 // BookSetPreview runs one generation and returns both of the child's books.

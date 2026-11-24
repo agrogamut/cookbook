@@ -237,6 +237,47 @@ describe("ZIP download lifetime", () => {
 });
 
 describe("BookGenerator", () => {
+  it.each([false, true])("clears child A output on loading B, including pending response=%s", async (pending) => {
+    const baseFetch = mockFetch();
+    let finish!: (value: unknown) => void;
+    const deferred = new Promise((resolve) => { finish = resolve; });
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.includes("/api/profile-matches")) return Promise.resolve(jsonResponse(200, JSON.stringify([
+        { child_id: "B", case_id: "CASE-B", display_name: "Child B", date_of_birth: "2023-01-01", last_touched: "2026-01-01" },
+      ])));
+      if (path.endsWith("/api/profiles/B")) return Promise.resolve(jsonResponse(200, JSON.stringify({
+        child_id: "B", case_id: "CASE-B", display_name: "Child B", date_of_birth: "2023-01-01", allergens: [], growth: [], conditions: [],
+      })));
+      if (pending && path.includes("/api/books/")) return deferred;
+      return baseFetch(url, init);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<BookGenerator initialChild={{ display_name: "Child A", date_of_birth: "2022-05-01" }} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate both books" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    if (!pending) {
+      await screen.findByTitle("Book 1 preview");
+      expect(screen.getByText(/Generated for Child A; date of birth 2022-05-01/)).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText("Name"), " edited");
+      expect(screen.getByText(/form has changed since this run/i)).toBeInTheDocument();
+    }
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-B");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Child B"));
+    if (pending) {
+      const response = await baseFetch("/api/books/generate.printed");
+      await act(async () => { finish(response); await deferred; });
+      const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/books/"));
+      expect(call?.[1]?.signal?.aborted).toBe(true);
+    } else {
+      expect(revokeObjectURLSpy).toHaveBeenCalledTimes(2);
+    }
+    expect(screen.queryByTitle("Book 1 preview")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Book 1 PDF" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Generated for Child A/)).not.toBeInTheDocument();
+  });
+
   it("produces both books from one run and switches between them without refetching", async () => {
     const fetchMock = mockFetch();
     vi.stubGlobal("fetch", fetchMock);

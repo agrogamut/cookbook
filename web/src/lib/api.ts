@@ -3,7 +3,7 @@ import type {
   ChildProfile, EngineResult, RecipeDetail, Ingredient, NutritionDiscrepancy,
   Gap, ImportRun, Region, Cuisine, NutritionTarget, Book1Block,
   Allergen, ClinicalMarker, ReferenceEnums, StoredProfile, EngineInputResult, SpecialCareCondition,
-  MatchCandidate,
+  MatchCandidate, StoredProfileAllergen, StoredProfileGrowth, StoredProfileCondition,
 } from "./types";
 import type {
   StaffAccount, Registration, RegistrationList, ConsultationSettings, PublicSettings,
@@ -166,6 +166,10 @@ export function getClinicalMarkers(): Promise<ClinicalMarker[]> {
   return request<ClinicalMarker[]>("/api/reference/clinical-markers");
 }
 
+export function getNutritionMarkers(): Promise<string[]> {
+  return request<string[]>("/api/reference/nutrition-markers");
+}
+
 export function getEnums(): Promise<ReferenceEnums> {
   return request<ReferenceEnums>("/api/reference/enums");
 }
@@ -308,6 +312,7 @@ export async function getBookSet(childID: string): Promise<BookSet> {
  *  No child id: generation does not require a saved profile, so an operator fills the form
  *  once and gets the books, and nothing about the child is written down. */
 export interface GenerateInput {
+  clinical_marker?: string;
   display_name?: string;
   case_id?: string;
   mother_name?: string;
@@ -322,14 +327,9 @@ export interface GenerateInput {
   budget_band?: string;
   max_prep_time_min?: number;
   max_cook_time_min?: number;
-  allergens: { group: string; status: string; source: string }[];
-  conditions?: { trigger_field: string; flag_value: string; class?: string }[];
-  growth?: {
-    measured_on: string;
-    weight_kg?: number; height_cm?: number; head_circumference_cm?: number;
-    weight_for_age_z?: number; height_for_age_z?: number; bmi_for_age_z?: number;
-    interpretation?: string; measured_by?: string;
-  }[];
+  allergens: StoredProfileAllergen[];
+  conditions?: StoredProfileCondition[];
+  growth?: StoredProfileGrowth[];
   photo_data_uri?: string;
   photo_caption?: string;
   parents_photo_data_uri?: string;
@@ -391,12 +391,13 @@ function decodePrint(raw: { pdf?: string; error?: { kind: string; message: strin
  *  requests assembled the whole set on the server, so every drafting and translation call ran
  *  three times per click. A print failure arrives per book inside a 200: the set assembled and
  *  its HTML still previews, so it is not a failed request. */
-export async function generateBooksPrinted(input: GenerateInput, registrationID?: string): Promise<PrintedBookSet> {
+export async function generateBooksPrinted(input: GenerateInput, registrationID?: string, signal?: AbortSignal): Promise<PrintedBookSet> {
   const path = registrationID
     ? `${BASE_URL}/api/registrations/${encodeURIComponent(registrationID)}/book-releases`
     : `${BASE_URL}/api/books/generate.printed`;
   const res = await apiFetch(path, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });

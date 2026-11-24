@@ -345,6 +345,35 @@ export interface StoredProfileAllergen {
   entered_by?: string;
 }
 
+export type GrowthExactValues = Record<
+  "weight_kg" | "height_cm" | "head_circumference_cm" | "weight_for_age_z" | "height_for_age_z" | "bmi_for_age_z",
+  string | null
+>;
+
+export interface StoredProfileGrowth {
+  measured_on: string;
+  weight_kg?: number; height_cm?: number; head_circumference_cm?: number;
+  weight_for_age_z?: number; height_for_age_z?: number; bmi_for_age_z?: number;
+  exact_values?: GrowthExactValues | null;
+  interpretation?: string; measured_by?: string;
+}
+
+export interface StoredProfileCondition {
+  trigger_field: string;
+  flag_value: string;
+  class?: string;
+  onset_date?: string;
+  expires_after_days?: number;
+  specialist_target_id?: string;
+  entered_by?: string;
+}
+
+export interface StoredProfilePreference {
+  ingredient_id: string;
+  kind: string;
+  entered_by?: string;
+}
+
 export interface MatchCandidate {
   child_id: string;
   case_id?: string;
@@ -371,6 +400,10 @@ export interface StoredProfile {
   max_cook_time_min?: number;
   created_by?: string;
   allergens: StoredProfileAllergen[];
+  growth?: StoredProfileGrowth[];
+  growth_revision?: string;
+  conditions?: StoredProfileCondition[];
+  preferences?: StoredProfilePreference[];
 }
 
 /**

@@ -89,12 +89,15 @@ type ChildSummary struct {
 	Language string `json:"language,omitempty"`
 	// Photo is the cover portrait, when one was supplied. A pointer because most books have
 	// none and the cover lays out differently rather than leaving a hole where one would be.
-	Photo         *ChildPhoto `json:"photo,omitempty"`
-	FoodPractice  string      `json:"food_practice,omitempty"`
-	AllergyStatus string      `json:"allergy_status"`
-	WeightKg      *string     `json:"weight_kg"`
-	HeightCm      *string     `json:"height_cm"`
-	MeasuredOn    string      `json:"measured_on,omitempty"`
+	Photo                    *ChildPhoto `json:"photo,omitempty"`
+	FoodPractice             string      `json:"food_practice,omitempty"`
+	AllergyStatus            string      `json:"allergy_status"`
+	AllergenScreeningWarning string      `json:"allergen_screening_warning,omitempty"`
+	SuspectedAllergenWarning string      `json:"suspected_allergen_warning,omitempty"`
+	NutritionTargetReason    string      `json:"nutrition_target_reason,omitempty"`
+	WeightKg                 *string     `json:"weight_kg"`
+	HeightCm                 *string     `json:"height_cm"`
+	MeasuredOn               string      `json:"measured_on,omitempty"`
 }
 
 // Section is one rendered block of Book 1, keyed to the provider's template id so the

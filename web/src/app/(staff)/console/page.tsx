@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useStackedWorkspace } from "@/hooks/use-stacked-workspace";
 import { search, ApiError } from "@/lib/api";
 import type { ChildProfile, EngineResult } from "@/lib/types";
 import { ProfileForm } from "@/components/profile-form";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/resizable";
 
 export default function EngineConsolePage() {
+  const stacked = useStackedWorkspace();
   const [result, setResult] = useState<EngineResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,15 +42,15 @@ export default function EngineConsolePage() {
       {/* react-resizable-panels v4 names the axis `orientation`, and reads a bare number
           as pixels -- sizes are given as percentage strings so the split stays
           proportional rather than pinning the form to 26px. */}
-      <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-        <ResizablePanel defaultSize="26%" minSize="18%" maxSize="45%">
-          <div className="h-full pr-4">
+      <ResizablePanelGroup orientation={stacked ? "vertical" : "horizontal"} className="min-h-0 flex-1">
+        <ResizablePanel defaultSize={stacked ? "65%" : "38%"} minSize={stacked ? "45%" : "26%"} maxSize={stacked ? "80%" : "60%"}>
+          <div className={stacked ? "h-full pb-3" : "h-full pr-4"}>
             <ProfileForm onSubmit={handleSearch} loading={loading} />
           </div>
         </ResizablePanel>
         <ResizableHandle withHandle />
-        <ResizablePanel defaultSize="74%">
-          <section className="h-full overflow-y-auto pl-4">
+        <ResizablePanel defaultSize={stacked ? "35%" : "62%"}>
+          <section className={`h-full overflow-y-auto ${stacked ? "pt-3" : "pl-4"}`}>
             {error && (
               <Alert variant="destructive" className="mb-4">
                 <AlertTitle>Search failed</AlertTitle>
@@ -99,8 +101,8 @@ export default function EngineConsolePage() {
               <div className="rounded border border-dashed p-6 text-sm text-muted-foreground">
                 <p>No query run yet.</p>
                 <p className="mt-1 text-xs">
-                  Enter an age in months and press Search. Every other control narrows or
-                  reorders the result; none of them is required.
+                  Choose an age in months and press Search. Optional controls filter, rank,
+                  or record context as described beside each field.
                 </p>
               </div>
             )}

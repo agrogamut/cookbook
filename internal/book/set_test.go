@@ -258,7 +258,7 @@ func TestGrowthTablePrintsWhatWasMeasuredAndOnlyThat(t *testing.T) {
 	pool := testPool(t)
 	asOf := time.Date(2026, 8, 19, 0, 0, 0, 0, time.UTC)
 
-	weight, height, head := 14.2, 96.5, 49.1
+	weight, height, head := 14.2, 96.543210987654321, 49.1
 	z := -0.4
 	s := profile.Stored{
 		ChildID:     "BOOK-TEST-GROWTH",
@@ -324,10 +324,17 @@ func TestGrowthTablePrintsWhatWasMeasuredAndOnlyThat(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	page := out.String()
-	for _, want := range []string{"2026-01-05", "2026-07-01", "14.2 kg", "49.1 cm", "Dr Sen"} {
+	for _, want := range []string{"2026-01-05", "2026-07-01", "14.2 kg", "49.1 cm", "Dr Sen", "97 cm", "96.5 cm",
+		"Display precision: weight 0.1 kg; height 1 cm.",
+		"Display precision: weight 0.1 kg; height and head circumference 0.1 cm; recorded z-scores one decimal place."} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the printed growth table must contain %q", want)
 		}
+	}
+	translated, err := TranslateHTML(context.Background(), []byte(page), &translateFakeDrafter{transform: upper}, "bn")
+	if err != nil || !strings.Contains(string(translated), "DISPLAY PRECISION: WEIGHT 0.1 KG; HEIGHT 1 CM.") ||
+		!strings.Contains(string(translated), "RECORDED Z-SCORES ONE DECIMAL PLACE.") {
+		t.Fatalf("display notices did not reach the existing translation path: %v", err)
 	}
 	if strings.Contains(page, "0.0 kg") {
 		t.Fatal("an unrecorded measurement must never print as zero")

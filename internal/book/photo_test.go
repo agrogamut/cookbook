@@ -1,18 +1,27 @@
 package book
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
+	"image"
+	"image/jpeg"
 	"strings"
 	"testing"
 )
 
-// A fully decodable PNG fixture.
-const onePixelPNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOUC+hhYGBgYmBgYGBgAAALdAD+3y8XygAAAABJRU5ErkJggg=="
+// A 1x1 PNG, the smallest real image, so the test exercises decoding rather than a string
+// that merely looks like base64.
+const onePixelPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+const onePixelWebP = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vz0AAA="
 
 func TestParsePhotoAcceptsRealImages(t *testing.T) {
-	for mt, encoded := range map[string]string{"image/png": onePixelPNG, "image/jpeg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDh6KKK+iPEP//Z", "image/webp": "UklGRjgAAABXRUJQVlA4ICwAAADwAQCdASoCAAIAAUAmJaACdLoB+AAETAAA/vSIh/5Z8/hs49/996A3gYAAAA=="} {
-		got, err := ParsePhoto("data:"+mt+";base64,"+encoded, " family photo ")
+	var jpg bytes.Buffer
+	if err := jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 1, 1)), nil); err != nil {
+		t.Fatal(err)
+	}
+	for mt, payload := range map[string]string{"image/png": onePixelPNG, "image/jpeg": base64.StdEncoding.EncodeToString(jpg.Bytes()), "image/webp": onePixelWebP} {
+		got, err := ParsePhoto("data:"+mt+";base64,"+payload, " family photo ")
 		if err != nil {
 			t.Fatalf("%s: %v", mt, err)
 		}
@@ -90,5 +99,22 @@ func TestParsePhotoReencodesFromValidatedBytes(t *testing.T) {
 	}
 	if strings.ContainsAny(string(got.DataURI), "\n\r ") {
 		t.Fatalf("the rebuilt URI must carry no whitespace: %q", got.DataURI)
+	}
+}
+
+func TestParsePhotoRejectsTruncatedSupportedFormats(t *testing.T) {
+	var jpg bytes.Buffer
+	if err := jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil); err != nil {
+		t.Fatal(err)
+	}
+	pngBytes, _ := base64.StdEncoding.DecodeString(onePixelPNG)
+	webpBytes, _ := base64.StdEncoding.DecodeString(onePixelWebP)
+	for media, data := range map[string][]byte{"image/png": pngBytes, "image/jpeg": jpg.Bytes(), "image/webp": webpBytes} {
+		t.Run(media, func(t *testing.T) {
+			data = data[:len(data)-12]
+			if _, err := ParsePhoto("data:"+media+";base64,"+base64.StdEncoding.EncodeToString(data), ""); err == nil {
+				t.Fatal("truncated image accepted")
+			}
+		})
 	}
 }
