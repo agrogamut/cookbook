@@ -89,12 +89,12 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 			if m.Content.Gap, err = labels.clean(m.Content.Gap, m.Code+"/gap"); err != nil {
 				return bookdocx.ReaderDocument{}, err
 			}
-			if m.Content.Blocks, err = parentBlocks(m.Content.Blocks, labels, options, m.Code, ""); err != nil {
+			if m.Content.Blocks, err = parentBlocks(m.Content.Blocks, labels, options, m.Code, "", out.Language); err != nil {
 				return bookdocx.ReaderDocument{}, err
 			}
 			for i := range m.Content.Entries {
 				e := &m.Content.Entries[i]
-				if e.Blocks, err = parentBlocks(e.Blocks, labels, options, m.Code+"/entry/"+e.ID, e.ID); err != nil {
+				if e.Blocks, err = parentBlocks(e.Blocks, labels, options, m.Code+"/entry/"+e.ID, e.ID, out.Language); err != nil {
 					return bookdocx.ReaderDocument{}, err
 				}
 			}
@@ -119,7 +119,7 @@ var parentFieldLabels = map[string]string{
 	"Nutrient_Gap": "Nutrition information gap", "Review_Status": "Review status", "Data_Quality": "Data quality",
 }
 
-func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderOptions, slot, recipeID string) ([]bookdocx.Block, error) {
+func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderOptions, slot, recipeID, language string) ([]bookdocx.Block, error) {
 	var out []bookdocx.Block
 	for i, block := range blocks {
 		path := fmt.Sprintf("%s/block/%d", slot, i)
@@ -131,6 +131,7 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 			continue
 		}
 		if p := block.Paragraph; p != nil {
+			parentIngredientRuns(p, options, recipeID, language)
 			var combined strings.Builder
 			for _, run := range p.Runs {
 				combined.WriteString(run.Text)

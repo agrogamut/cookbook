@@ -627,7 +627,11 @@ func nativeIngredientIndex(b Book2) []bookdocx.Block {
 	sort.Strings(keys)
 	for _, key := range keys {
 		entry := index[key]
-		blocks = append(blocks, nativeText(entry.name+" ["+entry.id+"]: "+strings.Join(entry.refs, ", ")))
+		label := entry.name
+		if entry.id != "" || b.Metadata.Language != "en" {
+			label += " [" + entry.id + "]"
+		}
+		blocks = append(blocks, nativeText(label+": "+strings.Join(entry.refs, ", ")))
 	}
 	if len(blocks) == 0 {
 		blocks = append(blocks, nativeText("No eligible recipes were selected; the ingredient index is empty."))
