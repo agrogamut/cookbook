@@ -23,7 +23,7 @@ func parentNativeTargetText(text string, options ReaderOptions, slot, recipeID s
 	if book := options.Book1; book != nil {
 		for _, section := range book.Sections {
 			switch {
-			case (slot == "B1-14" || slot == "B1-15") && section.BlockID == "B1-NUTRITION-01" && section.TemplateID == "B1-NUTRITION-01":
+			case (slot == "B1-14" || slot == "B1-15" || slot == "B1-51") && section.BlockID == "B1-NUTRITION-01" && section.TemplateID == "B1-NUTRITION-01":
 				if text == section.Purpose {
 					return parentTargetMarkerText(text)
 				}

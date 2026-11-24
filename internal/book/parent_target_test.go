@@ -13,6 +13,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/engine"
 	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/profile"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -68,14 +69,26 @@ func targetParentDocument(number int, b1 Book1, b2 Book2) bookdocx.ReaderDocumen
 		doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: code, Content: bookdocx.Module{Blocks: blocks}}})
 	}
 	if number == 1 {
-		for _, section := range b1.Sections {
-			switch section.BlockID {
-			case "B1-NUTRITION-01":
-				add("B1-14", nativeSection(section))
-				add("B1-15", nativeSection(section))
-			case "B1-WHYFIT-01":
-				add("B1-06", nativeSection(section))
+		bindings := NativeBindings(profile.Stored{}, Set{Book1: b1, Book2: b2})
+		var codes []string
+		for code, module := range bindings.Books[0].Modules {
+			for _, block := range module.Blocks {
+				if block.Paragraph == nil {
+					continue
+				}
+				var text strings.Builder
+				for _, run := range block.Paragraph.Runs {
+					text.WriteString(run.Text)
+				}
+				if strings.Contains(text.String(), "operator-selected marker") {
+					codes = append(codes, code)
+					break
+				}
 			}
+		}
+		sort.Strings(codes)
+		for _, code := range codes {
+			add(code, bindings.Books[0].Modules[code].Blocks)
 		}
 	} else {
 		add("B2-02", []bookdocx.Block{nativeText(b2.Child.NutritionTargetReason)})
@@ -105,7 +118,17 @@ func TestParentTargetReasonsPreserveMarkerSelectionAndRejection(t *testing.T) {
 		}
 		for _, number := range []int{1, 2} {
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, targetParentDocument(number, b1, b2), options); err != nil {
+			doc := targetParentDocument(number, b1, b2)
+			if number == 1 {
+				var codes []string
+				for _, node := range doc.Nodes {
+					codes = append(codes, node.Module.Code)
+				}
+				if !reflect.DeepEqual(codes, []string{"B1-06", "B1-14", "B1-15", "B1-51"}) {
+					t.Fatalf("actual target placements changed: %v", codes)
+				}
+			}
+			if err := RenderReaderHTML(&native, doc, options); err != nil {
 				t.Fatal(err)
 			}
 			kind, metadata, model := Kind1, b1.Metadata, any(&b1)
