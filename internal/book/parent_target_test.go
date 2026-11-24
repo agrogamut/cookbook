@@ -1,0 +1,184 @@
+package book
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/engine"
+	"github.com/madamgy/recipie/internal/models"
+	"github.com/xuri/excelize/v2"
+)
+
+func TestParentTargetMarkerLabelsMatchFormsAndSource(t *testing.T) {
+	var keys []string
+	for key, label := range parentTargetMarkers {
+		keys = append(keys, key)
+		if label != strings.ReplaceAll(key, "_", " ") {
+			t.Fatalf("marker label differs from existing forms: %s", key)
+		}
+	}
+	sort.Strings(keys)
+	if !reflect.DeepEqual(keys, engine.NutritionMarkerKeys()) {
+		t.Fatal("marker vocabulary differs from engine")
+	}
+	for _, name := range []string{"child-input-form.tsx", "profile-form.tsx"} {
+		form, err := os.ReadFile("../../web/src/components/" + name)
+		if err != nil || !bytes.Contains(form, []byte(`references.nutritionMarkers.map((value) => ({ value, label: value.replaceAll("_", " ") }))`)) {
+			t.Fatalf("marker display source changed: %s: %v", name, err)
+		}
+	}
+	f, err := excelize.OpenFile("../../data/provider/MadamGY_Nutrition_Target_Master_V1.xlsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for cell, want := range map[string]string{
+		"A11": "NT06", "B11": "Iron-rich / anemia-risk nutrition", "G11": "Clinical history/lab/diet risk",
+		"H11": "Clinician selects anemia/iron-risk target; food engine does not diagnose anemia",
+	} {
+		if got, err := f.GetCellValue("Nutrition Target Master", cell); err != nil || got != want {
+			t.Fatalf("target source differs at %s: %q, %v", cell, got, err)
+		}
+	}
+}
+
+func targetParentBooks(reason string) (Book1, Book2) {
+	b1, b2 := recordedParentBooks()
+	const target = "Iron-rich / anemia-risk nutrition"
+	b1.Sections = append(b1.Sections,
+		nutritionTargetSection("NT06", reason, nutritionTargetRow{TargetName: target}),
+		whyTheseRecipesFitSection(models.ChildProfile{}, target, reason, nil))
+	b2.Child.NutritionTargetReason = reason
+	b2.MealSections = []MealSection{{Title: "Breakfast", Recipes: []RecipeCard{{RecipeID: "MG-R-00285", Title: "Recorded recipe",
+		SelectionReasons: selectionReasons(models.EngineResult{ActiveTarget: "NT06", TargetReason: reason}, models.ChildProfile{}, models.RankedRecipe{}),
+	}}}}
+	return b1, b2
+}
+
+func targetParentDocument(number int, b1 Book1, b2 Book2) bookdocx.ReaderDocument {
+	doc := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: number, Language: "en"}}
+	add := func(code string, blocks []bookdocx.Block) {
+		doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: code, Content: bookdocx.Module{Blocks: blocks}}})
+	}
+	if number == 1 {
+		for _, section := range b1.Sections {
+			switch section.BlockID {
+			case "B1-NUTRITION-01":
+				add("B1-14", nativeSection(section))
+				add("B1-15", nativeSection(section))
+			case "B1-WHYFIT-01":
+				add("B1-06", nativeSection(section))
+			}
+		}
+	} else {
+		add("B2-02", []bookdocx.Block{nativeText(b2.Child.NutritionTargetReason)})
+		card := b2.MealSections[0].Recipes[0]
+		cards, _ := parentDocument(nativeRecipe(card, "Breakfast", 47), card)
+		doc.Nodes = append(doc.Nodes, cards.Nodes...)
+	}
+	return doc
+}
+
+func TestParentTargetReasonsPreserveMarkerSelectionAndRejection(t *testing.T) {
+	for _, reason := range []string{
+		`operator-selected marker "iron_deficiency", in target age band`,
+		`operator-selected marker "iron_deficiency" was NOT applied: its target NT06 covers 6-216 months and this child is 5; fell back to the routine age-appropriate default`,
+		`operator-selected marker "overweight_5to19" was NOT applied: its target NT05 covers 60-228 months and this child is 8; fell back to age 6-23 months, complementary-feeding target auto-activated`,
+	} {
+		b1, b2 := targetParentBooks(reason)
+		options := ReaderOptions{Book1: &b1, Book2: &b2}
+		before, _ := json.Marshal(options)
+		labels, err := newParentLabels(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := labels.clean(parentTargetMarkerText(reason), "expected")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, number := range []int{1, 2} {
+			var native, legacy bytes.Buffer
+			if err := RenderReaderHTML(&native, targetParentDocument(number, b1, b2), options); err != nil {
+				t.Fatal(err)
+			}
+			kind, metadata, model := Kind1, b1.Metadata, any(&b1)
+			if number == 2 {
+				kind, metadata, model = Kind2, b2.Metadata, &b2
+			}
+			if err := RenderHTML(&legacy, kind, metadata, model); err != nil {
+				t.Fatal(err)
+			}
+			for _, output := range []string{native.String(), legacy.String()} {
+				text := compactNodeText(parseParentHTML(t, output))
+				if !strings.Contains(text, want) || strings.Contains(text, "iron_deficiency") || strings.Contains(text, "overweight_5to19") {
+					t.Fatalf("book%d lost complete target reason: %q", number, want)
+				}
+				if !strings.Contains(text, "Iron-rich / anemia-risk nutrition") {
+					t.Fatal("lost distinct nutrition target label")
+				}
+			}
+		}
+		after, _ := json.Marshal(options)
+		if !bytes.Equal(before, after) {
+			t.Fatal("target source model changed")
+		}
+	}
+}
+
+func TestParentTargetUnknownAndUntypedMarkersStayBlocked(t *testing.T) {
+	const known = `operator-selected marker "iron_deficiency", in target age band`
+	for _, test := range []string{"unknown", "name", "note", "source warning"} {
+		t.Run(test, func(t *testing.T) {
+			reason := known
+			if test == "unknown" {
+				reason = `operator-selected marker "unknown_marker", in target age band`
+			}
+			b1, b2 := targetParentBooks(reason)
+			switch test {
+			case "name":
+				b1.Child.DisplayName, b2.Child.DisplayName = "iron_deficiency", "iron_deficiency"
+			case "note":
+				b1.Sections[0].Rows[0].Note = known
+			case "source warning":
+				b2.Child.AllergenScreeningWarning = known
+			}
+			number := 1
+			if test == "source warning" {
+				number = 2
+			}
+			doc := targetParentDocument(number, b1, b2)
+			if test == "source warning" {
+				warning := nativeText(known)
+				warning.Source = "exact supplied source"
+				doc.Nodes[0].Module.Content.Blocks = append(doc.Nodes[0].Module.Content.Blocks, warning)
+			}
+			var native, legacy bytes.Buffer
+			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err == nil || native.Len() != 0 {
+				t.Fatalf("unsafe native marker accepted: %v", err)
+			}
+			kind, metadata, model := Kind1, b1.Metadata, any(b1)
+			if number == 2 {
+				kind, metadata, model = Kind2, b2.Metadata, b2
+			}
+			if err := RenderHTML(&legacy, kind, metadata, model); err == nil || legacy.Len() != 0 {
+				t.Fatalf("unsafe legacy marker accepted: %v", err)
+			}
+		})
+	}
+	b1, b2 := targetParentBooks(known)
+	for _, code := range []string{"B1-05", "B1-52", "B2-07"} {
+		doc := targetParentDocument(1, b1, b2)
+		doc.Nodes = []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: code, Content: bookdocx.Module{Blocks: []bookdocx.Block{nativeText(b1.Sections[len(b1.Sections)-1].Prose[0])}}}}}
+		var out bytes.Buffer
+		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err == nil || out.Len() != 0 {
+			t.Fatal(fmt.Sprintf("untyped slot %s accepted marker: %v", code, err))
+		}
+	}
+}

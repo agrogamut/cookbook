@@ -79,7 +79,7 @@ type renderContext struct {
 // way for preview and print to disagree.
 func RenderHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
 	var out bytes.Buffer
-	if err := renderBookHTML(&out, kind, meta, data); err != nil {
+	if err := renderBookHTML(&out, kind, meta, parentLegacyTargets(data)); err != nil {
 		return err
 	}
 	return renderParentLegacy(w, out.Bytes(), data)

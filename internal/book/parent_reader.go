@@ -136,7 +136,8 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 				continue
 			}
 			for ri := range p.Runs {
-				text := parentGap(p.Runs[ri].Text)
+				text := parentNativeTargetText(p.Runs[ri].Text, options, slot, recipeID)
+				text = parentGap(text)
 				text = parentAnnotations(text, options, recipeID)
 				for field, label := range parentFieldLabels {
 					text = replaceParentToken(text, field, label)
