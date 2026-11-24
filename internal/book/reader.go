@@ -57,7 +57,7 @@ func readerCover(content bookdocx.ReaderDocument, options ReaderOptions) any {
 		}
 		sections++
 		for _, entry := range node.Module.Content.Entries {
-			ids[entry.ID] = struct{}{}
+			ids[entry.ID+"\x00"+entry.SourceKey] = struct{}{}
 		}
 	}
 	if content.Book == 1 {
@@ -247,7 +247,6 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 		}
 	}
 	var out strings.Builder
-	var moduleLabels []string
 	lastHeading := -1
 	contexts := map[int]int{}
 	for i, n := range d.Nodes {
@@ -312,39 +311,33 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 		}
 		if t := n.Table; t != nil {
 			if len(t.Rows) == 1 && len(t.Rows[0].Cells) == 3 && i+1 < len(d.Nodes) && d.Nodes[i+1].Module != nil {
-				moduleLabels = nil
-				for _, cell := range t.Rows[0].Cells {
-					var label strings.Builder
-					for _, p := range cell {
-						label.WriteString(readerRuns(p.Paragraph))
-					}
-					moduleLabels = append(moduleLabels, label.String())
-				}
 				continue
 			}
 			readerFixedTable(&out, *t, nil)
 		}
 		if m := n.Module; m != nil {
-			heading := html.EscapeString(m.Code)
-			if len(moduleLabels) == 3 {
-				heading = `<span class="reader-label">` + moduleLabels[0] + `</span> ` + heading + ` <span class="reader-label">` + moduleLabels[1] + `</span>`
-			}
+			pairIndex := d.Book == 1 && m.Code == "B1-03" && len(d.RecipeReferences) > 0
 			var title strings.Builder
 			for _, p := range m.Title {
 				title.WriteString(readerRuns(p.Paragraph))
 			}
-			heading += " <span" + readerSlotAttributes(m.Code+".title", "module-title") + ">" + title.String() + "</span>"
+			heading := "<span" + readerSlotAttributes(m.Code+".title", "module-title") + ">" + title.String() + "</span>"
+			if pairIndex {
+				heading = "Recipe links"
+			}
 			out.WriteString(`<section class="reader-module" data-module="` + html.EscapeString(m.Code) + `"` + readerSlotAttributes(m.Code, "module") + `>`)
 			fmt.Fprintf(&out, `<table class="reader-context reader-module-context"><thead><tr><th><h3>%s</h3></th></tr></thead><tbody%s>`, heading, readerSlotAttributes(m.Code+".output.blocks", "module-output"))
-			if len(moduleLabels) == 3 {
-				readerRow(&out, `<p class="reader-label">`+moduleLabels[2]+`</p>`)
-			}
 			if m.Content.Gap != "" {
 				readerRow(&out, "<p"+readerSlotAttributes(m.Code+".output.gap", "gap")+">"+html.EscapeString(m.Content.Gap)+"</p>")
 			}
-			readerBlocks(&out, m.Content.Blocks, m.Code, copy, context)
+			if pairIndex {
+				readerPairIndex(&out, d.RecipeReferences)
+			} else {
+				readerBlocks(&out, m.Content.Blocks, m.Code, copy, context)
+			}
 			out.WriteString("</tbody></table>")
-			for _, e := range m.Content.Entries {
+			for entryIndex, e := range m.Content.Entries {
+				ref := readerPairEntry(d.RecipeReferences, m.Code, entryIndex, e)
 				out.WriteString(`<div class="reader-recipe-start"></div><article class="recipe reader-recipe" data-recipe="` + html.EscapeString(e.ID) + `"` + readerSlotAttributes(m.Code+".output.entry/"+url.PathEscape(e.ID), "entry") + `>`)
 				head := `<p class="recipe-id"><span class="rid">` + html.EscapeString(e.ID) + `</span></p>`
 				blocks := e.Blocks
@@ -352,7 +345,13 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 					head += `<div class="recipe-head"><h2>` + readerRuns(*blocks[0].Paragraph) + `</h2></div>`
 					blocks = blocks[1:]
 				}
+				if ref != nil {
+					head = fmt.Sprintf(`<div class="recipe-head" id="selected-recipe-%d"><h2>%s</h2></div>`, ref.Number, html.EscapeString(ref.Title))
+				}
 				fmt.Fprintf(&out, `<table class="reader-context reader-recipe-context"><thead><tr><th>%s</th></tr></thead><tbody>`, head)
+				if ref != nil {
+					readerRow(&out, readerPairReturn(*ref))
+				}
 				if len(blocks) > 0 && blocks[0].Paragraph != nil {
 					readerRow(&out, `<div class="metastrip"><div class="metacell"><span class="value">`+readerRuns(*blocks[0].Paragraph)+`</span></div></div>`)
 					blocks = blocks[1:]

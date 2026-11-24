@@ -150,10 +150,11 @@ func (b *budget) module(m Module) error {
 	}
 	ids := map[string]bool{}
 	for _, e := range m.Entries {
-		if strings.TrimSpace(e.ID) == "" || ids[e.ID] || len(e.Blocks) == 0 {
+		key := e.ID + "\x00" + e.SourceKey
+		if strings.TrimSpace(e.ID) == "" || ids[key] || len(e.Blocks) == 0 {
 			return fmt.Errorf("entry requires a unique nonempty ID and content")
 		}
-		ids[e.ID] = true
+		ids[key] = true
 		if err := b.string(e.ID); err != nil {
 			return err
 		}

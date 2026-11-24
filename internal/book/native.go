@@ -273,7 +273,8 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 					blocks = append(blocks, nativeRecipe(card, meal.Title, module)[1:]...)
 				}
 				n.nativeOwnRecipe(fmt.Sprintf("B2-%02d", pair.module), len(entries), card, meal.Title)
-				entries = append(entries, bookdocx.Entry{ID: card.RecipeID, Blocks: blocks})
+				_, sourceKey := recipeIdentity(card)
+				entries = append(entries, bookdocx.Entry{ID: card.RecipeID, SourceKey: sourceKey, Blocks: blocks})
 			}
 		}
 		if len(entries) == 0 {
@@ -377,6 +378,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	}
 	applyNativeRecipeHold(set, &n)
 	n.nativeCaptureBindings(s, set)
+	bindRecipeReferences(&n, set)
 	return n
 }
 

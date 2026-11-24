@@ -21,10 +21,11 @@ import (
 // a family a Book 1 and a Book 2 that state different ages for the same child. AsOf is
 // captured once here and passed to both assemblers for exactly that reason.
 type Set struct {
-	ChildID string    `json:"child_id"`
-	AsOf    time.Time `json:"as_of"`
-	Book1   Book1     `json:"book1"`
-	Book2   Book2     `json:"book2"`
+	ChildID          string                `json:"child_id"`
+	AsOf             time.Time             `json:"as_of"`
+	Book1            Book1                 `json:"book1"`
+	Book2            Book2                 `json:"book2"`
+	RecipeReferences []RecipePairReference `json:"recipe_references,omitempty"`
 
 	// ProfileOmissions are the drops both books reported, which makes them facts about the
 	// child's stored profile rather than about either book -- a suspected allergen, an
@@ -87,12 +88,15 @@ func AssembleSet(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, asOf
 	}
 
 	shared, only1, only2 := partitionOmissions(dropped1, dropped2)
+	references, referenceOmissions := buildRecipeReferences(b2)
+	shared = append(shared, referenceOmissions...)
 
 	return Set{
 		ChildID:          s.ChildID,
 		AsOf:             asOf,
 		Book1:            b1,
 		Book2:            b2,
+		RecipeReferences: references,
 		ProfileOmissions: shared,
 		Book1Omissions:   only1,
 		Book2Omissions:   only2,

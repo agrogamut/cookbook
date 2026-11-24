@@ -4,10 +4,11 @@ package bookdocx
 import "context"
 
 type Request struct {
-	Book     int
-	Language string
-	Version  string
-	Modules  map[string]Module
+	Book             int
+	Language         string
+	Version          string
+	Modules          map[string]Module
+	RecipeReferences []RecipeReference
 }
 type Module struct {
 	Suppressed bool
@@ -16,8 +17,19 @@ type Module struct {
 	Gap        string
 }
 type Entry struct {
-	ID     string
-	Blocks []Block
+	ID        string
+	SourceKey string
+	Blocks    []Block
+}
+
+type RecipeReference struct {
+	SourceKey string
+	RecipeID  string
+	Number    int
+	Title     string
+	Meal      string
+	Module    string
+	Entry     int
 }
 
 // Block contains exactly one kind of native Word content.

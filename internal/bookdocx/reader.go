@@ -13,7 +13,8 @@ import (
 
 type ReaderDocument struct {
 	Document
-	Nodes []ReaderNode
+	Nodes            []ReaderNode
+	RecipeReferences []RecipeReference
 }
 
 type ReaderNode struct {
@@ -43,6 +44,9 @@ type ReaderModule struct {
 
 // ReadContent preserves master body order while exposing filled cells independently of their grid.
 func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
+	if err := validateRecipeReferences(req); err != nil {
+		return ReaderDocument{}, err
+	}
 	doc, err := Fill(ctx, req)
 	if err != nil {
 		return ReaderDocument{}, err
@@ -89,7 +93,7 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 	for _, b := range m.Bindings {
 		bound[[2]int{b.Table, b.Row}] = b
 	}
-	out := ReaderDocument{Document: doc}
+	out := ReaderDocument{Document: doc, RecipeReferences: append([]RecipeReference(nil), req.RecipeReferences...)}
 	tableIndex, paragraphIndex := 0, 0
 	slotPrefix := fmt.Sprintf("master/book%d/%s/%s", req.Book, req.Language, req.Version)
 	for _, n := range root.direct("document")[0].direct("body")[0].children {
@@ -276,7 +280,7 @@ func copyModule(m Module) Module {
 	}
 	out := Module{Gap: m.Gap, Suppressed: m.Suppressed, Blocks: copyBlocks(m.Blocks)}
 	for _, e := range m.Entries {
-		out.Entries = append(out.Entries, Entry{ID: e.ID, Blocks: copyBlocks(e.Blocks)})
+		out.Entries = append(out.Entries, Entry{ID: e.ID, SourceKey: e.SourceKey, Blocks: copyBlocks(e.Blocks)})
 	}
 	return out
 }
