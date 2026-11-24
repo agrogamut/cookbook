@@ -480,8 +480,7 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 				Heading:  "What is a z-score?",
 				Body: "A z-score compares this child's measurement to the World Health " +
 					"Organization's Child Growth Standards for children of the same age and " +
-					"sex. It is recorded by the clinician at each visit, alongside their own " +
-					"written interpretation in the table above. This page reports the numbers " +
+					"sex. This page reports the numbers " +
 					"as recorded; reading a trend across visits is a clinical judgement, not " +
 					"something this book calculates -- ask your clinician what a specific " +
 					"number means for this child.",
