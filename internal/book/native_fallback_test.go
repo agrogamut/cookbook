@@ -70,7 +70,7 @@ func TestNativeFallbackReviewedNormalPath(t *testing.T) {
 				b.Metadata.Language = language
 				set := Set{ChildID: databaseID, Book1: Book1{Metadata: Metadata{Language: language}}, Book2: b}
 				before := nativeObjectHash(set)
-				n := NativeBindings(profile.Stored{ChildID: databaseID, DisplayName: "Fresh 7", RegionCulture: "West Bengal / East India"}, set)
+				n := NativeBindings(profile.Stored{ChildID: databaseID, DisplayName: "Fresh 7", RegionCulture: "West Bengal / East India", Vegan: true}, set)
 				r := n.fallback.Cards["MG-R-00111"]
 				values := [][]string{{r.RecipeID, r.Title, "ingredient_master", "Recorded source group"}}
 				blocks := []bookdocx.Block{nativeText("Index context"), nativeTable(append([][]string{{"Original recipe ID", "Recipe", "Source field", "Source value"}}, values...)...)}
@@ -205,12 +205,32 @@ func TestNativeFallbackReviewedOwnerAndSlotMisses(t *testing.T) {
 	}
 }
 
-func TestNativeFallbackForewordFreshRequests(t *testing.T) {
+func nativeHistoricalForeword(t *testing.T, name string) LetterPage {
+	t.Helper()
+	catalog, err := loadNativeFallback()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range catalog.Entries {
+		if entry.Language != "bn" || nativeHash(entry.Input) != "8be6759a5b4d29413c16a78e369c006ee3236aa3a9c0d9cea22712d0923b65c6" {
+			continue
+		}
+		original, err := nativeRestore(entry.Input, []string{name, "2"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return LetterPage{Body: strings.Split(original, "\n\n")}
+	}
+	t.Fatal("historical catalog foreword missing")
+	return LetterPage{}
+}
+
+func TestNativeFallbackHistoricalForewordFreshRequests(t *testing.T) {
 	for _, language := range []string{"bn", "hi"} {
 		for _, name := range []string{"a", "May", "পরীক্ষা ১২", "नाम7"} {
 			t.Run(language+"/"+name, func(t *testing.T) {
 				s := profile.Stored{DisplayName: name}
-				set := Set{ChildID: "fresh-database-child", Book1: Book1{Metadata: Metadata{Language: language}, Letter: letterPage(name)}}
+				set := Set{ChildID: "fresh-database-child", Book1: Book1{Metadata: Metadata{Language: language}, Letter: nativeHistoricalForeword(t, name)}}
 				n := NativeBindings(s, set)
 				n.Books[0].Modules = map[string]bookdocx.Module{"B1-02": n.Books[0].Modules["B1-02"]}
 				original := strings.Join(set.Book1.Letter.Body, "\n\n")
@@ -240,6 +260,46 @@ func TestNativeFallbackForewordFreshRequests(t *testing.T) {
 				got := n.Books[0].Modules["B1-02"].Blocks
 				if d.calls != 0 || nativeObjectHash(n.Omissions) != omissions || got[0].Paragraph.Runs[0].Text != name || got[1].Paragraph.Runs[0].Text != want {
 					t.Fatal("known foreword changed or reached provider")
+				}
+				if strings.Join(set.Book1.Letter.Body, "\n\n") != original {
+					t.Fatal("source letter mutated")
+				}
+			})
+		}
+	}
+}
+
+func TestNativeFallbackCurrentForewordRejectsStaleResponse(t *testing.T) {
+	for _, language := range []string{"bn", "hi"} {
+		for _, name := range []string{"a", "May", "পরীক্ষা ১২", "नाम7"} {
+			t.Run(language+"/"+name, func(t *testing.T) {
+				set := Set{Book1: Book1{Metadata: Metadata{Language: language}, Letter: letterPage(name)}}
+				original := strings.Join(set.Book1.Letter.Body, "\n\n")
+				if original == strings.Join(nativeHistoricalForeword(t, name).Body, "\n\n") {
+					t.Fatal("unsupported foreword claims were restored")
+				}
+				n := NativeBindings(profile.Stored{DisplayName: name}, set)
+				n.Books[0].Modules = map[string]bookdocx.Module{"B1-02": n.Books[0].Modules["B1-02"]}
+				binding := n.fallback.Bindings[nativeModulePath(1, "B1-02")+"/Blocks/1/Paragraph/Runs/0/Text"]
+				input, _, slots, err := nativeProtect(original, nativeProtected, binding.Identity)
+				if err != nil {
+					t.Fatal(err)
+				}
+				catalog, err := loadNativeFallback()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, hit, err := catalog.lookup(context.Background(), language, input, slots, binding.Owner); err != nil || hit {
+					t.Fatalf("changed foreword reused stale response: hit=%t err=%v", hit, err)
+				}
+				d := &translateFakeDrafter{fail: true}
+				before := nativeObjectHash(n.Omissions)
+				if err := LocalizeNative(context.Background(), &n, d); err != nil {
+					t.Fatal(err)
+				}
+				got := n.Books[0].Modules["B1-02"].Blocks
+				if d.calls != 1 || nativeObjectHash(n.Omissions) == before || got[0].Paragraph.Runs[0].Text != name || got[1].Paragraph.Runs[0].Text != original {
+					t.Fatal("unavailable translation changed identity/source or hid the gap")
 				}
 				if strings.Join(set.Book1.Letter.Body, "\n\n") != original {
 					t.Fatal("source letter mutated")
@@ -513,7 +573,7 @@ func TestNativeFallbackConcurrentRequests(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			name := fmt.Sprintf("পরীক্ষা %d", i)
-			n := NativeBindings(profile.Stored{DisplayName: name}, Set{Book1: Book1{Metadata: Metadata{Language: "bn"}, Letter: letterPage(name)}})
+			n := NativeBindings(profile.Stored{DisplayName: name}, Set{Book1: Book1{Metadata: Metadata{Language: "bn"}, Letter: nativeHistoricalForeword(t, name)}})
 			n.Books[0].Modules = map[string]bookdocx.Module{"B1-02": n.Books[0].Modules["B1-02"]}
 			d := &translateFakeDrafter{fail: true}
 			if err := LocalizeNative(context.Background(), &n, d); err != nil || d.calls != 0 {

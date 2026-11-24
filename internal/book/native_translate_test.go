@@ -45,7 +45,7 @@ func TestNativeIdentityCommonWordOnlyGreetingProtected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(masked, "Dear ZXQ0QXZ's family,") || !strings.Contains(masked, "a guess dressed up as a fact") || tokens[0] != "a" {
+	if !strings.HasPrefix(masked, "Dear ZXQ0QXZ's family,") || !strings.Contains(masked, "Raising a child is not a checklist") || len(tokens) != 1 || tokens[0] != "a" {
 		t.Fatal("ordinary matching word or greeting changed")
 	}
 	if restored, err := nativeRestore(masked, tokens); err != nil || restored != original {
@@ -56,7 +56,7 @@ func TestNativeIdentityCommonWordOnlyGreetingProtected(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := n.Books[0].Modules["B1-02"].Blocks[1].Paragraph.Runs[0].Text
-	if !strings.Contains(got, s.DisplayName) || d.calls != 0 {
-		t.Fatal("greeting identity missing")
+	if got != original || d.calls != 1 || len(n.Omissions[0]) == 0 {
+		t.Fatal("changed greeting source or unreported translation gap")
 	}
 }
