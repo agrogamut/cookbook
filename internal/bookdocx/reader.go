@@ -260,6 +260,7 @@ func copyModule(m Module) Module {
 		out := make([]Block, len(in))
 		for i, b := range in {
 			out[i].Role = b.Role
+			out[i].Source = b.Source
 			if b.Paragraph != nil {
 				out[i].Paragraph = &Paragraph{Runs: append([]Run(nil), b.Paragraph.Runs...)}
 			}

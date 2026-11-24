@@ -33,6 +33,9 @@ func (b *budget) validateBlocks(blocks []Block) error {
 		return fmt.Errorf("too many blocks")
 	}
 	for i, block := range blocks {
+		if err := b.string(block.Source); err != nil {
+			return fmt.Errorf("block source: %w", err)
+		}
 		kinds := 0
 		for _, present := range []bool{block.Paragraph != nil, block.Table != nil, block.Image != nil} {
 			if present {

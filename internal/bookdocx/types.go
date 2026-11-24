@@ -38,6 +38,7 @@ type Block struct {
 	Table     *Table
 	Image     *Image
 	Role      string `json:"Role,omitempty"`
+	Source    string `json:"Source,omitempty"`
 }
 type Image struct {
 	Data        []byte
