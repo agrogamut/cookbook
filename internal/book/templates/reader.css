@@ -42,6 +42,8 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow h2 { margin: 6mm 0 4mm; }
 .reader-flow h3 { font-size: 15pt; margin: 0 0 3mm; }
 .reader-flow .reader-chapter { break-before: page; }
+/* Let short feeding and monitoring continuations share the following fixed page. */
+.reader-flow .reader-module:is([data-module="B1-08"], [data-module="B1-13"], [data-module="B1-30"]) + .reader-chapter { break-before: auto; }
 .reader-flow .reader-bullet { padding-left: 5mm; }
 .reader-flow .reader-bullet::before { content: "\2022  "; }
 .reader-flow section + section { margin-top: 6mm; }
