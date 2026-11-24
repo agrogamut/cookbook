@@ -769,7 +769,11 @@ func stylesheetSource(t *testing.T) string {
 
 func TestBook1BackCoverPrintsTheParentsPhotoAsAFullBleedBackground(t *testing.T) {
 	photo := &ChildPhoto{DataURI: template.URL("data:image/png;base64,iVBORw0KGgo=")}
-	meta := Metadata{Language: "en", ParentsPhoto: photo}
+	meta := Metadata{
+		Language: "en", ParentsPhoto: photo,
+		BookVersion: "internal-test-version", ReleaseID: "internal-test-release",
+		GenerationDate: time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC),
+	}
 	b := Book1{Metadata: meta, Child: ChildSummary{DisplayName: "Test Child"}}
 	var buf bytes.Buffer
 	if err := RenderHTML(&buf, Kind1, meta, b); err != nil {
@@ -782,9 +786,11 @@ func TestBook1BackCoverPrintsTheParentsPhotoAsAFullBleedBackground(t *testing.T)
 	if !strings.Contains(out, string(photo.DataURI)) {
 		t.Fatal("the parents' photo data URI must appear on the back cover")
 	}
-	// The real imprint facts still print -- this page invents nothing new.
-	if !strings.Contains(out, "Book version") || !strings.Contains(out, "Generation date") {
-		t.Fatal("the back cover must still print the real version/release/date facts end.html always has")
+	if !strings.Contains(out, "Generation date") || !strings.Contains(out, "2026-11-24") {
+		t.Fatal("the back cover lost the supplied generation date")
+	}
+	if strings.Contains(out, meta.BookVersion) || strings.Contains(out, meta.ReleaseID) {
+		t.Fatal("internal version or release identity reached the parent back cover")
 	}
 }
 
