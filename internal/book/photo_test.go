@@ -58,8 +58,8 @@ func TestParsePhotoRejects(t *testing.T) {
 		{"data that is not base64", "data:image/png;base64,!!!not base64!!!", "not valid base64"},
 		{"a uri with no comma", "data:image/png;base64", "no comma"},
 		{"a uri that is not base64-encoded", "data:image/png,rawbytes", "only base64"},
-		{"mislabeled image", "data:image/jpeg;base64," + onePixelPNG, "do not match"},
-		{"truncated image", "data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("PNG")), "do not match"},
+		{"mislabeled image", "data:image/jpeg;base64," + onePixelPNG, "does not match"},
+		{"truncated image", "data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("PNG")), "header cannot be decoded"},
 		{"empty image data", "data:image/png;base64,", "empty"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

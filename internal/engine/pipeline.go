@@ -18,11 +18,19 @@ import (
 // pool. Step 3 is recorded twice too, as the special-care row and the clinical rule record.
 // So the returned step count is 17 entries for steps 1-13, not 15 for the full spec.
 //
-// Nothing in here stops. Every step either narrows the pool or reorders it, and the two that
-// can still narrow it to nothing are step 2 (confirmed allergens) and step 4 (declared diet),
-// both of which are carrying out what the doctor entered. See
-// docs/superpowers/specs/2026-09-05-direct-generation-design.md.
+// A retained swallowing concern holds recipes before selection, independently of
+// the active-condition age and expiry rules.
 func Run(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile) (models.EngineResult, error) {
+	if hold := p.RecipeHold(); hold != nil {
+		if err := validateHeldInput(ctx, pool, p); err != nil {
+			return models.EngineResult{}, err
+		}
+		return models.EngineResult{
+			Recipes: []models.RankedRecipe{}, RecipeHold: hold,
+			TargetReason: "Target not selected: recipe selection is on hold.",
+			Steps:        []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}},
+		}, nil
+	}
 	var steps []models.StepResult
 
 	ids, step1, err := ageStep(ctx, pool)

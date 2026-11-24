@@ -434,6 +434,7 @@ export function ChildInputForm({
       return;
     }
     const input: GenerateInput = {
+      child_id: loadedChildID || undefined,
       clinical_marker: clinicalMarker || undefined,
       date_of_birth: dob,
       display_name: name || undefined,

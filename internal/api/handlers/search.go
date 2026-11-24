@@ -22,6 +22,11 @@ func (h *Handlers) Search(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "age_months is required and must be positive")
 		return
 	}
+	history, ok := h.linkedBookHistory(w, r, p.ChildID)
+	if !ok {
+		return
+	}
+	p.RecordedSwallowingConcern = history.HasRecordedSwallowingConcern()
 
 	result, err := engine.Run(r.Context(), h.pool, p)
 	if err != nil {

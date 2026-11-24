@@ -70,7 +70,10 @@ export default function EngineConsolePage() {
               </div>
             )}
 
-            {!loading && result && result.recipes.length === 0 && (
+            {!loading && result?.recipe_hold && (
+              <Alert><AlertTitle>Specialist review required</AlertTitle><AlertDescription>{result.recipe_hold.message}</AlertDescription></Alert>
+            )}
+            {!loading && result && !result.recipe_hold && result.recipes.length === 0 && (
               <Alert>
                 <AlertTitle>No recipes matched</AlertTitle>
                 <AlertDescription>

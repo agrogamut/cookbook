@@ -151,7 +151,7 @@ func nativeStageDetails(s Section) []bookdocx.Block {
 			b = append(b, nativeTable(row))
 		}
 	}
-	if s.Stage.Facet == "schedule" {
+	if s.Stage.Facet == "schedule" && s.RecipeHold == nil {
 		b = append(b, nativeText("This week's plan"))
 		if len(s.WeeklyMealPlan) == 0 {
 			b = append(b, nativeWritingTable([]string{"Meal", "Usual time", "Dish (from Book 2)", "Amount", "Notes"}, nil, 8))

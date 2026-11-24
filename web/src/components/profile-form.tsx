@@ -42,6 +42,7 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
   const { allergens: allergenOptions, markers: markerOptions, enums, regions, cuisines, conditions: specialCareOptions } = references;
 
   const [loadChildID, setLoadChildID] = useState("");
+  const [loadedChildID, setLoadedChildID] = useState("");
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadDropped, setLoadDropped] = useState<string[]>([]);
@@ -61,6 +62,7 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
     try {
       const res = await getProfileEngineInput(id);
       const p = res.profile;
+      setLoadedChildID(id);
       setAgeMonths(p.age_months);
       setDietType(p.diet_type ?? "");
       setVegan(Boolean(p.vegan));
@@ -80,11 +82,33 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
       setLoadedAsOf(res.as_of);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
-      setLoadDropped([]);
-      setLoadedAsOf("");
     } finally {
       setLoadingProfile(false);
     }
+  }
+
+  function startNewProfile() {
+    if (loadingProfile || loading) return;
+    setLoadedChildID("");
+    setLoadChildID("");
+    setLoadedAsOf("");
+    setLoadDropped([]);
+    setLoadError(null);
+    setAgeMonths("");
+    setDietType("");
+    setVegan(false);
+    setAllergens([]);
+    setSuspectedAllergens([]);
+    setSpecialCare("");
+    setClinicalMarker("");
+    setClinicalFlags({});
+    setMealType("");
+    setBudgetBand("");
+    setRegionCulture("");
+    setCuisineCode("");
+    setMaxPrep("");
+    setMaxCook("");
+    setLimit("");
   }
 
   function toggleAllergen(group: string) {
@@ -126,6 +150,7 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
     e.preventDefault();
     if (ageMonths === "" || ageMonths <= 0 || !Number.isInteger(ageMonths) || references.loading || references.error || loading || loadingProfile) return;
     onSubmit({
+      child_id: loadedChildID || undefined,
       age_months: Number(ageMonths),
       diet_type: dietType ? (dietType as ChildProfile["diet_type"]) : undefined,
       vegan: vegan || undefined,
@@ -177,7 +202,9 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                   onChange={(e) => setLoadChildID(e.target.value)}
                 />
                 <Button type="button" variant="outline" onClick={handleLoadProfile}>{loadingProfile ? "Loading..." : "Load"}</Button>
+                <Button type="button" variant="outline" disabled={loadingProfile || loading} onClick={startNewProfile}>New search profile</Button>
               </div>
+              {loadedChildID && <p className="text-xs text-muted-foreground">Linked record: {loadedChildID}. Saved safety history is checked on each search.</p>}
               {loadError && <p className="text-xs text-destructive">{loadError}</p>}
               {loadedAsOf && (
                 <p className="text-xs text-muted-foreground">

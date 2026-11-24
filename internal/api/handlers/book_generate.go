@@ -202,10 +202,8 @@ func sortGrowthNewestFirst(ms []profile.GrowthMeasurement) {
 // the corpus does not carry, silently producing a book ranked against nothing -- is about the
 // book, not about the row.
 func (h *Handlers) decodeGenerate(w http.ResponseWriter, r *http.Request) (profile.Stored, *book.ChildPhoto, *book.ChildPhoto, *book.ChildPhoto, string, bool) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxGenerateBody)
-
 	var req generateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := decodeBookBody(w, r, maxGenerateBody, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "malformed request body: "+err.Error())
 		return profile.Stored{}, nil, nil, nil, "", false
 	}
@@ -238,6 +236,7 @@ func (h *Handlers) decodeGenerate(w http.ResponseWriter, r *http.Request) (profi
 		writeError(w, http.StatusBadRequest, err.Error())
 		return profile.Stored{}, nil, nil, nil, "", false
 	}
+	recordInlineBookInput(r, s)
 	return s, photo, parentsPhoto, prescriptionPhoto, req.ClinicalMarker, true
 }
 

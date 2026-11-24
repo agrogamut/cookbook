@@ -200,6 +200,7 @@ describe("ChildInputForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove saved condition 1: Acute_Diarrhoea" }));
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
     expect(generate.mock.lastCall?.[0].conditions).toEqual([history[1]]);
+    expect(generate.mock.lastCall?.[0].child_id).toBe(storedProfile.child_id);
   });
 
   it("preserves missing-reference declarations until explicitly removed", async () => {

@@ -88,6 +88,7 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/api/books/generate", nil).WithContext(ctx)
+			recordInlineBookInput(req, s)
 			response, _, ok := h.renderSetWithPhotos(rec, req, s, photo, photo, nil)
 			if !ok || calls != 2 {
 				t.Fatalf("reader calls=%d success=%t response=%s", calls, ok, rec.Body.String())

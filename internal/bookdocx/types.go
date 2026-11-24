@@ -10,9 +10,10 @@ type Request struct {
 	Modules  map[string]Module
 }
 type Module struct {
-	Blocks  []Block
-	Entries []Entry
-	Gap     string
+	Suppressed bool
+	Blocks     []Block
+	Entries    []Entry
+	Gap        string
 }
 type Entry struct {
 	ID     string

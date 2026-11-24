@@ -10,6 +10,10 @@ import (
 )
 
 func NativeIndices(ctx context.Context, pool *pgxpool.Pool, set Set, n *NativeSet) error {
+	if n.recipeHold != nil || set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil {
+		applyNativeRecipeHold(set, n)
+		return nil
+	}
 	byID := map[string]RecipeCard{}
 	var providerIDs []string
 	for _, meal := range set.Book2.MealSections {

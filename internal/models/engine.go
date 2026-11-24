@@ -3,8 +3,9 @@ package models
 // StepResult records what one engine step did to the candidate pool, so the "why this
 // result" panel can show every step rather than just the final list.
 type StepResult struct {
-	Step          int               `json:"step"`
-	Name          string            `json:"name"`
+	Execution string `json:"execution,omitempty"`
+	Step      int    `json:"step"`
+	Name      string `json:"name"`
 	// Kind is one of "hard_filter", "ranker", "target" or "record".
 	//
 	// "record" is a step that neither filters nor reorders: it looks a provider row up and
@@ -29,13 +30,13 @@ type ExclusionReason struct {
 
 // RankedRecipe is one row of the final ordered result.
 type RankedRecipe struct {
-	RecipeID       string  `json:"recipe_id"`
-	RecipeName     string  `json:"recipe_name"`
-	RegionCulture  string  `json:"region_culture"`
-	MealType       string  `json:"meal_type"`
-	DietType       string  `json:"diet_type"`
-	ClinicalTag    string  `json:"clinical_tag"`
-	AgeGroup       string  `json:"age_group"`
+	RecipeID      string `json:"recipe_id"`
+	RecipeName    string `json:"recipe_name"`
+	RegionCulture string `json:"region_culture"`
+	MealType      string `json:"meal_type"`
+	DietType      string `json:"diet_type"`
+	ClinicalTag   string `json:"clinical_tag"`
+	AgeGroup      string `json:"age_group"`
 
 	// AgeInBand reports whether this recipe's [min_age_months, max_age_months] contains
 	// the child's age. Age orders the list rather than filtering it: every in-band recipe
@@ -71,6 +72,7 @@ type RankedRecipe struct {
 // EngineResult is the full response of a search: the ordered list plus the full step
 // accounting and the target that was selected and why.
 type EngineResult struct {
+	RecipeHold   *RecipeHold    `json:"recipe_hold,omitempty"`
 	Recipes      []RankedRecipe `json:"recipes"`
 	Steps        []StepResult   `json:"steps"`
 	ActiveTarget string         `json:"active_target"`

@@ -1,9 +1,11 @@
 {{ define "body" }}
 {{ $b := .Data }}
 {{ template "B2-COVER-01" $b }}
+{{ with $b.RecipeHold }}<div class="callout"><p>{{ .Message }}</p></div>{{ end }}
 {{ template "B2-TOC-01" $b }}
 {{ template "B2-PROFILE-01" $b }}
 {{ template "B2-SAFETY-01" $b }}
+{{ if not $b.RecipeHold }}
 {{ range $b.MealSections }}
   {{ template "B2-SECTION-01" . }}
 {{ end }}
@@ -12,6 +14,7 @@
      exists, without touching this template again. */}}
 {{ with $b.RotationPlan }}
   {{ template "B2-ROTATE-01" . }}
+{{ end }}
 {{ end }}
 {{ template "B2-SIGNOFF-01" $b }}
 {{/* The imprint takes the whole render context rather than the book, because the release

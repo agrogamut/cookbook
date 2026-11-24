@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/madamgy/recipie/internal/book"
@@ -14,8 +13,7 @@ func decodeStoredBookOptions(w http.ResponseWriter, r *http.Request) ([]book.Ass
 	var options struct {
 		ClinicalMarker string `json:"clinical_marker"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 4096)
-	if err := json.NewDecoder(r.Body).Decode(&options); err != nil {
+	if err := decodeBookBody(w, r, 4096, &options); err != nil {
 		writeError(w, http.StatusBadRequest, "malformed generation options: "+err.Error())
 		return nil, false
 	}

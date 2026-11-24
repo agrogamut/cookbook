@@ -19,7 +19,7 @@ export function WhyThisResultSheet({ result }: { result: EngineResult }) {
       <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="font-mono">
-            Target: {result.active_target}
+            Target: {result.recipe_hold ? "not selected" : result.active_target}
           </SheetTitle>
           <p className="text-xs text-muted-foreground">{result.target_reason}</p>
         </SheetHeader>
@@ -38,7 +38,9 @@ export function WhyThisResultSheet({ result }: { result: EngineResult }) {
                 <Badge variant="outline">{s.kind}</Badge>
               </div>
               <div className="text-muted-foreground">
-                {s.candidates_in >= 0 ? s.candidates_in : "?"} in -&gt; {s.candidates_out} out
+                {s.execution === "not_run_due_to_hold"
+                  ? "Selection not run: recipes are on hold."
+                  : <>{s.candidates_in >= 0 ? s.candidates_in : "?"} in -&gt; {s.candidates_out} out</>}
               </div>
               {s.note && <div className="mt-1 text-muted-foreground">{s.note}</div>}
               {s.excluded && s.excluded.length > 0 && (

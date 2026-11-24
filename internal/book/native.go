@@ -8,10 +8,12 @@ import (
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
 
 type NativeSet struct {
+	recipeHold    *models.RecipeHold
 	Books         [2]bookdocx.Request
 	Omissions     [2][]string
 	SourceLocales map[string]*casesource.Locale
@@ -69,7 +71,8 @@ func nativeSourceLanguage(b Book2) (Book2, map[string]*casesource.Locale) {
 
 // NativeBindings reads one assembled set; no module performs recipe selection.
 func NativeBindings(s profile.Stored, set Set) NativeSet {
-	n := NativeSet{Books: [2]bookdocx.Request{
+	set = heldSet(s, set)
+	n := NativeSet{recipeHold: set.Book1.RecipeHold, Books: [2]bookdocx.Request{
 		{Book: 1, Language: set.Book1.Metadata.Language, Version: "v1", Modules: map[string]bookdocx.Module{}},
 		{Book: 2, Language: set.Book2.Metadata.Language, Version: "v1", Modules: map[string]bookdocx.Module{}},
 	}}
@@ -150,8 +153,23 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	put(2, 2, food)
 	profileModule := n.Books[1].Modules["B2-02"]
 	profileModule.Blocks = append(profileModule.Blocks, nativeTable([]string{"Age at generation", set.Book2.Child.AgeLabel}, []string{"Food practice", set.Book2.Child.FoodPractice}, []string{"Allergy status", set.Book2.Child.AllergyStatus}))
+	for _, warning := range []string{set.Book2.Child.AllergenScreeningWarning, set.Book2.Child.SuspectedAllergenWarning} {
+		if warning != "" {
+			profileModule.Blocks = append(profileModule.Blocks, nativeScreeningWarning(warning)...)
+		}
+	}
+	if reason := set.Book2.Child.NutritionTargetReason; reason != "" {
+		profileModule.Blocks = append(profileModule.Blocks, nativeText(reason))
+	}
 	n.Books[1].Modules["B2-02"] = profileModule
 	provider(7, "B1-018")
+	allergyModule := n.Books[0].Modules["B1-07"]
+	for _, warning := range []string{set.Book1.Child.AllergenScreeningWarning, set.Book1.Child.SuspectedAllergenWarning} {
+		if warning != "" {
+			allergyModule.Blocks = append(allergyModule.Blocks, nativeScreeningWarning(warning)...)
+		}
+	}
+	n.Books[0].Modules["B1-07"] = allergyModule
 	provider(8, "B1-008")
 	partial(1, 8, "No swallowing assessment, aspiration clearance or prescribed IDDSI level is recorded.")
 	provider(9, "B1-003")
@@ -357,6 +375,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		module.Blocks = append(module.Blocks, form.blocks...)
 		n.Books[form.book-1].Modules[key] = module
 	}
+	applyNativeRecipeHold(set, &n)
 	n.nativeCaptureBindings(s, set)
 	return n
 }

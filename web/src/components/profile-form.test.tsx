@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { ProfileForm } from "./profile-form";
 import { getProfileEngineInput, getAllergens, getNutritionMarkers } from "@/lib/api";
@@ -201,5 +201,49 @@ describe("ProfileForm", () => {
     expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Retry reference choices" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Search" })).toBeEnabled());
+  });
+
+  it("prevents reset while a stored record is loading", async () => {
+    let resolveLoad!: (value: Awaited<ReturnType<typeof getProfileEngineInput>>) => void;
+    vi.mocked(getProfileEngineInput).mockReturnValueOnce(new Promise((resolve) => { resolveLoad = resolve; }));
+    render(<ProfileForm onSubmit={() => {}} loading={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Load stored profile" }));
+    fireEvent.change(screen.getByLabelText("Child id"), { target: { value: "SYN-PENDING" } });
+    await userEvent.click(screen.getByRole("button", { name: "Load" }));
+    const reset = screen.getByRole("button", { name: "New search profile" });
+    expect(reset).toBeDisabled();
+    await userEvent.click(reset);
+    await act(async () => { resolveLoad({profile:{child_id:"SYN-PENDING",age_months:36},as_of:"2026-11-24",dropped:[]}); });
+    expect(await screen.findByText(/Linked record: SYN-PENDING/)).toBeInTheDocument();
+    await userEvent.click(reset);
+    expect(screen.queryByText(/Linked record:/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Age \(months\)/)).toHaveValue("");
+  });
+
+  it("retains the successfully loaded record through edits and a failed different load", async () => {
+    vi.mocked(getProfileEngineInput).mockResolvedValueOnce({
+      profile: { child_id: "SYN-LOADED", age_months: 36 }, as_of: "2026-11-24", dropped: ["Expired acute concern retained in history"],
+    }).mockRejectedValueOnce(new Error("Record not found"));
+    const submit = vi.fn();
+    render(<ProfileForm onSubmit={submit} loading={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Load stored profile" }));
+    fireEvent.change(screen.getByLabelText("Child id"), { target: { value: "SYN-LOADED" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    await screen.findByText(/Linked record: SYN-LOADED/);
+    fireEvent.change(screen.getByLabelText(/Age \(months\)/), { target: { value: "37" } });
+    fireEvent.change(screen.getByLabelText("Child id"), { target: { value: "SYN-NOT-LOADED" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(submit.mock.lastCall?.[0]).toMatchObject({ child_id: "SYN-LOADED", age_months: 37 });
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    await screen.findByText("Record not found");
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(submit.mock.lastCall?.[0].child_id).toBe("SYN-LOADED");
+    expect(screen.getByText("Expired acute concern retained in history")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "New search profile" }));
+    expect(screen.queryByText(/Linked record:/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Age \(months\)/)).toHaveValue("");
+    fireEvent.change(screen.getByLabelText(/Age \(months\)/), { target: { value: "36" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(submit.mock.lastCall?.[0].child_id).toBeUndefined();
   });
 });

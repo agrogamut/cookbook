@@ -185,7 +185,25 @@ func fill(ctx context.Context, req Request, master []byte, m Manifest) (Document
 			if err != nil {
 				return Document{}, fmt.Errorf("template page starts: %w", err)
 			}
+			removed, err := suppressedRows(data, m, req)
+			if err != nil {
+				return Document{}, err
+			}
+			kept := edits[:0]
+			for _, e := range edits {
+				inside := false
+				for _, row := range removed {
+					inside = inside || (e.start >= row.start && e.end <= row.end)
+				}
+				if !inside {
+					kept = append(kept, e)
+				}
+			}
+			edits = append(kept, removed...)
 			for i, cell := range cells {
+				if req.Modules[m.Bindings[i].Code].Suppressed {
+					continue
+				}
 				start := cell.openEnd
 				width := 4000
 				if props := cell.direct("tcPr"); len(props) > 0 {

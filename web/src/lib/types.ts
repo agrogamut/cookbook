@@ -3,6 +3,7 @@
 // ChildProfile or EngineResult on the Go side must be added here in the same change.
 
 export interface ChildProfile {
+  child_id?: string;
   age_months: number;
   diet_type?: "Vegetarian" | "Non-vegetarian" | "Eggetarian";
   vegan?: boolean;
@@ -28,6 +29,7 @@ export interface ChildProfile {
 }
 
 export interface StepResult {
+  execution?: "not_run_due_to_hold";
   step: number;
   name: string;
   /** "record" is a step that neither filters nor reorders: it looks a provider row up and
@@ -88,6 +90,7 @@ export interface RankedRecipe {
 }
 
 export interface EngineResult {
+  recipe_hold?: { code: string; message: string };
   recipes: RankedRecipe[];
   steps: StepResult[];
   active_target: string;

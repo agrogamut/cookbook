@@ -186,6 +186,9 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		return Book1{}, nil, fmt.Errorf("book: derive engine input: %w", err)
 	}
 	cp.ClinicalMarker = cfg.clinicalMarker
+	if cp.RecipeHold() != nil {
+		cfg.drafter = aidraft.Disabled
+	}
 
 	targetCode, targetReason, err := engine.SelectTarget(ctx, pool, cp)
 	if err != nil {
@@ -626,6 +629,7 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	}
 
 	markSheetStarts(b.Sections)
+	applyBook1RecipeHold(&b, cp.RecipeHold())
 
 	return b, skipped, nil
 }

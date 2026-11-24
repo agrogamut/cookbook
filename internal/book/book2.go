@@ -82,6 +82,8 @@ func WithDrafter(d aidraft.Drafter) AssembleOption {
 // in types.go) until a real rotation logic is designed against real diversity data.
 func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, asOf time.Time, opts ...AssembleOption) (Book2, []string, error) {
 	ctx = aidraft.WithUsageBook(ctx, "book2")
+	fallbacks := &fallbackTrace{}
+	ctx = context.WithValue(ctx, fallbackTraceKey{}, fallbacks)
 	cfg := assembleOptions{drafter: aidraft.Disabled}
 	for _, opt := range opts {
 		opt(&cfg)
@@ -102,6 +104,17 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	if err != nil {
 		return Book2{}, nil, fmt.Errorf("book: run engine: %w", err)
 	}
+	if res.RecipeHold != nil {
+		b, err := assembleHeldBook2(ctx, pool, s, cp, asOf, res.RecipeHold)
+		b.SelectionRuns = []SelectionRun{selectionRun("", res)}
+		for _, warning := range []string{b.Child.AllergenScreeningWarning, b.Child.SuspectedAllergenWarning} {
+			if warning != "" {
+				dropped = append(dropped, warning)
+			}
+		}
+		return b, append(dropped, res.RecipeHold.Message), err
+	}
+	selectionRuns := []SelectionRun{selectionRun("", res)}
 	if cp.ClinicalMarker != "" {
 		dropped = append(dropped, "Per-generation nutrition target: "+res.TargetReason+". This selection is not saved to the child profile.")
 	}
@@ -218,6 +231,7 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			return Book2{}, nil, fmt.Errorf("book: run engine for %s: %w", cat.ID, err)
 		}
 		ageResults[cat.ID] = catRes
+		selectionRuns = append(selectionRuns, selectionRun(cat.ID, catRes))
 
 		// rank orders this category's own candidates, best first. byID recovers the
 		// engine's own recorded region and diet fields for a recipe, which is where
@@ -328,6 +342,8 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	}
 
 	b := Book2{
+		SelectionRuns:    selectionRuns,
+		FallbackAttempts: append([]FallbackAttempt{}, fallbacks.attempts...),
 		Metadata: Metadata{
 			Title:          "My Child's Personalized Recipe Book",
 			BookVersion:    "V1",

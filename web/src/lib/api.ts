@@ -312,6 +312,7 @@ export async function getBookSet(childID: string): Promise<BookSet> {
  *  No child id: generation does not require a saved profile, so an operator fills the form
  *  once and gets the books, and nothing about the child is written down. */
 export interface GenerateInput {
+  child_id?: string;
   clinical_marker?: string;
   display_name?: string;
   case_id?: string;

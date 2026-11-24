@@ -1,0 +1,220 @@
+package handlers
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"sort"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/madamgy/recipie/internal/book"
+	"github.com/madamgy/recipie/internal/casesource"
+	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/profile"
+)
+
+type bookRequestDigestKey struct{}
+type bookInputKey struct{}
+type bookInputProvenance struct {
+	Mode            string
+	ProfileSupplied bool
+	RecordedConcern bool
+}
+
+func recordInlineBookInput(r *http.Request, s profile.Stored) {
+	mode := "free_inline"
+	if s.ChildID != "" {
+		mode = "child_linked_inline"
+	}
+	s.LinkedSwallowingConcern = false
+	recordBookInput(r, bookInputProvenance{Mode: mode, ProfileSupplied: true, RecordedConcern: s.HasRecordedSwallowingConcern()})
+}
+
+func recordBookInput(r *http.Request, input bookInputProvenance) {
+	*r = *r.WithContext(context.WithValue(r.Context(), bookInputKey{}, input))
+}
+
+type bookRequestDigest struct {
+	SHA256 string `json:"sha256"`
+	Bytes  int    `json:"bytes"`
+}
+
+func decodeBookBody(w http.ResponseWriter, r *http.Request, limit int64, out any) error {
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, out); err != nil {
+		return err
+	}
+	*r = *r.WithContext(context.WithValue(r.Context(), bookRequestDigestKey{}, bookRequestDigest{SHA256: bytesSHA256(b), Bytes: len(b)}))
+	return nil
+}
+
+func bytesSHA256(b []byte) string { sum := sha256.Sum256(b); return hex.EncodeToString(sum[:]) }
+func snapshotSHA256(s profile.Stored) (string, error) {
+	b, err := json.Marshal(s)
+	if err != nil {
+		return "", err
+	}
+	return bytesSHA256(b), nil
+}
+
+type bookGenerationAudit struct {
+	Schema                    string                 `json:"schema"`
+	GenerationID              string                 `json:"generation_id"`
+	Route                     string                 `json:"route"`
+	InputMode                 string                 `json:"input_mode"`
+	RequestBody               bookRequestDigest      `json:"request_body"`
+	ProfileSerialization      string                 `json:"profile_serialization"`
+	ProfileSHA256             string                 `json:"profile_sha256"`
+	SavedProfileSHA256        string                 `json:"saved_profile_sha256,omitempty"`
+	AuthorizedChildID         string                 `json:"authorized_child_id,omitempty"`
+	RegistrationID            string                 `json:"registration_id,omitempty"`
+	AsOf                      time.Time              `json:"as_of"`
+	AgeMonths                 int                    `json:"age_months"`
+	RequestProfileSupplied    bool                   `json:"request_profile_supplied"`
+	RequestRecordedConcern    bool                   `json:"request_recorded_concern"`
+	NormalizedRecordedConcern bool                   `json:"normalized_recorded_concern"`
+	SavedRecordedConcern      bool                   `json:"saved_recorded_concern"`
+	ActiveConcern             bool                   `json:"active_concern"`
+	RecipeHold                *models.RecipeHold     `json:"recipe_hold,omitempty"`
+	PlanContract              string                 `json:"plan_contract"`
+	SelectionRuns             []book.SelectionRun    `json:"selection_runs"`
+	FallbackState             string                 `json:"fallback_state"`
+	FallbackAttempts          []book.FallbackAttempt `json:"fallback_attempts"`
+	SelectedRecipes           []selectedRecipeAudit  `json:"selected_recipes"`
+	Books                     [2]bookOutputAudit     `json:"books"`
+}
+type selectedRecipeAudit struct {
+	MealCategoryID    string               `json:"meal_category_id"`
+	RecipeID          string               `json:"recipe_id"`
+	Source            string               `json:"source"`
+	SourceCandidateID string               `json:"source_candidate_id,omitempty"`
+	SourceRevision    *casesource.Citation `json:"source_revision,omitempty"`
+}
+type bookOutputAudit struct {
+	PDFSHA256      string        `json:"pdf_sha256"`
+	PDFBytes       int           `json:"pdf_bytes"`
+	TemplateSHA256 string        `json:"template_sha256"`
+	LayoutVersion  string        `json:"layout_version"`
+	Modules        []moduleAudit `json:"modules"`
+	BindingEntries []entryAudit  `json:"binding_entries"`
+}
+type moduleAudit struct {
+	ID     string `json:"id"`
+	State  string `json:"state"`
+	Reason string `json:"reason,omitempty"`
+}
+type entryAudit struct {
+	ModuleID string `json:"module_id"`
+	RecordID string `json:"record_id"`
+}
+
+func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n book.NativeSet, resp bookSetResponse) (bookGenerationAudit, error) {
+	var out bookGenerationAudit
+	out.Schema = "book-generation-audit/v1"
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil {
+		return out, fmt.Errorf("generation identity: %w", err)
+	}
+	out.GenerationID = hex.EncodeToString(id)
+	out.Route = r.URL.Path
+	out.RequestBody, _ = r.Context().Value(bookRequestDigestKey{}).(bookRequestDigest)
+	if out.RequestBody.SHA256 == "" {
+		out.RequestBody.SHA256 = bytesSHA256(nil)
+	}
+	input, ok := r.Context().Value(bookInputKey{}).(bookInputProvenance)
+	if !ok {
+		return out, fmt.Errorf("book input provenance was not recorded")
+	}
+	out.InputMode = input.Mode
+	out.RequestProfileSupplied = input.ProfileSupplied
+	out.RequestRecordedConcern = input.RecordedConcern
+	out.RegistrationID = chi.URLParam(r, "registrationID")
+	if s.ChildID != "" {
+		out.AuthorizedChildID = history.ChildID
+		if out.RegistrationID != "" {
+			out.InputMode = "registration_linked"
+		}
+		var err error
+		out.SavedProfileSHA256, err = snapshotSHA256(history)
+		if err != nil {
+			return out, err
+		}
+	}
+	out.ProfileSerialization = "encoding/json(profile.Stored)/v1; struct fields in declaration order; map keys sorted; uploads and generation options excluded, covered by request_body"
+	var err error
+	out.ProfileSHA256, err = snapshotSHA256(s)
+	if err != nil {
+		return out, err
+	}
+	out.AsOf = set.AsOf
+	out.AgeMonths = set.Book1.Child.AgeMonths
+	out.NormalizedRecordedConcern = s.HasRecordedSwallowingConcern()
+	out.SavedRecordedConcern = history.HasRecordedSwallowingConcern()
+	cp, _, err := s.ToChildProfile(set.AsOf)
+	if err != nil {
+		return out, err
+	}
+	out.ActiveConcern = models.IsSwallowingConcern(models.SwallowingConcernField, cp.ClinicalFlags[models.SwallowingConcernField])
+	out.RecipeHold = set.Book2.RecipeHold
+	out.PlanContract = "unsupported: no structured prescribed plan, route or prescribed texture record"
+	out.SelectionRuns = append([]book.SelectionRun{}, set.Book2.SelectionRuns...)
+	out.FallbackAttempts = append([]book.FallbackAttempt{}, set.Book2.FallbackAttempts...)
+	out.FallbackState = "no_fallback_attempt"
+	if len(out.FallbackAttempts) > 0 {
+		out.FallbackState = "attempts_recorded"
+	}
+	if out.RecipeHold != nil {
+		out.FallbackState = "not_run_due_to_hold"
+	}
+	out.SelectedRecipes = []selectedRecipeAudit{}
+	for _, meal := range set.Book2.MealSections {
+		for _, card := range meal.Recipes {
+			out.SelectedRecipes = append(out.SelectedRecipes, selectedRecipeAudit{MealCategoryID: meal.MealCategoryID, RecipeID: card.RecipeID, Source: card.Source, SourceCandidateID: card.SourceCandidateID, SourceRevision: card.SourceRevision})
+		}
+	}
+	for bi, req := range n.Books {
+		if len(resp.pdfs[bi]) == 0 {
+			return out, fmt.Errorf("book%d has no returned PDF bytes", bi+1)
+		}
+		b := bookOutputAudit{PDFSHA256: bytesSHA256(resp.pdfs[bi]), PDFBytes: len(resp.pdfs[bi]), Modules: []moduleAudit{}, BindingEntries: []entryAudit{}}
+		if bi == 0 {
+			b.TemplateSHA256 = resp.Book1TemplateSHA256
+			b.LayoutVersion = resp.Book1LayoutVersion
+		} else {
+			b.TemplateSHA256 = resp.Book2TemplateSHA256
+			b.LayoutVersion = resp.Book2LayoutVersion
+		}
+		keys := make([]string, 0, len(req.Modules))
+		for key := range req.Modules {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			m := req.Modules[key]
+			state := "included"
+			if m.Gap != "" {
+				state = "source_gap"
+			}
+			if m.Suppressed {
+				state = "suppressed"
+			}
+			b.Modules = append(b.Modules, moduleAudit{ID: key, State: state, Reason: m.Gap})
+			if !m.Suppressed {
+				for _, entry := range m.Entries {
+					b.BindingEntries = append(b.BindingEntries, entryAudit{ModuleID: key, RecordID: entry.ID})
+				}
+			}
+		}
+		out.Books[bi] = b
+	}
+	return out, nil
+}

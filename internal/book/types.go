@@ -6,6 +6,7 @@ import (
 
 	"github.com/madamgy/recipie/internal/aidraft"
 	"github.com/madamgy/recipie/internal/casesource"
+	"github.com/madamgy/recipie/internal/models"
 )
 
 // Omission scope markers. An assembler reports two different things through one skip slice:
@@ -103,12 +104,13 @@ type ChildSummary struct {
 // Section is one rendered block of Book 1, keyed to the provider's template id so the
 // renderer picks the template the contract names rather than one this code invents.
 type Section struct {
-	BlockID    string `json:"block_id"`
-	TemplateID string `json:"template_id"`
-	BookOrder  int    `json:"book_order"`
-	Title      string `json:"title"`
-	Subtitle   string `json:"subtitle,omitempty"`
-	Rows       []Row  `json:"rows,omitempty"`
+	RecipeHold *models.RecipeHold `json:"recipe_hold,omitempty"`
+	BlockID    string             `json:"block_id"`
+	TemplateID string             `json:"template_id"`
+	BookOrder  int                `json:"book_order"`
+	Title      string             `json:"title"`
+	Subtitle   string             `json:"subtitle,omitempty"`
+	Rows       []Row              `json:"rows,omitempty"`
 	// Growth carries B1-003's dated anthropometry table. It is a distinct shape rather than
 	// more Rows because a monitoring table is one row per visit across several measured
 	// columns, which Row's label/reference/note shape cannot hold.
@@ -438,10 +440,11 @@ func (b Book1) SectionCount() int { return len(b.Sections) }
 // is the one claim this project must never make. Conformance arrives with the generation-job
 // and release layer, not before it.
 type Book1 struct {
-	Metadata Metadata     `json:"book_metadata"`
-	Child    ChildSummary `json:"child_profile"`
-	Letter   LetterPage   `json:"letter"`
-	Sections []Section    `json:"sections"`
+	RecipeHold *models.RecipeHold `json:"recipe_hold,omitempty"`
+	Metadata   Metadata           `json:"book_metadata"`
+	Child      ChildSummary       `json:"child_profile"`
+	Letter     LetterPage         `json:"letter"`
+	Sections   []Section          `json:"sections"`
 	// SignoffCredits is the sign-off page's card list -- Author and Editor print with their
 	// name already on the card, Pediatrician and Dietician print blank, and all four still
 	// carry their own signature and date lines: a printed name is not a signature, and this
@@ -670,11 +673,14 @@ type MealSection struct {
 // nil here whenever the selected recipes cannot fill seven days without repetition beyond
 // what the provider's diversity target allows.
 type Book2 struct {
-	Metadata     Metadata          `json:"book_metadata"`
-	Child        ChildSummary      `json:"child_recipe_profile"`
-	SafetySOP    []SafetyGuideline `json:"safety_sop"`
-	MealSections []MealSection     `json:"meal_sections"`
-	RotationPlan *RotationPlan     `json:"rotation_plan"`
+	SelectionRuns []SelectionRun `json:"selection_runs"`
+	FallbackAttempts []FallbackAttempt `json:"fallback_attempts"`
+	RecipeHold   *models.RecipeHold `json:"recipe_hold,omitempty"`
+	Metadata     Metadata           `json:"book_metadata"`
+	Child        ChildSummary       `json:"child_recipe_profile"`
+	SafetySOP    []SafetyGuideline  `json:"safety_sop"`
+	MealSections []MealSection      `json:"meal_sections"`
+	RotationPlan *RotationPlan      `json:"rotation_plan"`
 	// HoneyRule and ChokingHazards are derived from age_feeding_stage_master -- general infant
 	// feeding safety, static across every book, not this child's own row. See
 	// loadFeedingSafetyGuidance in book2.go for how each is built and what makes it safe to

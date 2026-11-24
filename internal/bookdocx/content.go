@@ -125,6 +125,12 @@ func (b *budget) validateBlocks(blocks []Block) error {
 }
 
 func (b *budget) module(m Module) error {
+	if m.Suppressed {
+		if strings.TrimSpace(m.Gap) == "" || len(m.Blocks)+len(m.Entries) != 0 {
+			return fmt.Errorf("suppressed module requires an omission reason and no content")
+		}
+		return b.string(m.Gap)
+	}
 	filled := len(m.Blocks)+len(m.Entries) > 0
 	if (strings.TrimSpace(m.Gap) != "") == filled {
 		return fmt.Errorf("module requires content or an explicit gap, exclusively")

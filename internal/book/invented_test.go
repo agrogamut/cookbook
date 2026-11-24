@@ -314,6 +314,21 @@ func TestGenerateInventedCardPersistsAndIsReused(t *testing.T) {
 	if found.RecipeID != card.RecipeID {
 		t.Fatalf("findStoredInventedCard returned %s, want the persisted row %s", found.RecipeID, card.RecipeID)
 	}
+	cp.RecordedSwallowingConcern = true
+	if _, ok, err := findStoredInventedCard(ctx, pool, cat, "v1", res, cp, allowedIDs, nameByID, archetypes, map[string]bool{}); err == nil || ok {
+		t.Fatalf("held child reused eligible stored fallback: ok=%v err=%v", ok, err)
+	}
+	calls := 0
+	blockedDrafter := fakeDrafter{inventFn: func(context.Context, aidraft.InventedRecipeRequest) (aidraft.InventedRecipe, error) {
+		calls++
+		return aidraft.InventedRecipe{}, nil
+	}}
+	if _, err := generateInventedCard(ctx, pool, blockedDrafter, cp, cat, "v1", res, safe, allowedIDs, nameByID, archetypes); err == nil || calls != 0 {
+		t.Fatalf("held fresh fallback: calls=%d err=%v", calls, err)
+	}
+	if cards, note := topUpInvented(ctx, pool, blockedDrafter, cp, cat, "v1", res, []RecipeCard{card}); len(cards) != 0 || note != models.SwallowingReviewMessage || calls != 0 {
+		t.Fatalf("held top-up retained cards=%d note=%q calls=%d", len(cards), note, calls)
+	}
 }
 
 // TestFindStoredInventedCardSkipsRowUnsafeForThisChild pins the safety half of reuse: a stored

@@ -37,6 +37,9 @@ const inventedReviewStatus = "Draft - Culinary/Nutrition/Clinical Review Require
 // which means "no cap" on this category, not "zero is the target".
 func topUpInvented(ctx context.Context, pool *pgxpool.Pool, drafter aidraft.Drafter,
 	cp models.ChildProfile, cat mealCategory, version string, res models.EngineResult, cards []RecipeCard) ([]RecipeCard, string) {
+	if hold := cp.RecipeHold(); hold != nil {
+		return nil, hold.Message
+	}
 
 	if cat.Target <= 0 || len(cards) >= cat.Target {
 		return cards, ""
@@ -76,6 +79,9 @@ func topUpInvented(ctx context.Context, pool *pgxpool.Pool, drafter aidraft.Draf
 func inventCard(ctx context.Context, pool *pgxpool.Pool, drafter aidraft.Drafter,
 	cp models.ChildProfile, cat mealCategory, version string, res models.EngineResult,
 	excluded map[string]bool) (RecipeCard, error) {
+	if hold := cp.RecipeHold(); hold != nil {
+		return RecipeCard{}, fmt.Errorf("recipe output held: %s", hold.Message)
+	}
 
 	if cp.AgeMonths < inventedRecipeMinAgeMonths {
 		return RecipeCard{}, fmt.Errorf(
@@ -129,7 +135,11 @@ func inventCard(ctx context.Context, pool *pgxpool.Pool, drafter aidraft.Drafter
 // the same stored recipe twice.
 func findStoredInventedCard(ctx context.Context, pool *pgxpool.Pool, cat mealCategory, version string,
 	res models.EngineResult, cp models.ChildProfile, allowedIDs map[string]bool, nameByID map[string]string,
-	archetypes []string, excluded map[string]bool) (RecipeCard, bool, error) {
+	archetypes []string, excluded map[string]bool) (result RecipeCard, found bool, resultErr error) {
+	defer func() { traceFallback(ctx, cp, cat.ID, "stored_lookup", result.RecipeID, resultErr) }()
+	if hold := cp.RecipeHold(); hold != nil {
+		return RecipeCard{}, false, fmt.Errorf("recipe output held: %s", hold.Message)
+	}
 
 	rows, err := pool.Query(ctx, `
 		SELECT recipe_id, title, dish_format_id, method_steps
@@ -225,7 +235,11 @@ func findStoredInventedCard(ctx context.Context, pool *pgxpool.Pool, cat mealCat
 func generateInventedCard(ctx context.Context, pool *pgxpool.Pool, drafter aidraft.Drafter,
 	cp models.ChildProfile, cat mealCategory, version string, res models.EngineResult,
 	safe []engine.SafeIngredient, allowedIDs map[string]bool, nameByID map[string]string,
-	archetypes []string) (RecipeCard, error) {
+	archetypes []string) (result RecipeCard, resultErr error) {
+	defer func() { traceFallback(ctx, cp, cat.ID, "fresh_draft", result.RecipeID, resultErr) }()
+	if hold := cp.RecipeHold(); hold != nil {
+		return RecipeCard{}, fmt.Errorf("recipe output held: %s", hold.Message)
+	}
 
 	allowed := make([]aidraft.AllowedIngredient, len(safe))
 	for i, s := range safe {

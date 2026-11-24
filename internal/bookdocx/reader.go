@@ -81,6 +81,10 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 	if err != nil {
 		return ReaderDocument{}, err
 	}
+	suppression, err := suppressedRows(data, m, req)
+	if err != nil {
+		return ReaderDocument{}, err
+	}
 	bound := make(map[[2]int]Binding, len(m.Bindings))
 	for _, b := range m.Bindings {
 		bound[[2]int{b.Table, b.Row}] = b
@@ -95,6 +99,9 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 		switch {
 		case n.is("p"):
 			paragraphIndex++
+			if sourceSuppressed(n.start, n.end, suppression) {
+				continue
+			}
 			p := readerParagraph(n)
 			p.SourceSlot = fmt.Sprintf("%s/p%d", slotPrefix, paragraphIndex)
 			if len(p.Runs) > 0 {
@@ -102,6 +109,10 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 			}
 		case n.is("tbl"):
 			tableIndex++
+			if sourceSuppressed(n.start, n.end, suppression) {
+				continue
+			}
+			activeModules, suppressedModules := 0, 0
 			var pending ReaderTable
 			flush := func() error {
 				if len(pending.Rows) > 0 {
@@ -116,8 +127,16 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 				return nil
 			}
 			for i, row := range n.direct("tr") {
+				if sourceSuppressed(row.start, row.end, suppression) {
+					continue
+				}
 				cells := row.direct("tc")
 				if b, ok := bound[[2]int{tableIndex, i + 1}]; ok {
+					if req.Modules[b.Code].Suppressed {
+						suppressedModules++
+						continue
+					}
+					activeModules++
 					if err := flush(); err != nil {
 						return ReaderDocument{}, err
 					}
@@ -128,13 +147,21 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 				}
 				r := ReaderRow{}
 				for j, c := range cells {
-					paragraphs := readerCell(c)
-					for k := range paragraphs {
-						paragraphs[k].SourceSlot = fmt.Sprintf("%s/t%d/r%d/c%d/p%d", slotPrefix, tableIndex, i+1, j+1, k+1)
+					var paragraphs []ReaderParagraph
+					for k, p := range c.direct("p") {
+						if sourceSuppressed(p.start, p.end, suppression) {
+							continue
+						}
+						paragraph := readerParagraph(p)
+						paragraph.SourceSlot = fmt.Sprintf("%s/t%d/r%d/c%d/p%d", slotPrefix, tableIndex, i+1, j+1, k+1)
+						paragraphs = append(paragraphs, paragraph)
 					}
 					r.Cells = append(r.Cells, paragraphs)
 				}
 				pending.Rows = append(pending.Rows, r)
+			}
+			if suppressedModules > 0 && activeModules == 0 && len(pending.Rows) == 1 && len(pending.Rows[0].Cells) == 3 {
+				pending = ReaderTable{}
 			}
 			if err := flush(); err != nil {
 				return ReaderDocument{}, err
@@ -247,7 +274,7 @@ func copyModule(m Module) Module {
 		}
 		return out
 	}
-	out := Module{Gap: m.Gap, Blocks: copyBlocks(m.Blocks)}
+	out := Module{Gap: m.Gap, Suppressed: m.Suppressed, Blocks: copyBlocks(m.Blocks)}
 	for _, e := range m.Entries {
 		out.Entries = append(out.Entries, Entry{ID: e.ID, Blocks: copyBlocks(e.Blocks)})
 	}

@@ -37,6 +37,9 @@ type SafeIngredient struct {
 //     than inventing a finer one. That over-excludes dairy for a lacto-vegetarian child
 //     (narrower pool, not an unsafe one) rather than under-excluding meat for anybody.
 func SafeIngredients(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile) ([]SafeIngredient, error) {
+	if hold := p.RecipeHold(); hold != nil {
+		return nil, fmt.Errorf("recipe output held: %s", hold.Message)
+	}
 	excludedGroups := append(append([]string{}, p.Allergens...), p.SuspectedAllergens...)
 	gaps, err := ingredientAllergenScreeningGaps(ctx, pool, excludedGroups)
 	if err != nil {

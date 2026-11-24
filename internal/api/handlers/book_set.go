@@ -26,14 +26,15 @@ import (
 type bookSetResponse struct {
 	pdfs                [2][]byte
 	docx                [2][]byte
-	ChildID             string    `json:"child_id"`
-	AsOf                time.Time `json:"as_of"`
-	Book1               string    `json:"book1_html"`
-	Book2               string    `json:"book2_html"`
-	Book1TemplateSHA256 string    `json:"book1_template_sha256"`
-	Book2TemplateSHA256 string    `json:"book2_template_sha256"`
-	Book1LayoutVersion  string    `json:"book1_layout_version"`
-	Book2LayoutVersion  string    `json:"book2_layout_version"`
+	ChildID             string               `json:"child_id"`
+	AsOf                time.Time            `json:"as_of"`
+	Book1               string               `json:"book1_html"`
+	Book2               string               `json:"book2_html"`
+	Book1TemplateSHA256 string               `json:"book1_template_sha256"`
+	Book2TemplateSHA256 string               `json:"book2_template_sha256"`
+	Book1LayoutVersion  string               `json:"book1_layout_version"`
+	Book2LayoutVersion  string               `json:"book2_layout_version"`
+	Audit               *bookGenerationAudit `json:"generation_audit,omitempty"`
 
 	ProfileOmissions []string `json:"profile_omissions"`
 	Book1Omissions   []string `json:"book1_omissions"`
@@ -42,6 +43,7 @@ type bookSetResponse struct {
 
 // renderSet assembles one shared snapshot for both books.
 func (h *Handlers) renderSet(w http.ResponseWriter, r *http.Request, s profile.Stored) (bookSetResponse, book.Set, bool) {
+	recordBookInput(r, bookInputProvenance{Mode: "stored_profile"})
 	opts, ok := decodeStoredBookOptions(w, r)
 	if !ok {
 		return bookSetResponse{}, book.Set{}, false
@@ -55,6 +57,11 @@ func (h *Handlers) renderSet(w http.ResponseWriter, r *http.Request, s profile.S
 // none changes a recipe, a filter or an omission, so threading any of them through the
 // assemblers would put a decoration in the path of the clinical logic.
 func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s profile.Stored, photo, parentsPhoto, prescriptionPhoto *book.ChildPhoto, opts ...book.AssembleOption) (bookSetResponse, book.Set, bool) {
+	history, ok := h.linkedBookHistory(w, r, s.ChildID)
+	if !ok {
+		return bookSetResponse{}, book.Set{}, false
+	}
+	s.LinkedSwallowingConcern = s.LinkedSwallowingConcern || history.HasRecordedSwallowingConcern()
 	ctx := r.Context()
 	asOf := time.Now().UTC()
 
@@ -125,6 +132,12 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 	}
 	resp.Book1 = nativePDFPreview(resp.pdfs[0])
 	resp.Book2 = nativePDFPreview(resp.pdfs[1])
+	audit, err := generationAudit(r, s, history, set, bindings, resp)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "generation audit failed: "+err.Error())
+		return bookSetResponse{}, book.Set{}, false
+	}
+	resp.Audit = &audit
 	return resp, set, true
 }
 
