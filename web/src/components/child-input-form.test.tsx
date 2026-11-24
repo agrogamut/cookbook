@@ -122,6 +122,23 @@ describe("ChildInputForm", () => {
     expect(generate.mock.lastCall?.[0].clinical_marker).toBeUndefined();
   });
 
+  it("omits an unanswered vegan declaration and sends only an explicit selected value", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
+    const submit = screen.getByRole("button", { name: "Generate both books" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    expect(JSON.parse(JSON.stringify(generate.mock.lastCall?.[0]))).not.toHaveProperty("vegan");
+    await userEvent.click(screen.getByRole("button", { name: /^Food/ }));
+    const checkbox = screen.getByRole("checkbox", { name: /^Vegan/ });
+    await userEvent.click(checkbox);
+    await userEvent.click(submit);
+    expect(JSON.parse(JSON.stringify(generate.mock.lastCall?.[0])).vegan).toBe(true);
+    await userEvent.click(checkbox);
+    await userEvent.click(submit);
+    expect(JSON.parse(JSON.stringify(generate.mock.lastCall?.[0]))).not.toHaveProperty("vegan");
+  });
+
   it("clears the per-generation marker when loading a different saved child", async () => {
     vi.mocked(getNutritionMarkers).mockResolvedValue(["iron_deficiency"]);
     const generate = vi.fn();

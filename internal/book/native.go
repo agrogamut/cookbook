@@ -144,11 +144,12 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		partial(1, 52, "Recorded flags are not a specialist plan. No structured clinician-authored diet, fluid or treatment plan was recorded.")
 		partial(1, 60, "Structured medicine doses, laboratory results and appointment dates are not recorded.")
 	}
-	vegan := "No"
+	foodRows := [][]string{{"Diet", s.DietType}}
 	if s.Vegan {
-		vegan = "Yes"
+		foodRows = append(foodRows, []string{"Vegan declaration", "Yes"})
 	}
-	food := nativeTable([]string{"Diet", s.DietType}, []string{"Vegan declaration", vegan}, []string{"Region", s.RegionCulture}, []string{"Cuisine", s.CuisineCode}, []string{"Religious restriction", s.ReligiousRestriction}, []string{"Budget band", s.BudgetBand})
+	foodRows = append(foodRows, []string{"Region", s.RegionCulture}, []string{"Cuisine", s.CuisineCode}, []string{"Religious restriction", s.ReligiousRestriction}, []string{"Budget band", s.BudgetBand})
+	food := nativeTable(foodRows...)
 	put(1, 6, food)
 	put(2, 2, food)
 	profileModule := n.Books[1].Modules["B2-02"]
