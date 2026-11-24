@@ -191,12 +191,16 @@ func TestPrescriptionMergeFailureAndCancellationCleanup(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bin, temp := t.TempDir(), t.TempDir()
-			if err := os.WriteFile(filepath.Join(bin, "qpdf"), []byte("#!"+fish+"\n"+tc.script), 0700); err != nil {
+			if err := os.WriteFile(filepath.Join(bin, "qpdf"), []byte("#!"+fish+" --no-config\n"+tc.script), 0700); err != nil {
 				t.Fatal(err)
 			}
 			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 			t.Setenv("TMPDIR", temp)
-			ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+			timeout := 5 * time.Second
+			if tc.cancel {
+				timeout = 150 * time.Millisecond
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			_, err := mergeBookPDF(ctx, []byte("%PDF-1.4"), []byte("%PDF-1.4"))
 			if err == nil {
@@ -207,6 +211,9 @@ func TestPrescriptionMergeFailureAndCancellationCleanup(t *testing.T) {
 			}
 			if !tc.cancel && !strings.Contains(err.Error(), "controlled-merge-error") {
 				t.Fatal(err)
+			}
+			if !tc.cancel && ctx.Err() != nil {
+				t.Fatal("controlled error was replaced by a deadline")
 			}
 			files, err := os.ReadDir(temp)
 			if err != nil {

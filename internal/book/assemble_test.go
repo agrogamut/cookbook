@@ -989,12 +989,15 @@ func TestAnOutOfBandChapterIsReportedToTheOperatorAndNotToTheReader(t *testing.T
 		t.Fatalf("no chapter reported an out-of-band fill; omissions were %v", omissions)
 	}
 
-	// And nothing about it reaches the page. RecipeCard carries no age-band field at all, so
-	// this checks the rendered document rather than the model: a future template that starts
-	// printing AgeGroup would pass a struct-level check and fail this one.
+	// This source selection includes an unresolved provider title, which blocks release.
 	var buf bytes.Buffer
-	if err := RenderHTML(&buf, Kind2, b2.Metadata, b2); err != nil {
-		t.Fatalf("RenderHTML: %v", err)
+	if err := RenderHTML(&buf, Kind2, b2.Metadata, b2); err == nil ||
+		!strings.Contains(err.Error(), `MG-R-00186/title: unresolved code "#186"`) || buf.Len() != 0 {
+		t.Fatalf("unresolved source title must block the whole parent document: %v", err)
+	}
+	// Inspect template fidelity separately, without treating this private render as accepted.
+	if err := renderBookHTML(&buf, Kind2, b2.Metadata, b2); err != nil {
+		t.Fatalf("internal template: %v", err)
 	}
 	for _, phrase := range []string{"outside this child's age band", "age band", "13-18 years"} {
 		if strings.Contains(buf.String(), phrase) {
