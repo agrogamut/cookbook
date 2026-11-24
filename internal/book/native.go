@@ -377,6 +377,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		n.Books[form.book-1].Modules[key] = module
 	}
 	n.nativeResponsiveSource(set)
+	n.nativeGrowthLog()
 	n.nativeSwallowingGuidance(s.HasRecordedSwallowingConcern())
 	applyNativeRecipeHold(set, &n)
 	n.nativeCaptureBindings(s, set)

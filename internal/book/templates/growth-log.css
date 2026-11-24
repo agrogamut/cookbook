@@ -1,0 +1,41 @@
+.reader-flow .reader-growth-log { margin: 0; }
+.reader-flow .growth-log-page {
+  break-before: page;
+  break-after: page;
+  break-inside: avoid;
+  box-sizing: border-box;
+  min-height: 245mm;
+  background: white;
+  font-size: 9pt;
+  line-height: 1.25;
+}
+.reader-flow .growth-log-page h2 { margin: 0 0 3mm; font-size: 16pt; }
+.reader-flow .growth-log-page h3 { margin: 2.5mm 0 1.5mm; font-size: 11pt; }
+.reader-flow .growth-log-page p { margin: 0 0 1.5mm; widows: 1; orphans: 1; }
+.reader-flow .growth-log-table { table-layout: fixed; margin: 0; font-size: 9pt; line-height: 1.15; }
+.reader-flow .growth-log-table th,
+.reader-flow .growth-log-table td {
+  box-sizing: border-box;
+  padding: 1mm;
+  font-size: 9pt;
+  border: 0.2mm solid var(--rule-strong);
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+.reader-flow .growth-log-table td { height: 6.5mm; }
+.reader-flow .growth-log-table-267 th:first-child { width: 9%; }
+.reader-flow .growth-log-table-267 th:nth-child(2) { width: 18%; }
+.reader-flow .growth-log-table-267 th:nth-child(3) { width: 10%; }
+.reader-flow .growth-log-table-267 th:nth-child(4) { width: 13%; }
+.reader-flow .growth-log-table-267 th:nth-child(5) { width: 20%; }
+.reader-flow .growth-log-table-267 th:nth-child(6) { width: 20%; }
+.reader-flow .growth-log-table-267 th:nth-child(7) { width: 10%; }
+.reader-flow .growth-log-table-269 th:first-child { width: 34%; }
+.reader-flow .growth-log-table-277 th:first-child { width: 50%; }
+.reader-flow .growth-log-d272,
+.reader-flow .growth-log-d273,
+.reader-flow .growth-log-d274,
+.reader-flow .growth-log-d275 { display: inline-block; width: 49%; vertical-align: top; }
+.reader-flow .growth-log-d278 { margin-top: 2mm; }
+.reader-flow .growth-log-provider { break-before: page; }

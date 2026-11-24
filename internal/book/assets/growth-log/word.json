@@ -1,0 +1,443 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "document_xml_sha256": "adfd2cf61caee3ab553f8dcde2ab1d8b28310767ba216f8e7ea1073ef7a113e7",
+  "range": "D264..314; T13..15",
+  "omitted_empty_paragraphs": "D280..314 contain no writing fields or text",
+  "title_presentation": "D264 section code and separator omitted; heading words retained",
+  "blocks": [
+    {
+      "d": 264,
+      "kind": "p",
+      "text": "B1-13 \u2014 LONGITUDINAL GROWTH RECORD"
+    },
+    {
+      "d": 265,
+      "kind": "p",
+      "text": "1. Monthly Growth Record"
+    },
+    {
+      "d": 266,
+      "kind": "p",
+      "text": "Use this table to record your child's measurements over time."
+    },
+    {
+      "d": 267,
+      "kind": "tbl",
+      "text": "MonthAssessment dateAgeWeight (kg)Length/Height (cm)Head circumference (cm)*BMI123456789101112",
+      "rows": [
+        [
+          "Month",
+          "Assessment date",
+          "Age",
+          "Weight (kg)",
+          "Length/Height (cm)",
+          "Head circumference (cm)*",
+          "BMI"
+        ],
+        [
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "7",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "8",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "9",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "10",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "11",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "12",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 268,
+      "kind": "p",
+      "text": "2. Six-Month Growth Summary"
+    },
+    {
+      "d": 269,
+      "kind": "tbl",
+      "text": "MeasurementPrevious assessmentCurrent assessmentChangeWeight (kg)Length/Height (cm)Head circumference (cm)*BMI (kg/m\u00b2)",
+      "rows": [
+        [
+          "Measurement",
+          "Previous assessment",
+          "Current assessment",
+          "Change"
+        ],
+        [
+          "Weight (kg)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Length/Height (cm)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Head circumference (cm)*",
+          "",
+          "",
+          ""
+        ],
+        [
+          "BMI (kg/m\u00b2)",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 270,
+      "kind": "p",
+      "text": "3. Growth Charts"
+    },
+    {
+      "d": 271,
+      "kind": "p",
+      "text": "Plot the child's recorded measurements on the appropriate age- and sex-specific growth charts."
+    },
+    {
+      "d": 272,
+      "kind": "p",
+      "text": "Weight-for-age"
+    },
+    {
+      "d": 273,
+      "kind": "p",
+      "text": "Length/Height-for-age"
+    },
+    {
+      "d": 274,
+      "kind": "p",
+      "text": "BMI-for-age"
+    },
+    {
+      "d": 275,
+      "kind": "p",
+      "text": "Head circumference-for-age, where applicable"
+    },
+    {
+      "d": 276,
+      "kind": "p",
+      "text": "4. Growth Review"
+    },
+    {
+      "d": 277,
+      "kind": "tbl",
+      "text": "Assessment parameterRecordOverall growth trendChanges since previous assessmentClinician's observationsRecommended follow-upNext assessment date",
+      "rows": [
+        [
+          "Assessment parameter",
+          "Record"
+        ],
+        [
+          "Overall growth trend",
+          ""
+        ],
+        [
+          "Changes since previous assessment",
+          ""
+        ],
+        [
+          "Clinician's observations",
+          ""
+        ],
+        [
+          "Recommended follow-up",
+          ""
+        ],
+        [
+          "Next assessment date",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 278,
+      "kind": "p",
+      "text": "Head circumference and BMI are recorded where applicable according to the child's age and clinical assessment."
+    },
+    {
+      "d": 279,
+      "kind": "p",
+      "text": "Note: These records help track growth over time. Measurement frequency is determined by the child's age, health and clinician's advice."
+    },
+    {
+      "d": 280,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 281,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 282,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 283,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 284,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 285,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 286,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 287,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 288,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 289,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 290,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 291,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 292,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 293,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 294,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 295,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 296,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 297,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 298,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 299,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 300,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 301,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 302,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 303,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 304,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 305,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 306,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 307,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 308,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 309,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 310,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 311,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 312,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 313,
+      "kind": "p",
+      "text": ""
+    },
+    {
+      "d": 314,
+      "kind": "p",
+      "text": ""
+    }
+  ]
+}
