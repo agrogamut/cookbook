@@ -17,7 +17,7 @@
     <p class="kicker">Approval</p>
     <h2>Sign-off</h2>
   </div>
-  <p class="block-purpose">For {{ .Child.DisplayName }}{{ with .Metadata.ReleaseID }} &middot; release {{ . }}{{ end }} &middot; generated {{ .Metadata.GenerationDate.Format "2006-01-02" }}.</p>
+  <p class="block-purpose">For {{ .Child.DisplayName }} &middot; generated {{ .Metadata.GenerationDate.Format "2006-01-02" }}.</p>
 
   <div class="card-row signoff">
     {{ range .SignoffCredits }}

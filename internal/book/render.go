@@ -1,6 +1,7 @@
 package book
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
 	"html/template"
@@ -77,6 +78,14 @@ type renderContext struct {
 // preview and the source chromedp prints, so there is exactly one rendering of a book and no
 // way for preview and print to disagree.
 func RenderHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
+	var out bytes.Buffer
+	if err := renderBookHTML(&out, kind, meta, data); err != nil {
+		return err
+	}
+	return renderParentLegacy(w, out.Bytes(), data)
+}
+
+func renderBookHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
 	if kind != Kind1 && kind != Kind2 {
 		return fmt.Errorf("book: %q: %w", kind, ErrUnknownKind)
 	}

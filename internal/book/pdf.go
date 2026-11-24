@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"os"
 	"os/exec"
 	"sync"
@@ -143,6 +142,13 @@ var printSlots = make(chan struct{}, maxConcurrentPrints)
 // instead of the reserved band above the content -- so the same trap is worth checking for
 // before trusting a CSS-only approach for a watermark too.
 func PrintPDF(ctx context.Context, htmlDoc []byte, meta Metadata) ([]byte, error) {
+	labels, err := newParentLabels(ReaderOptions{})
+	if err != nil {
+		return nil, err
+	}
+	if err := validateParentHTML(htmlDoc, labels); err != nil {
+		return nil, err
+	}
 	// Probed before the run, so the two failures stay distinguishable. Wrapping every
 	// chromedp failure as "renderer unavailable" told an operator a 60-second timeout, a
 	// crash and malformed HTML were all a missing install, which is a 503 they can only
@@ -325,21 +331,11 @@ func printIn(caller, browser context.Context, htmlDoc []byte, meta Metadata, foo
 	// unset entirely, and that default is not one this project wants either.
 	header := ""
 
-	// The release segment is omitted entirely when there is no release id, rather than
-	// printing the label with nothing after it. There is no release layer yet, so on every
-	// book printed today "release " followed by blank is a field a reader has to interpret;
-	// end.html already draws a write-line in that case for the same reason.
-	release := ""
-	if meta.ReleaseID != "" {
-		release = " | release " + html.EscapeString(meta.ReleaseID)
-	}
 	footer := fmt.Sprintf(`<div style="font-size:7pt;width:100%%;padding:0 20mm;
 		display:flex;justify-content:space-between;align-items:baseline;
 		font-family:'Noto Sans','Liberation Sans',sans-serif;color:#5a5a5a">
-		<span>MadamGY &middot; %s%s &middot; generated %s</span>
+		<span>MadamGY &middot; generated %s</span>
 		<span class="pageNumber" style="font-size:9pt;color:#1a1a1a"></span></div>`,
-		html.EscapeString(meta.BookVersion),
-		release,
 		meta.GenerationDate.Format("2006-01-02"))
 
 	if len(footerOverride) > 0 {

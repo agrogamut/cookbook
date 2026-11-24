@@ -144,7 +144,7 @@ func TestReaderCopyAllPresentationSites(t *testing.T) {
 					for i := range d.Nodes {
 						if m := d.Nodes[i].Module; m != nil && m.Code == "B1-50" {
 							m.Content = bookdocx.Module{Blocks: []bookdocx.Block{
-								{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "IF-003 exact context"}}}},
+								{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "Exact illness context"}}}},
 								{Table: &bookdocx.Table{Rows: [][]string{{"What to do source 0.005 g", "Watch for source 007", "Warning: seek medical care source", "scope unchanged"}}}},
 							}}
 						}
@@ -185,10 +185,13 @@ func TestReaderCopyAllPresentationSites(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				for _, s := range []string{values["footer_release"], values["footer_generated"], "R-0008", "2026-10-24", "font-size:10pt"} {
+				for _, s := range []string{values["footer_generated"], "2026-10-24", "font-size:10pt"} {
 					if !strings.Contains(footer, s) {
 						t.Fatalf("footer missing %q", s)
 					}
+				}
+				if strings.Contains(footer, "R-0008") || strings.Contains(footer, "V-0007") {
+					t.Fatal("internal edition identity printed in footer")
 				}
 				if b1.Child != child || b2.Child != child || b1.Metadata.Title != readerCatalog.Items["growth_metadata_title"].Canonical || b2.Metadata.Title != readerCatalog.Items["recipe_metadata_title"].Canonical {
 					t.Fatal("caller metadata mutated")

@@ -362,8 +362,9 @@ func TestEveryContentKindReachesThePage(t *testing.T) {
 			// what each cited source can and cannot support ("Does not replace clinical
 			// assessment"), which is a fact about the source rather than about this book's
 			// review status. A references table that drops it claims more than the sources do.
-			want: []string{"SRCID", "SRCAUTHORITY", "SRCTOPIC", "SRCREFERENCE",
+			want: []string{"SRCAUTHORITY", "SRCTOPIC", "SRCREFERENCE",
 				"SRCHOWUSED", "SRCLIMITATION"},
+			notWant: []string{"SRCID"},
 		},
 	} {
 		t.Run(tc.templateID, func(t *testing.T) {

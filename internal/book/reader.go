@@ -25,6 +25,7 @@ type ReaderOptions struct {
 }
 
 type ReaderResult struct {
+	PreparedDocument *bookdocx.ReaderDocument `json:"-"`
 	bookdocx.Result
 	HTML          []byte
 	LayoutVersion string
@@ -72,8 +73,15 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if err != nil {
 		return ReaderResult{}, fmt.Errorf("reader content: %w", err)
 	}
+	if err := validateResponsiveSource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	content, err = PrepareParentReader(content, options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, content, options); err != nil {
+	if err := renderPreparedParentHTML(&out, content, options); err != nil {
 		return ReaderResult{}, err
 	}
 	meta, err := readerMetadata(content.Book, content.Language, options)
@@ -98,7 +106,7 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if len(pdf) > bookdocx.MaxPDFBytes {
 		return ReaderResult{}, fmt.Errorf("reader PDF exceeds size limit")
 	}
-	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion}, nil
+	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, PreparedDocument: &content}, nil
 }
 
 func readerMetadata(book int, language string, options ReaderOptions) (Metadata, error) {
@@ -124,6 +132,26 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 	if err := validateResponsiveSource(content, options); err != nil {
 		return err
 	}
+	prepared, err := PrepareParentReader(content, options)
+	if err != nil {
+		return err
+	}
+	return renderPreparedParentHTML(w, prepared, options)
+}
+
+func renderPreparedParentHTML(w io.Writer, content bookdocx.ReaderDocument, options ReaderOptions) error {
+	var out bytes.Buffer
+	if err := renderReaderDocument(&out, content, options); err != nil {
+		return err
+	}
+	labels, err := newParentLabels(options)
+	if err != nil {
+		return err
+	}
+	return writeParentHTML(w, out.Bytes(), labels)
+}
+
+func renderReaderDocument(w io.Writer, content bookdocx.ReaderDocument, options ReaderOptions) error {
 	copy, err := readerLocale(content.Language)
 	if err != nil {
 		return err
@@ -207,17 +235,13 @@ func readerFooter(meta Metadata) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	release := ""
 	family := "'Noto Sans',sans-serif"
 	if meta.Language == "bn" {
 		family = "'Noto Sans','Noto Sans Bengali',sans-serif"
 	} else if meta.Language == "hi" {
 		family = "'Noto Sans','Noto Sans Devanagari',sans-serif"
 	}
-	if meta.ReleaseID != "" {
-		release = " | " + html.EscapeString(copy["footer_release"]) + " " + html.EscapeString(meta.ReleaseID)
-	}
-	return fmt.Sprintf(`<div style="font-size:10pt;width:100%%;padding:0 20mm;display:flex;gap:4mm;justify-content:space-between;align-items:baseline;font-family:%s;color:#5a5a5a"><span style="overflow-wrap:anywhere">MadamGY &middot; %s%s &middot; %s %s</span><span class="pageNumber" style="flex:none;color:#1a1a1a"></span></div>`, family, html.EscapeString(meta.BookVersion), release, html.EscapeString(copy["footer_generated"]), meta.GenerationDate.Format("2006-01-02")), nil
+	return fmt.Sprintf(`<div style="font-size:10pt;width:100%%;padding:0 20mm;display:flex;gap:4mm;justify-content:space-between;align-items:baseline;font-family:%s;color:#5a5a5a"><span style="overflow-wrap:anywhere">MadamGY &middot; %s %s</span><span class="pageNumber" style="flex:none;color:#1a1a1a"></span></div>`, family, html.EscapeString(copy["footer_generated"]), meta.GenerationDate.Format("2006-01-02")), nil
 }
 
 func readerRuns(p bookdocx.Paragraph) string {
@@ -345,7 +369,7 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 			for entryIndex, e := range m.Content.Entries {
 				ref := readerPairEntry(d.RecipeReferences, m.Code, entryIndex, e)
 				out.WriteString(`<div class="reader-recipe-start"></div><article class="recipe reader-recipe" data-recipe="` + html.EscapeString(e.ID) + `"` + readerSlotAttributes(m.Code+".output.entry/"+url.PathEscape(e.ID), "entry") + `>`)
-				head := `<p class="recipe-id"><span class="rid">` + html.EscapeString(e.ID) + `</span></p>`
+				head := ""
 				blocks := e.Blocks
 				if len(blocks) > 0 && blocks[0].Paragraph != nil {
 					head += `<div class="recipe-head"><h2>` + readerRuns(*blocks[0].Paragraph) + `</h2></div>`
@@ -490,7 +514,7 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 		}
 		if b.Role == "safety-record" {
 			row := append(append([]string(nil), b.Table.Rows[0]...), b.Table.Rows[1]...)
-			headers := []string{"SOP ID", "Area", "Rule", "Status", "Evidence title", "Evidence authority", "Evidence year", "Source URL"}
+			headers := []string{"Safety practice", "Area", "Rule", "Status", "Evidence title", "Evidence authority", "Evidence year", "Source URL"}
 			readerRow(out, readerDetailedRecord(headers, row))
 			continue
 		}
@@ -606,7 +630,7 @@ func readerRecordKind(code string, table *bookdocx.Table) string {
 
 func readerRecordLabels(language, kind string) []string {
 	labels := map[string]map[string][]string{
-		"en": {"safety": {"Food or form", "Risk", "Action", "Applies to"}, "reference": {"Item", "Reference", "Note"}, "citation": {"Source ID", "Authority", "Reference", "URL", "Limitation", "Status"}, "provenance": {"Recipe ID", "Source and version"}},
+		"en": {"safety": {"Food or form", "Risk", "Action", "Applies to"}, "reference": {"Item", "Reference", "Note"}, "citation": {"Source", "Authority", "Reference", "URL", "Limitation", "Status"}, "provenance": {"Recipe", "Source and version"}},
 		"bn": {"safety": {"খাবার বা ধরন", "ঝুঁকি", "করণীয়", "প্রযোজ্যতা"}, "reference": {"বিষয়", "তথ্যসূত্র", "নোট"}, "citation": {"উৎসের পরিচয়", "প্রতিষ্ঠান", "তথ্যসূত্র", "URL", "সীমাবদ্ধতা", "অবস্থা"}, "provenance": {"রেসিপির পরিচয়", "উৎস ও সংস্করণ"}},
 		"hi": {"safety": {"खाद्य या रूप", "जोखिम", "कार्रवाई", "लागू"}, "reference": {"विषय", "संदर्भ", "टिप्पणी"}, "citation": {"स्रोत पहचान", "संस्था", "संदर्भ", "URL", "सीमा", "स्थिति"}, "provenance": {"रेसिपी पहचान", "स्रोत और संस्करण"}},
 	}

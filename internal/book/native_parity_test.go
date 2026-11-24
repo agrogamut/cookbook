@@ -133,7 +133,8 @@ func parityBookHTML(t *testing.T, set Set, number int) (string, string) {
 		kind, meta, data = Kind2, set.Book2.Metadata, set.Book2
 		options = ReaderOptions{Book2: &set.Book2}
 	}
-	if err := RenderHTML(&before, kind, meta, data); err != nil {
+	// Sentinel fidelity is an internal contract, separate from parent acceptance.
+	if err := renderBookHTML(&before, kind, meta, data); err != nil {
 		t.Fatal(err)
 	}
 	native := NativeBindings(profile.Stored{}, set)
@@ -141,7 +142,7 @@ func parityBookHTML(t *testing.T, set Set, number int) (string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := RenderReaderHTML(&after, doc, options); err != nil {
+	if err := renderReaderDocument(&after, doc, options); err != nil {
 		t.Fatal(err)
 	}
 	return before.String(), after.String()
@@ -206,6 +207,10 @@ func TestNativePreservesMainPrintedSectionFields(t *testing.T) {
 				t.Fatalf("positive control exercised only %d printed source fields", len(markers))
 			}
 			for marker := range markers {
+				// Parent stage labels replace these internal IDs in PrepareParentReader.
+				if strings.HasSuffix(marker, "Stage_Prev_StageName") || strings.HasSuffix(marker, "Stage_Next_StageName") {
+					continue
+				}
 				if !strings.Contains(after, marker) {
 					t.Errorf("main prints a field absent from the reader: %s", marker)
 				}

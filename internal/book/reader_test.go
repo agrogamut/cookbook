@@ -22,7 +22,7 @@ func readerFixture(t *testing.T, book int, language string) bookdocx.ReaderDocum
 	for _, b := range m.Bindings {
 		r.Modules[b.Code] = bookdocx.Module{Gap: "source gap " + b.Code}
 	}
-	r.Modules[fmt.Sprintf("B%d-01", book)] = bookdocx.Module{Blocks: []bookdocx.Block{{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "<source & exact> 0.005 g / 0007", Bold: true}}}}, {Table: &bookdocx.Table{Header: true, Rows: [][]string{{"source", "quantity"}, {"R-001", "12.50 g"}}}}}, Entries: []bookdocx.Entry{{ID: "R-001", Blocks: []bookdocx.Block{{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "recipe title"}}}}, {Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "method & <source>"}}}}}}}}
+	r.Modules[fmt.Sprintf("B%d-01", book)] = bookdocx.Module{Blocks: []bookdocx.Block{{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "<source & exact> 0.005 g / 0007", Bold: true}}}}, {Table: &bookdocx.Table{Header: true, Rows: [][]string{{"source", "quantity"}, {"Recipe title", "12.50 g"}}}}}, Entries: []bookdocx.Entry{{ID: "R-001", Blocks: []bookdocx.Block{{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "recipe title"}}}}, {Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "method & <source>"}}}}}}}}
 	d, err := bookdocx.ReadContent(context.Background(), r)
 	if err != nil {
 		t.Fatal(err)
@@ -120,7 +120,7 @@ func TestReaderCoverCountsFromPrintedContent(t *testing.T) {
 				}
 				if number == 2 {
 					request.Modules["B2-02"] = bookdocx.Module{
-						Blocks:  []bookdocx.Block{paragraph("References R-001 R-001 R-002 INDEX-ONLY")},
+						Blocks:  []bookdocx.Block{paragraph("References Recipe title, Recipe title, Second full card, index only")},
 						Entries: []bookdocx.Entry{{ID: "R-002", Blocks: []bookdocx.Block{paragraph("Second full card")}}},
 					}
 				}
@@ -155,7 +155,7 @@ func TestReaderCoverCountsFromPrintedContent(t *testing.T) {
 				})
 				t.Run("no-full-cards", func(t *testing.T) {
 					for code := range request.Modules {
-						request.Modules[code] = bookdocx.Module{Gap: "R-001 reference only"}
+						request.Modules[code] = bookdocx.Module{Gap: "Recipe title reference only"}
 					}
 					empty, err := bookdocx.ReadContent(context.Background(), request)
 					if err != nil {

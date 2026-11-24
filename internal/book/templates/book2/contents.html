@@ -39,9 +39,9 @@
        all three. Without it the three columns divided equally and every recipe title wrapped
        to two lines beside a 55mm-wide number column. */}}
   <table class="contents-table">
-    <colgroup><col style="width:14mm"><col><col style="width:32mm"></colgroup>
+    <colgroup><col style="width:14mm"><col></colgroup>
     {{ range .MealSections }}
-      <tr><td class="contents-group" colspan="3">
+      <tr><td class="contents-group" colspan="2">
         {{ printf "%02d" .Number }} &nbsp; {{ .Title }} &nbsp;&middot;&nbsp;
         {{ len .Recipes }} recipe{{ if ne (len .Recipes) 1 }}s{{ end }}
       </td></tr>
@@ -49,7 +49,6 @@
         <tr>
           <td class="num">{{ printf "%02d" .Number }}</td>
           <td>{{ .Title }}</td>
-          <td class="entry-id">{{ .RecipeID }}</td>
         </tr>
       {{ end }}
     {{ end }}

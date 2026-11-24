@@ -23,8 +23,6 @@
       </div>
       <div class="imprint">
         <dl>
-          <dt>Book version</dt><dd class="mono">{{ .BookVersion }}</dd>
-          <dt>Release ID</dt><dd class="mono">{{ if .ReleaseID }}{{ .ReleaseID }}{{ else }}<span class="write-line"></span>{{ end }}</dd>
           <dt>Generation date</dt><dd class="mono">{{ .GenerationDate.Format "2006-01-02" }}</dd>
         </dl>
       </div>

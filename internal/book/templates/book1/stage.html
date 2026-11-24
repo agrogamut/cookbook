@@ -18,8 +18,7 @@
 {{ with .Stage }}
 {{ $facet := .Facet }}
 {{ with .Current }}
-  <p class="stage-band"><strong>{{ .StageName }}</strong> &middot; {{ .DisplayAge }}
-    &middot; <span class="mono">{{ .StageCode }}</span></p>
+  <p class="stage-band"><strong>{{ .StageName }}</strong> &middot; {{ .DisplayAge }}</p>
 
   {{ if eq $facet "target" }}
     {{/* .stage-target > .callout gets break-before: avoid in tokens.css -- the same fix
@@ -162,17 +161,17 @@
     </thead>
     <tbody>
       {{ with .Prev }}
-        <tr><td class="mono">{{ .StageCode }}</td><td>{{ .DisplayAge }}</td>
+        <tr><td>{{ .StageName }}</td><td>{{ .DisplayAge }}</td>
             <td>{{ .NonBreastfedMeals }}</td><td>{{ .TextureMinimum }}</td>
             <td>{{ .SelfFeeding }}</td><td>{{ .VarietyRule }}</td></tr>
       {{ end }}
       {{ with .Current }}
-        <tr class="stage-now"><td class="mono">{{ .StageCode }}</td><td>{{ .DisplayAge }} (now)</td>
+        <tr class="stage-now"><td>{{ .StageName }}</td><td>{{ .DisplayAge }} (now)</td>
             <td>{{ .NonBreastfedMeals }}</td><td>{{ .TextureMinimum }}</td>
             <td>{{ .SelfFeeding }}</td><td>{{ .VarietyRule }}</td></tr>
       {{ end }}
       {{ with .Next }}
-        <tr><td class="mono">{{ .StageCode }}</td><td>{{ .DisplayAge }}</td>
+        <tr><td>{{ .StageName }}</td><td>{{ .DisplayAge }}</td>
             <td>{{ .NonBreastfedMeals }}</td><td>{{ .TextureMinimum }}</td>
             <td>{{ .SelfFeeding }}</td><td>{{ .VarietyRule }}</td></tr>
       {{ end }}

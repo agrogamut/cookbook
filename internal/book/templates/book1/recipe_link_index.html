@@ -7,7 +7,7 @@
 {{ define "B1-RECIPEINDEX-01" }}
 <table>
   <thead>
-    <tr><th>Chapter</th><th>Recipes</th><th>Real IDs</th></tr>
+    <tr><th>Chapter</th><th>Recipes</th></tr>
   </thead>
   <tbody>
     {{ range .RecipeLinkIndex }}
@@ -16,7 +16,6 @@
       <td>{{ if eq .FirstRecipeNumber .LastRecipeNumber }}Recipe {{ .FirstRecipeNumber }}
           {{ else }}Recipes {{ .FirstRecipeNumber }}&ndash;{{ .LastRecipeNumber }}{{ end }}
           &nbsp;({{ .RecipeCount }})</td>
-      <td class="mono">{{ range $i, $id := .RecipeIDs }}{{ if $i }}, {{ end }}{{ $id }}{{ end }}</td>
     </tr>
     {{ end }}
   </tbody>
