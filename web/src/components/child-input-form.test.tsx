@@ -129,7 +129,6 @@ describe("ChildInputForm", () => {
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
     expect(JSON.parse(JSON.stringify(generate.mock.lastCall?.[0]))).not.toHaveProperty("vegan");
-    await userEvent.click(screen.getByRole("button", { name: /^Food/ }));
     const checkbox = screen.getByRole("checkbox", { name: /^Vegan/ });
     await userEvent.click(checkbox);
     await userEvent.click(submit);

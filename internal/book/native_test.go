@@ -286,15 +286,24 @@ func TestNativeVeganDeclarationDisplay(t *testing.T) {
 				s.Vegan, s.LanguageID = vegan, language
 				set := Set{Book1: Book1{Metadata: Metadata{Language: language}}, Book2: Book2{Metadata: Metadata{Language: language}}}
 				n := NativeBindings(s, set)
-				want := "No"
-				if vegan {
-					want = "Yes"
-				}
-				for bi, key := range []string{"B1-06", "B2-02"} {
-					if got := n.Books[bi].Modules[key].Blocks[0].Table.Rows[1][1]; got != want {
-						t.Errorf("shared declaration display: got %q want %q", got, want)
+				check := func(want string) {
+					t.Helper()
+					for bi, key := range []string{"B1-06", "B2-02"} {
+						found := 0
+						for _, row := range n.Books[bi].Modules[key].Blocks[0].Table.Rows {
+							if row[0] == "Vegan declaration" {
+								found++
+								if !vegan || row[1] != want {
+									t.Errorf("%s declaration %q, recorded=%v want=%q", key, row[1], vegan, want)
+								}
+							}
+						}
+						if (vegan && found != 1) || (!vegan && found != 0) {
+							t.Errorf("%s declaration count=%d, recorded=%v", key, found, vegan)
+						}
 					}
 				}
+				check("Yes")
 				if err := LocalizeNative(context.Background(), &n, &translateFakeDrafter{transform: func(text string) string {
 					if text == "Yes" || text == "No" {
 						return "Localized " + text
@@ -303,13 +312,10 @@ func TestNativeVeganDeclarationDisplay(t *testing.T) {
 				}}); err != nil {
 					t.Fatal(err)
 				}
-				if language != "en" {
-					want = "Localized " + want
-				}
-				for bi, key := range []string{"B1-06", "B2-02"} {
-					if got := n.Books[bi].Modules[key].Blocks[0].Table.Rows[1][1]; got != want {
-						t.Errorf("declaration bypassed localization: got %q want %q", got, want)
-					}
+				if language == "en" {
+					check("Yes")
+				} else {
+					check("Localized Yes")
 				}
 				if s.Vegan != vegan {
 					t.Fatal("recorded profile boolean changed")
