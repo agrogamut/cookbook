@@ -39,6 +39,24 @@ func (nativeReleaseTranslator) TranslateTexts(_ context.Context, req aidraft.Tra
 
 func nativeReleasePool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
+	pool := nativeReleaseProviderPool(t)
+	ctx := context.Background()
+	b, err := os.ReadFile("../../data/case-source/3ae4477c943f672c4912ae532c1096dfc7da351d9aea9414bf03e523799797e2.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := casesource.Import(ctx, pool, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := casesource.Activate(ctx, pool, r.ArchiveSHA256); err != nil {
+		t.Fatal(err)
+	}
+	return pool
+}
+
+func nativeReleaseProviderPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	dsn := os.Getenv("CASE_SOURCE_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("CASE_SOURCE_TEST_DATABASE_URL requires disposable local PostgreSQL")
@@ -72,22 +90,20 @@ func nativeReleasePool(t *testing.T) *pgxpool.Pool {
 	if _, err := importer.Run(ctx, pool, "../../data/provider"); err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile("../../data/case-source/3ae4477c943f672c4912ae532c1096dfc7da351d9aea9414bf03e523799797e2.zip")
-	if err != nil {
-		t.Fatal(err)
-	}
-	r, err := casesource.Import(ctx, pool, b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := casesource.Activate(ctx, pool, r.ArchiveSHA256); err != nil {
-		t.Fatal(err)
-	}
 	return pool
 }
 
 func TestNativeReleaseJourney(t *testing.T) {
-	pool := nativeReleasePool(t)
+	nativeReleaseJourney(t, nativeReleaseProviderPool(t), 36, false)
+}
+
+func TestNativeReleaseRejectsUnresolvedSourceTitle(t *testing.T) {
+	nativeReleaseJourney(t, nativeReleasePool(t), 8, true)
+}
+
+func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejectCodedTitle bool) {
+	t.Helper()
+	defer book.ShutdownBrowser()
 	ctx := context.Background()
 	router := NewRouter(pool, nativeReleaseTranslator{aidraft.Disabled})
 	adminID := "10000000-0000-4000-8000-000000000001"
@@ -108,7 +124,7 @@ func TestNativeReleaseJourney(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	request := func(method, path string, body any, token string, want int) *httptest.ResponseRecorder {
+	request := func(t *testing.T, method, path string, body any, token string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		data, err := json.Marshal(body)
 		if err != nil {
@@ -129,13 +145,35 @@ func TestNativeReleaseJourney(t *testing.T) {
 		}
 		return w
 	}
-	dob := time.Now().UTC().AddDate(0, -8, 0).Format("2006-01-02")
-	w := request("POST", "/api/family/registrations", map[string]string{"child_name": "Synthetic native child", "date_of_birth": dob, "phone": "+919000000013"}, familyToken, 201)
+	dob := time.Now().UTC().AddDate(0, -ageMonths, 0).Format("2006-01-02")
+	w := request(t, "POST", "/api/family/registrations", map[string]string{"child_name": "Synthetic native child", "date_of_birth": dob, "phone": "+919000000013"}, familyToken, 201)
 	var registration map[string]string
 	if err := json.Unmarshal(w.Body.Bytes(), &registration); err != nil {
 		t.Fatal(err)
 	}
 	reg := registration["id"]
+	if rejectCodedTitle {
+		body := map[string]string{"child_id": reg, "display_name": "Synthetic native child", "date_of_birth": dob, "language_id": "en"}
+		w := request(t, "POST", "/api/registrations/"+reg+"/book-releases", body, adminToken, 500)
+		if !strings.Contains(w.Body.String(), "MG-R-00186/title") || !strings.Contains(w.Body.String(), `unresolved code \"#186\"`) {
+			t.Fatalf("expected exact unresolved source title rejection: %s", w.Body.String())
+		}
+		var response map[string]json.RawMessage
+		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range []string{"book1_print", "book2_print", "generation_audit"} {
+			if _, present := response[key]; present {
+				t.Fatalf("blocked source returned %s", key)
+			}
+		}
+		w = request(t, "GET", "/api/book-releases?registration_id="+reg, nil, adminToken, 200)
+		var releases []json.RawMessage
+		if err := json.Unmarshal(w.Body.Bytes(), &releases); err != nil || len(releases) != 0 {
+			t.Fatalf("blocked source saved releases: %s (%v)", w.Body.String(), err)
+		}
+		return
+	}
 	for _, fixture := range []struct {
 		language string
 		uploads  bool
@@ -149,11 +187,18 @@ func TestNativeReleaseJourney(t *testing.T) {
 				body["prescription_photo_data_uri"] = body["photo_data_uri"]
 				body["prescription_photo_caption"] = "Synthetic prescription upload"
 			}
-			w := request("POST", "/api/registrations/"+reg+"/book-releases", body, adminToken, 201)
+			w := request(t, "POST", "/api/registrations/"+reg+"/book-releases", body, adminToken, 201)
 			var generated struct {
 				Book1LayoutVersion string `json:"book1_layout_version"`
 				Book2LayoutVersion string `json:"book2_layout_version"`
-				Book1              struct {
+				Audit              struct {
+					AgeMonths       int `json:"age_months"`
+					SelectedRecipes []struct {
+						RecipeID string `json:"recipe_id"`
+						Source   string `json:"source"`
+					} `json:"selected_recipes"`
+				} `json:"generation_audit"`
+				Book1 struct {
 					PDF []byte `json:"pdf"`
 				} `json:"book1_print"`
 				Book2 struct {
@@ -165,6 +210,14 @@ func TestNativeReleaseJourney(t *testing.T) {
 			}
 			if generated.Book1LayoutVersion != book.ReaderLayoutVersion || generated.Book2LayoutVersion != book.ReaderLayoutVersion {
 				t.Fatal("release response lost reader layout provenance")
+			}
+			if generated.Audit.AgeMonths != ageMonths || len(generated.Audit.SelectedRecipes) == 0 {
+				t.Fatal("positive release fixture lost its age or selected recipes")
+			}
+			for _, recipe := range generated.Audit.SelectedRecipes {
+				if recipe.Source != "provider" || recipe.RecipeID == "" {
+					t.Fatal("positive release fixture used a different source corpus")
+				}
 			}
 			for name, pdf := range map[string][]byte{"book1": generated.Book1.PDF, "book2": generated.Book2.PDF} {
 				path := filepath.Join(t.TempDir(), name+".pdf")
@@ -195,7 +248,7 @@ func TestNativeReleaseJourney(t *testing.T) {
 				}
 			}
 			var releases []struct{ ID, Book, Status string }
-			w = request("GET", "/api/book-releases?registration_id="+reg, nil, adminToken, 200)
+			w = request(t, "GET", "/api/book-releases?registration_id="+reg, nil, adminToken, 200)
 			if err := json.Unmarshal(w.Body.Bytes(), &releases); err != nil {
 				t.Fatal(err)
 			}
@@ -211,26 +264,26 @@ func TestNativeReleaseJourney(t *testing.T) {
 					t.Fatalf("invalid pending native PDF: %s", r.Status)
 				}
 				familyPath := "/api/family/book-releases/" + r.ID + "/download"
-				request("GET", familyPath, nil, familyToken, 404)
-				request("GET", familyPath, nil, "", 401)
+				request(t, "GET", familyPath, nil, familyToken, 404)
+				request(t, "GET", familyPath, nil, "", 401)
 				staffPath := "/api/book-releases/" + r.ID + "/pdf"
-				if !bytes.Equal(request("GET", staffPath, nil, adminToken, 200).Body.Bytes(), pdf) {
+				if !bytes.Equal(request(t, "GET", staffPath, nil, adminToken, 200).Body.Bytes(), pdf) {
 					t.Fatal("stored pending bytes differ")
 				}
 				action := "approve"
 				if lang == "hi" && r.Book == "book2" {
 					action = "reject"
 				}
-				request("PATCH", "/api/admin/book-releases/"+r.ID, map[string]string{"action": action}, adminToken, 200)
+				request(t, "PATCH", "/api/admin/book-releases/"+r.ID, map[string]string{"action": action}, adminToken, 200)
 				if action == "approve" {
-					if !bytes.Equal(request("GET", familyPath, nil, familyToken, 200).Body.Bytes(), pdf) {
+					if !bytes.Equal(request(t, "GET", familyPath, nil, familyToken, 200).Body.Bytes(), pdf) {
 						t.Fatal("approved bytes differ")
 					}
 				} else {
-					request("GET", familyPath, nil, familyToken, 404)
+					request(t, "GET", familyPath, nil, familyToken, 404)
 				}
-				request("GET", familyPath, nil, otherToken, 404)
-				if !bytes.Equal(request("GET", staffPath, nil, adminToken, 200).Body.Bytes(), pdf) {
+				request(t, "GET", familyPath, nil, otherToken, 404)
+				if !bytes.Equal(request(t, "GET", staffPath, nil, adminToken, 200).Body.Bytes(), pdf) {
 					t.Fatal("decision changed stored bytes")
 				}
 				t.Logf("NATIVE_RELEASE_OK language=%s book=%s bytes=%d sha256=%x decision=%s", lang, r.Book, len(pdf), sha256.Sum256(pdf), action)
