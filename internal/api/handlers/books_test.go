@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"github.com/madamgy/recipie/internal/aidraft"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -199,10 +200,18 @@ func TestPreviewAndPdfCarryTheSameContent(t *testing.T) {
 	}
 	rebuildRec := httptest.NewRecorder()
 	rebuildReq := httptest.NewRequest("GET", "/api/books/"+childID+"/book1/preview", nil)
-	rebuiltHTML, _, _, ok := h.renderBookHTML(rebuildRec, rebuildReq, loaded, "book1")
-	if !ok {
-		t.Fatalf("renderBookHTML failed: %s", rebuildRec.Body.String())
+	deniedRec := httptest.NewRecorder()
+	deniedHTML, _, _, ok := h.renderBookHTML(deniedRec, rebuildReq, loaded, "book1")
+	if ok || deniedRec.Code != http.StatusNotFound || len(deniedHTML) != 0 {
+		t.Fatal("saved-profile rebuild accepted an unauthenticated request")
 	}
+	var rebuiltHTML []byte
+	testStaffMiddleware(t, h.pool)(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		rebuiltHTML, _, _, ok = h.renderBookHTML(w, req, loaded, "book1")
+		if !ok {
+			t.Fatalf("renderBookHTML failed: %s", rebuildRec.Body.String())
+		}
+	})).ServeHTTP(rebuildRec, rebuildReq)
 	if pdfText(t, previewPDF(t, string(rebuiltHTML))) != pdfText(t, previewPDF(t, string(previewHTML))) {
 		t.Fatal("independent previews changed the recorded book content")
 	}

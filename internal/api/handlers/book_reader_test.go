@@ -29,7 +29,7 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 				t.Fatal("reader not initialized")
 			}
 			s := profile.Stored{
-				ChildID: "SYNTHETIC-READER", DisplayName: "Synthetic reader child",
+				DisplayName: "Synthetic reader child",
 				DateOfBirth: time.Now().UTC().AddDate(0, -36, 0), LanguageID: language,
 			}
 			photo, err := book.ParsePhoto("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOUC+hhYGBgYmBgYGBgAAALdAD+3y8XygAAAABJRU5ErkJggg==", "Synthetic portrait")
@@ -93,6 +93,9 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 			if !ok || calls != 2 {
 				t.Fatalf("reader calls=%d success=%t response=%s", calls, ok, rec.Body.String())
 			}
+			if response.ChildID != "" || response.Audit == nil || response.Audit.InputMode != "free_inline" || response.Audit.AuthorizedChildID != "" || response.Audit.SavedProfileSHA256 != "" {
+				t.Fatal("unlinked reader fixture acquired saved-record provenance")
+			}
 			for i, result := range results {
 				if !bytes.Equal(response.pdfs[i], result.PDF) || !bytes.Equal(response.docx[i], result.DOCX) {
 					t.Fatalf("book%d PDF or DOCX changed after rendering", i+1)
@@ -145,10 +148,11 @@ func TestReaderCancellationDoesNotReturnPartialSet(t *testing.T) {
 				}
 				return bindingReader(gotCtx, request, options)
 			}
-			s := profile.Stored{ChildID: "SYNTHETIC-READER-CANCEL", DisplayName: "Synthetic cancellation", DateOfBirth: time.Now().UTC().AddDate(0, -36, 0)}
+			s := profile.Stored{DisplayName: "Synthetic cancellation", DateOfBirth: time.Now().UTC().AddDate(0, -36, 0)}
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPost, "/api/books/generate", nil).WithContext(ctx)
-			response, set, ok := h.renderSet(rec, req, s)
+			recordInlineBookInput(req, s)
+			response, set, ok := h.renderSetWithPhotos(rec, req, s, nil, nil, nil)
 			if ok || rec.Code != http.StatusInternalServerError || calls != failBook || set.ChildID != "" {
 				t.Fatalf("partial render accepted: success=%t status=%d calls=%d child=%q", ok, rec.Code, calls, set.ChildID)
 			}
