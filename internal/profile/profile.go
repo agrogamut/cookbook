@@ -79,22 +79,24 @@ type ClinicalCondition struct {
 
 // Stored is one child's full persisted profile.
 type Stored struct {
-	ChildID              string
-	CaseID               string
-	MotherName           string
-	DisplayName          string
-	DateOfBirth          time.Time
-	Sex                  string
-	LanguageID           string
-	RegionCulture        string
-	CuisineCode          string
-	DietType             string
-	Vegan                bool
-	ReligiousRestriction string
-	BudgetBand           string
-	MaxPrepTimeMin       int
-	MaxCookTimeMin       int
-	CreatedBy            string
+	// Reconciled from an authorized linked record, never decoded from input.
+	LinkedSwallowingConcern bool `json:"-"`
+	ChildID                 string
+	CaseID                  string
+	MotherName              string
+	DisplayName             string
+	DateOfBirth             time.Time
+	Sex                     string
+	LanguageID              string
+	RegionCulture           string
+	CuisineCode             string
+	DietType                string
+	Vegan                   bool
+	ReligiousRestriction    string
+	BudgetBand              string
+	MaxPrepTimeMin          int
+	MaxCookTimeMin          int
+	CreatedBy               string
 
 	Growth         []GrowthMeasurement
 	Allergens      []DeclaredAllergen
@@ -143,14 +145,16 @@ func (s Stored) ToChildProfile(asOf time.Time) (models.ChildProfile, []string, e
 	}
 
 	cp := models.ChildProfile{
-		AgeMonths:      age,
-		DietType:       s.DietType,
-		Vegan:          s.Vegan,
-		RegionCulture:  s.RegionCulture,
-		CuisineCode:    s.CuisineCode,
-		BudgetBand:     s.BudgetBand,
-		MaxPrepTimeMin: s.MaxPrepTimeMin,
-		MaxCookTimeMin: s.MaxCookTimeMin,
+		ChildID:                   s.ChildID,
+		RecordedSwallowingConcern: s.HasRecordedSwallowingConcern(),
+		AgeMonths:                 age,
+		DietType:                  s.DietType,
+		Vegan:                     s.Vegan,
+		RegionCulture:             s.RegionCulture,
+		CuisineCode:               s.CuisineCode,
+		BudgetBand:                s.BudgetBand,
+		MaxPrepTimeMin:            s.MaxPrepTimeMin,
+		MaxCookTimeMin:            s.MaxCookTimeMin,
 	}
 
 	var notes []string

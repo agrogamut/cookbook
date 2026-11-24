@@ -6,7 +6,10 @@ package models
 // AgeMonths; an unset field means "no preference", not "false" or "none" -- the engine
 // must not treat a missing BudgetBand as "cheapest only".
 type ChildProfile struct {
-	AgeMonths int `json:"age_months"`
+	ChildID string `json:"child_id,omitempty"`
+	// Derived from retained records, independently of active-condition expiry.
+	RecordedSwallowingConcern bool `json:"-"`
+	AgeMonths                 int  `json:"age_months"`
 
 	// DietType matches recipe_master.diet_type exactly: "Vegetarian", "Non-vegetarian",
 	// "Eggetarian". Empty means no diet-type filter is applied.
@@ -61,8 +64,8 @@ type ChildProfile struct {
 	// ranker only.
 	CuisineCode string `json:"cuisine_code,omitempty"`
 
-	MealType       string `json:"meal_type,omitempty"`       // recipe_master.meal_type
-	BudgetBand     string `json:"budget_band,omitempty"`      // recipe_master.budget_band
+	MealType       string `json:"meal_type,omitempty"`         // recipe_master.meal_type
+	BudgetBand     string `json:"budget_band,omitempty"`       // recipe_master.budget_band
 	MaxPrepTimeMin int    `json:"max_prep_time_min,omitempty"` // 0 = no limit
 	MaxCookTimeMin int    `json:"max_cook_time_min,omitempty"` // 0 = no limit
 
