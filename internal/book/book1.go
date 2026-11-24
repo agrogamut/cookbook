@@ -445,7 +445,7 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			// squeezed the skill into four-line cells while three columns sat empty. Rows are
 			// unbreakable, so every tall row wasted its own height at a page boundary.
 			sec.Widths = ColumnWidths(
-				[]string{"Domain", "Age-referenced skill from approved master",
+				[]string{"Domain", "Age-referenced skill",
 					"Actual observation", "Observed date", "Concern / action"},
 				milestoneWidthCells(sec.Rows))
 
@@ -544,19 +544,7 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			}
 
 		case "B1-TRACKER-01":
-			if blockID == "B1-002" {
-				// B1-002 ("Goals agreed with family") has no input behind it anywhere in this
-				// schema -- see "What the books know about a child" in CLAUDE.md -- so the
-				// generic writable_fields fallback used to print a blank four-row form (Parent
-				// priority / target date / notes) that could never carry a family's own words,
-				// only reserve space for the doctor to write in during the visit. That is a
-				// full extra table's worth of page, purely as stationery, for a page whose
-				// Purpose/Covers text already says the same thing in one sentence. Replaced
-				// with a single brief line instead of a form: see goalsAgreedProse.
-				sec.Prose = []string{goalsAgreedProse}
-			} else {
-				sec.Trackers = trackerGrids(blockID, writable, src, cp.AgeMonths)
-			}
+			sec.Trackers = trackerGrids(blockID, writable, src, cp.AgeMonths)
 		}
 
 		// The last guard before a section is appended, and the one conservation accounting
@@ -640,15 +628,6 @@ func letterPage(childName string) LetterPage {
 	return LetterPage{
 		Body: []string{
 			fmt.Sprintf("Dear %s's family,", childName),
-			"This book was put together after a real consultation, and it is meant to sit " +
-				"on a shelf you actually reach for -- at 2am with a feverish toddler, at the " +
-				"kitchen counter figuring out what to cook, at a check-up trying to remember " +
-				"what the doctor said last time.",
-			"Every number and every table in here is either something your clinician " +
-				"recorded about your own child, or something the provider's own reference " +
-				"material states outright. Where something is not yet known -- and a few " +
-				"things genuinely are not -- we have left it blank rather than guess, because " +
-				"a guess dressed up as a fact is worse than an honest gap.",
 			"Raising a child is not a checklist, even though parts of this book look like " +
 				"one. The tables are here to catch the things that are easy to forget in a " +
 				"busy week; the rest -- the play, the meals, the ordinary time together -- is " +
@@ -681,14 +660,6 @@ func defaultLanguage(languageID string) string {
 	}
 	return languageID
 }
-
-// goalsAgreedProse replaces B1-002's writing form. Nothing in this schema records a family's
-// priority goals -- see "What the books know about a child" in CLAUDE.md -- so a table here
-// was never anything but blank lines reserved for someone else to fill in during the visit.
-// One honest sentence in the space the provider's own Purpose/Covers text already occupies,
-// instead of a page-length form promising the family a place to write.
-const goalsAgreedProse = "Agreed and recorded with the family during the consultation itself, " +
-	"not written in ahead of time here."
 
 // gasBloatingSituation is the generic, non-specific carve-out entry for a condition
 // book1_illness_feeding_block does not document. Universal, non-clinical guidance only --

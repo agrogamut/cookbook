@@ -1,0 +1,84 @@
+[
+  {
+    "book": 1,
+    "language": "en",
+    "version": "v1",
+    "sha256": "04ac1c951c0600fc77918a761b39314281822f08e889e96dcaa0ece333376dc7",
+    "slots": {
+      "master/book1/en/v1/p18": "Personalized from approved child-profile and master data",
+      "master/book1/en/v1/p19": "Age, allergy and safety exclusions run before selection",
+      "master/book1/en/v1/p20": "Clinical stop and specialist-review rules override automated generation",
+      "master/book1/en/v1/p31": "Purpose  Summarize the approved child profile before planning.",
+      "master/book1/en/v1/t1/r3/c3/p1": "Summarize the approved child profile before planning."
+    }
+  },
+  {
+    "book": 1,
+    "language": "bn",
+    "version": "v1",
+    "sha256": "6ecb9a89f356d6c3bb6472f50d0bb592bc8d324c8965130b1bfd79bfbee7bd70",
+    "slots": {
+      "master/book1/bn/v1/p19": "অনুমোদিত শিশুর প্রোফাইল ও মাস্টার তথ্য থেকে ব্যক্তিকরণ",
+      "master/book1/bn/v1/p20": "বয়স ও খাওয়ানোর পর্যায় যাচাই",
+      "master/book1/bn/v1/p21": "অ্যালার্জি ও নিরাপত্তা বর্জন আগে প্রয়োগ",
+      "master/book1/bn/v1/p22": "চিকিৎসাবিষয়ক স্থগিতকরণ বিধি ও বিশেষজ্ঞ পর্যালোচনা অগ্রাধিকার",
+      "master/book1/bn/v1/p32": "উদ্দেশ্য  পরিকল্পনার আগে শিশুর অনুমোদিত স্বাস্থ্য ও খাদ্যতথ্য একত্র করা।",
+      "master/book1/bn/v1/t1/r3/c3/p1": "পরিকল্পনার আগে শিশুর অনুমোদিত স্বাস্থ্য ও খাদ্যতথ্য একত্র করা।"
+    }
+  },
+  {
+    "book": 1,
+    "language": "hi",
+    "version": "v1",
+    "sha256": "685083a537341614c85c158d241d97d0c1a01e2225f58e3eaea4ff208ffbd7cf",
+    "slots": {
+      "master/book1/hi/v1/p19": "अनुमोदित बाल-परिचय और मुख्य आँकड़ों से व्यक्तिगत रूप देना",
+      "master/book1/hi/v1/p20": "आयु और भोजन अवस्था की जाँच",
+      "master/book1/hi/v1/p21": "एलर्जी और सुरक्षा संबंधी निष्कासन पहले लागू करना",
+      "master/book1/hi/v1/p22": "चिकित्सकीय रोक और विशेषज्ञ समीक्षा को प्राथमिकता",
+      "master/book1/hi/v1/p32": "उद्देश्य  योजना बनाने से पहले अनुमोदित स्वास्थ्य और भोजन संबंधी जानकारी एकत्र करना।",
+      "master/book1/hi/v1/t1/r3/c3/p1": "योजना बनाने से पहले अनुमोदित स्वास्थ्य और भोजन संबंधी जानकारी एकत्र करना।"
+    }
+  },
+  {
+    "book": 2,
+    "language": "en",
+    "version": "v1",
+    "sha256": "4cdb351dd8b51b3026f46c33660bbb5430e8176f8c091879c979b5e0b3d53731",
+    "slots": {
+      "master/book2/en/v1/p18": "Personalized from approved child-profile and master data",
+      "master/book2/en/v1/p19": "Age, allergy and safety exclusions run before selection",
+      "master/book2/en/v1/p20": "Clinical stop and specialist-review rules override automated generation",
+      "master/book2/en/v1/p41": "Purpose  Match recipes to approved nutrition priorities.",
+      "master/book2/en/v1/t1/r6/c3/p1": "Match recipes to approved nutrition priorities."
+    }
+  },
+  {
+    "book": 2,
+    "language": "bn",
+    "version": "v1",
+    "sha256": "f51a2aceae03df027a8ca456e82de20bceb95cb14c7557dc7e9dc3cc5932603d",
+    "slots": {
+      "master/book2/bn/v1/p19": "অনুমোদিত শিশুর প্রোফাইল ও মাস্টার তথ্য থেকে ব্যক্তিকরণ",
+      "master/book2/bn/v1/p20": "বয়স ও খাওয়ানোর পর্যায় যাচাই",
+      "master/book2/bn/v1/p21": "অ্যালার্জি ও নিরাপত্তা বর্জন আগে প্রয়োগ",
+      "master/book2/bn/v1/p22": "চিকিৎসাবিষয়ক স্থগিতকরণ বিধি ও বিশেষজ্ঞ পর্যালোচনা অগ্রাধিকার",
+      "master/book2/bn/v1/p39": "উদ্দেশ্য  অনুমোদিত পুষ্টি অগ্রাধিকার অনুযায়ী রেসিপি বাছাই।",
+      "master/book2/bn/v1/t1/r6/c3/p1": "অনুমোদিত পুষ্টি অগ্রাধিকার অনুযায়ী রেসিপি বাছাই।"
+    }
+  },
+  {
+    "book": 2,
+    "language": "hi",
+    "version": "v1",
+    "sha256": "12a7ea7cde8c032d8d2bb4a3dca45e93ed9c2b8652db84371d19521b7f672d38",
+    "slots": {
+      "master/book2/hi/v1/p19": "अनुमोदित बाल-परिचय और मुख्य आँकड़ों से व्यक्तिगत रूप देना",
+      "master/book2/hi/v1/p20": "आयु और भोजन अवस्था की जाँच",
+      "master/book2/hi/v1/p21": "एलर्जी और सुरक्षा संबंधी निष्कासन पहले लागू करना",
+      "master/book2/hi/v1/p22": "चिकित्सकीय रोक और विशेषज्ञ समीक्षा को प्राथमिकता",
+      "master/book2/hi/v1/p39": "उद्देश्य  अनुमोदित पोषण प्राथमिकताओं के अनुसार व्यंजन चुनना।",
+      "master/book2/hi/v1/t1/r6/c3/p1": "अनुमोदित पोषण प्राथमिकताओं के अनुसार व्यंजन चुनना।"
+    }
+  }
+]

@@ -49,7 +49,7 @@ func nativeSectionRows(s Section) []bookdocx.Block {
 	var columns []string
 	switch s.TemplateID {
 	case "B1-DEV-01":
-		columns = []string{"Domain", "Age-referenced skill from approved master", "Actual observation", "Observed date", "Concern / action"}
+		columns = []string{"Domain", "Age-referenced skill", "Actual observation", "Observed date", "Concern / action"}
 	case "B1-VAX-01":
 		columns = []string{"Age / due", "Vaccine", "Given date & time", "Brand / batch", "Reaction / note", "Next due"}
 	case "B1-PROFILE-01":
