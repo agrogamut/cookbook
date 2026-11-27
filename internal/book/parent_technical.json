@@ -1,0 +1,210 @@
+[
+  {
+    "book": 1,
+    "language": "bn",
+    "version": "v1",
+    "sha256": "6ecb9a89f356d6c3bb6472f50d0bb592bc8d324c8965130b1bfd79bfbee7bd70",
+    "slots": {
+      "master/book1/bn/v1/p7": {
+        "text": "বাংলা সাধারণ মাস্টার কাঠামো ও অভিভাবক সাধারণ প্রশ্নোত্তর",
+        "omit": "বাংলা সাধারণ মাস্টার কাঠামো ও অভিভাবক সাধারণ প্রশ্নোত্তর"
+      },
+      "master/book1/bn/v1/p14": {
+        "text": "ভবিষ্যৎ ব্যক্তিগত শিশু-স্বাস্থ্য বই তৈরির সম্পাদনাযোগ্য বাংলা কাঠামো",
+        "omit": "ভবিষ্যৎ ব্যক্তিগত শিশু-স্বাস্থ্য বই তৈরির সম্পাদনাযোগ্য বাংলা কাঠামো"
+      },
+      "master/book1/bn/v1/p18": {
+        "text": "প্রকাশের মূলনীতি",
+        "omit": "প্রকাশের মূলনীতি"
+      },
+      "master/book1/bn/v1/p23": {
+        "text": "স্বাভাবিক বাংলা নাম ও স্থানীয় খাদ্যসংস্কৃতি",
+        "omit": "স্বাভাবিক বাংলা নাম ও স্থানীয় খাদ্যসংস্কৃতি"
+      },
+      "master/book1/bn/v1/p24": {
+        "text": "পুষ্টিমান কোড এবং সংস্করণ শনাক্তযোগ্যতা",
+        "omit": "পুষ্টিমান কোড এবং সংস্করণ শনাক্তযোগ্যতা"
+      },
+      "master/book1/bn/v1/p17": {
+        "text": "বই ১ শিশুর মূল্যায়ন, পুষ্টিলক্ষ্য, দৈনন্দিন পরিকল্পনা, বৃদ্ধি ও বিকাশ পর্যবেক্ষণ এবং পরিবারকে অনুসরণযোগ্য নির্দেশনা দেবে। বিস্তারিত রান্নার পদ্ধতির পরিবর্তে বই ২-এর স্থায়ী রেসিপি ও পানীয় কোড ব্যবহার করা হবে।",
+        "omit": " বিস্তারিত রান্নার পদ্ধতির পরিবর্তে বই ২-এর স্থায়ী রেসিপি ও পানীয় কোড ব্যবহার করা হবে।"
+      },
+      "master/book1/bn/v1/p27": {
+        "text": "মাস্টার সূচিপত্র",
+        "omit": "মাস্টার "
+      }
+    }
+  },
+  {
+    "book": 1,
+    "language": "en",
+    "version": "v1",
+    "sha256": "04ac1c951c0600fc77918a761b39314281822f08e889e96dcaa0ece333376dc7",
+    "slots": {
+      "master/book1/en/v1/p7": {
+        "text": "Generalized master content structure with parent FAQ",
+        "omit": "Generalized master content structure with parent FAQ"
+      },
+      "master/book1/en/v1/p13": {
+        "text": "Editable content and layout framework for personalized child-health book generation",
+        "omit": "Editable content and layout framework for personalized child-health book generation"
+      },
+      "master/book1/en/v1/p17": {
+        "text": "Generation principles",
+        "omit": "Generation principles"
+      },
+      "master/book1/en/v1/p21": {
+        "text": "Natural local-language naming and culturally appropriate food choices",
+        "omit": "Natural local-language naming and culturally appropriate food choices"
+      },
+      "master/book1/en/v1/p22": {
+        "text": "Nutrition values, recipe codes and versions remain traceable",
+        "omit": "Nutrition values, recipe codes and versions remain traceable"
+      },
+      "master/book1/en/v1/p23": {
+        "text": "Parent-facing language avoids cure claims and unnecessary restriction",
+        "omit": "Parent-facing language avoids cure claims and unnecessary restriction"
+      },
+      "master/book1/en/v1/p16": {
+        "text": "Book 1 is the child-specific assessment, target, guidance and monitoring companion. It explains what the child needs, what the family should monitor and when professional review is required. It references Book 2 by stable recipe and beverage codes but does not duplicate full cooking methods.",
+        "omit": " It references Book 2 by stable recipe and beverage codes but does not duplicate full cooking methods."
+      },
+      "master/book1/en/v1/p25": {
+        "text": "Master contents",
+        "omit": "Master "
+      }
+    }
+  },
+  {
+    "book": 1,
+    "language": "hi",
+    "version": "v1",
+    "sha256": "685083a537341614c85c158d241d97d0c1a01e2225f58e3eaea4ff208ffbd7cf",
+    "slots": {
+      "master/book1/hi/v1/p7": {
+        "text": "शुद्ध हिंदी में सामान्य मुख्य संरचना और अभिभावक प्रश्नोत्तर",
+        "omit": "शुद्ध हिंदी में सामान्य मुख्य संरचना और अभिभावक प्रश्नोत्तर"
+      },
+      "master/book1/hi/v1/p14": {
+        "text": "भविष्य में व्यक्तिगत बाल-स्वास्थ्य पुस्तकें तैयार करने के लिए संपादन योग्य हिंदी संरचना",
+        "omit": "भविष्य में व्यक्तिगत बाल-स्वास्थ्य पुस्तकें तैयार करने के लिए संपादन योग्य हिंदी संरचना"
+      },
+      "master/book1/hi/v1/p18": {
+        "text": "प्रकाशन के मूल सिद्धांत",
+        "omit": "प्रकाशन के मूल सिद्धांत"
+      },
+      "master/book1/hi/v1/p23": {
+        "text": "स्वाभाविक हिंदी नाम और स्थानीय भोजन संस्कृति",
+        "omit": "स्वाभाविक हिंदी नाम और स्थानीय भोजन संस्कृति"
+      },
+      "master/book1/hi/v1/p24": {
+        "text": "पोषण मान संकेत और संस्करण की पहचान बनाए रखना",
+        "omit": "पोषण मान संकेत और संस्करण की पहचान बनाए रखना"
+      }
+    }
+  },
+  {
+    "book": 2,
+    "language": "bn",
+    "version": "v1",
+    "sha256": "f51a2aceae03df027a8ca456e82de20bceb95cb14c7557dc7e9dc3cc5932603d",
+    "slots": {
+      "master/book2/bn/v1/p7": {
+        "text": "বাংলা সাধারণ মাস্টার কাঠামো ও রেসিপি ও পানীয় সাধারণ প্রশ্নোত্তর",
+        "omit": "বাংলা সাধারণ মাস্টার কাঠামো ও রেসিপি ও পানীয় সাধারণ প্রশ্নোত্তর"
+      },
+      "master/book2/bn/v1/p14": {
+        "text": "ভবিষ্যৎ ব্যক্তিগত শিশু-স্বাস্থ্য বই তৈরির সম্পাদনাযোগ্য বাংলা কাঠামো",
+        "omit": "ভবিষ্যৎ ব্যক্তিগত শিশু-স্বাস্থ্য বই তৈরির সম্পাদনাযোগ্য বাংলা কাঠামো"
+      },
+      "master/book2/bn/v1/p18": {
+        "text": "প্রকাশের মূলনীতি",
+        "omit": "প্রকাশের মূলনীতি"
+      },
+      "master/book2/bn/v1/p23": {
+        "text": "স্বাভাবিক বাংলা নাম ও স্থানীয় খাদ্যসংস্কৃতি",
+        "omit": "স্বাভাবিক বাংলা নাম ও স্থানীয় খাদ্যসংস্কৃতি"
+      },
+      "master/book2/bn/v1/p24": {
+        "text": "পুষ্টিমান কোড এবং সংস্করণ শনাক্তযোগ্যতা",
+        "omit": "পুষ্টিমান কোড এবং সংস্করণ শনাক্তযোগ্যতা"
+      },
+      "master/book2/bn/v1/p17": {
+        "text": "বই ২ শিশুর বয়স, খাওয়ানোর পর্যায়, অ্যালার্জি, চিকিৎসাবিষয়ক অবস্থা, অঞ্চল, সংস্কৃতি ও পছন্দ যাচাই করে নির্বাচিত খাবার ও পানীয়ের সম্পূর্ণ প্রস্তুতপ্রণালি দেবে। প্রতিটি রেসিপি ও পানীয়ের স্থায়ী কোড ও সংস্করণ থাকবে।",
+        "omit": " প্রতিটি রেসিপি ও পানীয়ের স্থায়ী কোড ও সংস্করণ থাকবে।"
+      },
+      "master/book2/bn/v1/p27": {
+        "text": "মাস্টার সূচিপত্র",
+        "omit": "মাস্টার "
+      }
+    }
+  },
+  {
+    "book": 2,
+    "language": "en",
+    "version": "v1",
+    "sha256": "4cdb351dd8b51b3026f46c33660bbb5430e8176f8c091879c979b5e0b3d53731",
+    "slots": {
+      "master/book2/en/v1/p7": {
+        "text": "Generalized master content structure with recipe and beverage FAQ",
+        "omit": "Generalized master content structure with recipe and beverage FAQ"
+      },
+      "master/book2/en/v1/p13": {
+        "text": "Editable content and layout framework for personalized child-health book generation",
+        "omit": "Editable content and layout framework for personalized child-health book generation"
+      },
+      "master/book2/en/v1/p17": {
+        "text": "Generation principles",
+        "omit": "Generation principles"
+      },
+      "master/book2/en/v1/p21": {
+        "text": "Natural local-language naming and culturally appropriate food choices",
+        "omit": "Natural local-language naming and culturally appropriate food choices"
+      },
+      "master/book2/en/v1/p22": {
+        "text": "Nutrition values, recipe codes and versions remain traceable",
+        "omit": "Nutrition values, recipe codes and versions remain traceable"
+      },
+      "master/book2/en/v1/p23": {
+        "text": "Parent-facing language avoids cure claims and unnecessary restriction",
+        "omit": "Parent-facing language avoids cure claims and unnecessary restriction"
+      },
+      "master/book2/en/v1/p16": {
+        "text": "Book 2 is the child-specific recipe and beverage companion. It contains only recipes that pass age, feeding-stage, allergy, clinical, culture and reviewer rules. Every recipe and beverage retains a stable code that can be referenced from Book 1 meal plans and clinical guidance.",
+        "omit": " Every recipe and beverage retains a stable code that can be referenced from Book 1 meal plans and clinical guidance."
+      },
+      "master/book2/en/v1/p25": {
+        "text": "Master contents",
+        "omit": "Master "
+      }
+    }
+  },
+  {
+    "book": 2,
+    "language": "hi",
+    "version": "v1",
+    "sha256": "12a7ea7cde8c032d8d2bb4a3dca45e93ed9c2b8652db84371d19521b7f672d38",
+    "slots": {
+      "master/book2/hi/v1/p7": {
+        "text": "शुद्ध हिंदी में सामान्य मुख्य संरचना तथा व्यंजन और पेय प्रश्नोत्तर",
+        "omit": "शुद्ध हिंदी में सामान्य मुख्य संरचना तथा व्यंजन और पेय प्रश्नोत्तर"
+      },
+      "master/book2/hi/v1/p14": {
+        "text": "भविष्य में व्यक्तिगत बाल-स्वास्थ्य पुस्तकें तैयार करने के लिए संपादन योग्य हिंदी संरचना",
+        "omit": "भविष्य में व्यक्तिगत बाल-स्वास्थ्य पुस्तकें तैयार करने के लिए संपादन योग्य हिंदी संरचना"
+      },
+      "master/book2/hi/v1/p18": {
+        "text": "प्रकाशन के मूल सिद्धांत",
+        "omit": "प्रकाशन के मूल सिद्धांत"
+      },
+      "master/book2/hi/v1/p23": {
+        "text": "स्वाभाविक हिंदी नाम और स्थानीय भोजन संस्कृति",
+        "omit": "स्वाभाविक हिंदी नाम और स्थानीय भोजन संस्कृति"
+      },
+      "master/book2/hi/v1/p24": {
+        "text": "पोषण मान संकेत और संस्करण की पहचान बनाए रखना",
+        "omit": "पोषण मान संकेत और संस्करण की पहचान बनाए रखना"
+      }
+    }
+  }
+]

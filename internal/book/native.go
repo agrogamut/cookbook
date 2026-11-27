@@ -189,7 +189,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	gap(1, 18, "No measured food-intake record and approved numerical nutrient targets are available for an intake-gap calculation.")
 	var meals []bookdocx.Block
 	for _, section := range set.Book2.MealSections {
-		meals = append(meals, nativeText(section.Title+": "+strconv.Itoa(len(section.Recipes))+" selected recipes; original IDs in B1-03 and B2-03."))
+		meals = append(meals, nativeText(section.Title+": "+strconv.Itoa(len(section.Recipes))+" selected recipes."))
 	}
 	put(1, 19, meals...)
 	partial(1, 19, "These are selected meal categories, not a timed daily feeding schedule. No clock times were recorded.")
