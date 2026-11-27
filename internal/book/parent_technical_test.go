@@ -2,14 +2,95 @@ package book
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
+
+func TestParentTechnicalBook2IntroductionOmitsUnverifiedAssurance(t *testing.T) {
+	const slot = "master/book2/en/v1/p16"
+	const purpose = "Book 2 is the child-specific recipe and beverage companion."
+	const assurance = "It contains only recipes that pass age, feeding-stage, allergy, clinical, culture and reviewer rules."
+	const safety = "Recorded safety note: 0.30 g; suspected, not confirmed."
+	for _, held := range []bool{false, true} {
+		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
+			s, set := pairReferenceFixture(t)
+			set.Book2.MealSections[0].Recipes[0].Ingredients = []IngredientLine{{Name: "Amaranth grain", Quantity: "0.30 g"}}
+			set.Book2.SafetySOP = []SafetyGuideline{{SOPID: "SYN-SOP", Rule: safety}}
+			if held {
+				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
+			}
+			set = heldSet(s, set)
+			if (set.Book2.RecipeHold != nil) != held || (len(set.Book2.MealSections) == 0) != held {
+				t.Fatal("fixture did not exercise the requested recipe hold state")
+			}
+			beforeModel, _ := json.Marshal(set)
+			bindings := NativeBindings(s, set)
+			doc, err := bookdocx.ReadContent(context.Background(), bindings.Books[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(claimParagraphs(doc)[slot], assurance) {
+				t.Fatal("original master assurance missing from source control")
+			}
+			beforeDoc, _ := json.Marshal(doc)
+			var native, legacy bytes.Buffer
+			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+				t.Fatal(err)
+			}
+			if err := RenderHTML(&legacy, Kind2, set.Book2.Metadata, set.Book2); err != nil {
+				t.Fatal(err)
+			}
+			for route, output := range map[string]string{"native": native.String(), "legacy": legacy.String()} {
+				visible := compactNodeText(parseParentHTML(t, output))
+				if strings.Contains(visible, assurance) || strings.Contains(visible, "Every recipe and beverage retains a stable code") {
+					t.Fatalf("%s retained an unsupported assurance or technical navigation", route)
+				}
+				if route == "native" && !strings.Contains(visible, purpose) {
+					t.Fatal("source purpose sentence lost")
+				}
+				if !strings.Contains(visible, safety) || !strings.Contains(visible, set.Book2.Child.DisplayName) {
+					t.Fatalf("%s changed recorded identity, warning or quantity", route)
+				}
+				if strings.Contains(visible, models.SwallowingReviewMessage) != held || strings.Contains(visible, "Synthetic reference dish") == held {
+					t.Fatalf("%s changed hold message or recipe visibility", route)
+				}
+				if !held && !strings.Contains(visible, "Amaranth grain") {
+					t.Fatalf("%s lost selected ingredient", route)
+				}
+			}
+			afterDoc, _ := json.Marshal(doc)
+			afterModel, _ := json.Marshal(set)
+			if !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeModel, afterModel) {
+				t.Fatal("rendering changed source bytes, identities or recorded values")
+			}
+		})
+	}
+	for _, changed := range []string{"hash", "text"} {
+		t.Run("changed-"+changed, func(t *testing.T) {
+			doc := readerFixture(t, 2, "en")
+			if changed == "hash" {
+				doc.TemplateSHA256 = "changed"
+			} else {
+				for _, node := range doc.Nodes {
+					if p := node.Paragraph; p != nil && p.SourceSlot == slot {
+						p.Runs[0].Text += " changed"
+					}
+				}
+			}
+			var output bytes.Buffer
+			if err := RenderReaderHTML(&output, doc, ReaderOptions{Book2: &Book2{}}); err == nil || output.Len() != 0 {
+				t.Fatalf("changed %s produced parent output: %v", changed, err)
+			}
+		})
+	}
+}
 
 func TestParentTechnicalMasterSlotsKeepParentInstructions(t *testing.T) {
 	var sources []parentTechnicalSource
