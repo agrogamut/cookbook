@@ -308,8 +308,8 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		gap(2, 33, "No applicable provider-backed recipe modification was assembled. No specialist plan is inferred from source case numbers.")
 	}
 	gap(2, 34, "No validated allergy-specific ingredient substitutions or replacement quantities were supplied.")
-	for module, subject := range map[int]string{35: "beverage collection and child eligibility", 36: "water and hydration recipes", 37: "milk-based beverages", 38: "fruit and vegetable beverages", 39: "grain and pulse beverages", 40: "age-stage beverage adaptations", 41: "illness-specific beverages", 42: "beverage preparation and storage"} {
-		gap(2, module, "No eligible selected beverage records or dedicated source master support "+subject+". No 400-record collection is claimed.")
+	for module, subject := range nativeBeverageSubjects() {
+		gap(2, module, fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q. No 400-record collection is claimed.", subject))
 	}
 	put(2, 43, nativeText("Each complete recipe entry in B2-09 through B2-14 carries its original ID, source, meal category, region and source review status. Immutable revision locators are in B2-56; B2-03 indexes exactly the same selected IDs."))
 	put(2, 44, nativeText("Ingredient occurrence ordinals, raw source IDs, names and decimal gram quantities are printed once in each complete meal entry. B2-54 indexes those ingredients by the same recipe IDs. No household measures or cooked yields are inferred."))
