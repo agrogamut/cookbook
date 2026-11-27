@@ -21,6 +21,24 @@ import (
 	"github.com/madamgy/recipie/internal/aidraft"
 )
 
+func TestMain(m *testing.M) {
+	if filepath.Base(os.Args[0]) == "qpdf" {
+		switch os.Getenv("BOOK_TEST_MERGE_HELPER") {
+		case "error":
+			fmt.Fprint(os.Stderr, "controlled-merge-error")
+			os.Exit(2)
+		case "cancel":
+			if err := os.WriteFile(os.Getenv("BOOK_TEST_MERGE_READY"), []byte("ready"), 0600); err != nil {
+				fmt.Fprint(os.Stderr, err)
+				os.Exit(3)
+			}
+			time.Sleep(time.Minute)
+			os.Exit(0)
+		}
+	}
+	os.Exit(m.Run())
+}
+
 func TestAppendPrescriptionWithoutUploadKeepsBytes(t *testing.T) {
 	pdf := []byte("%PDF-1.4\nunchanged stored document")
 	got, _, err := AppendPrescription(context.Background(), pdf, Book1{}, aidraft.Disabled)
@@ -178,36 +196,61 @@ func TestPrescriptionMergePreservesPageResources(t *testing.T) {
 }
 
 func TestPrescriptionMergeFailureAndCancellationCleanup(t *testing.T) {
-	fish, err := exec.LookPath("fish")
+	executable, err := os.Executable()
 	if err != nil {
-		t.Skip("fish unavailable for subprocess control")
+		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name, script string
-		cancel       bool
+		name   string
+		cancel bool
 	}{
-		{"error", "echo controlled-merge-error >&2\nexit 2\n", false},
-		{"cancel", "exec sleep 30\n", true},
+		{"error", false},
+		{"cancel", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bin, temp := t.TempDir(), t.TempDir()
-			if err := os.WriteFile(filepath.Join(bin, "qpdf"), []byte("#!"+fish+" --no-config\n"+tc.script), 0700); err != nil {
+			if err := os.Link(executable, filepath.Join(bin, "qpdf")); err != nil {
 				t.Fatal(err)
 			}
 			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 			t.Setenv("TMPDIR", temp)
-			timeout := 5 * time.Second
-			if tc.cancel {
-				timeout = 150 * time.Millisecond
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			t.Setenv("BOOK_TEST_MERGE_HELPER", tc.name)
+			ready := filepath.Join(bin, "ready")
+			t.Setenv("BOOK_TEST_MERGE_READY", ready)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
+			started := make(chan time.Time, 1)
+			if tc.cancel {
+				go func() {
+					ticker := time.NewTicker(5 * time.Millisecond)
+					defer ticker.Stop()
+					for {
+						select {
+						case <-ctx.Done():
+							started <- time.Time{}
+							return
+						case <-ticker.C:
+							if _, err := os.Stat(ready); err == nil {
+								started <- time.Now()
+								cancel()
+								return
+							}
+						}
+					}
+				}()
+			}
 			_, err := mergeBookPDF(ctx, []byte("%PDF-1.4"), []byte("%PDF-1.4"))
 			if err == nil {
 				t.Fatal("controlled failure succeeded")
 			}
 			if tc.cancel && ctx.Err() == nil {
 				t.Fatal("merge did not reach cancellation")
+			}
+			if tc.cancel {
+				when := <-started
+				if when.IsZero() || time.Since(when) > 3*time.Second {
+					t.Fatal("running merge helper was not cancelled promptly")
+				}
 			}
 			if !tc.cancel && !strings.Contains(err.Error(), "controlled-merge-error") {
 				t.Fatal(err)
