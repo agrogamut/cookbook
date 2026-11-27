@@ -50,6 +50,7 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
   [data-module=B1-30], [data-module=B1-36], [data-module=B1-41], [data-module=B1-46],
   [data-module=B1-54], [data-module=B1-58], [data-module=B2-42], [data-module=B2-49]
 ) + .reader-chapter { break-before: auto; }
+.book2 .reader-flow .reader-fixed-context:has(> colgroup > col:nth-child(3):last-child) + .reader-chapter { break-before: auto; }
 .reader-flow .reader-bullet { padding-left: 5mm; }
 .reader-flow .reader-bullet::before { content: "\2022  "; }
 .reader-flow section + section { margin-top: 6mm; }
