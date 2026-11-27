@@ -27,12 +27,12 @@ func TestParentDerivedFormulaPreservesCalculationAndValues(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := compactNodeText(parseParentHTML(t, out.String()))
-		for _, want := range []string{"Derived formula", parentIngredientFormula, "296", "13.7", "6.0", "253", "175 g", "0.54", "54%"} {
+		for _, want := range []string{"Nutrition calculation (derived)", parentIngredientFormula, "divided by 100", "per 100 g", "296", "13.7", "6.0", "253", "175 g", "0.54", "54%"} {
 			if !strings.Contains(text, want) {
 				t.Fatalf("lost derived calculation or recorded value %q", want)
 			}
 		}
-		if strings.Contains(text, "quantity_g") || strings.Contains(text, "ingredient_nutrition_corrected") {
+		if strings.Contains(text, "quantity_g") || strings.Contains(text, "ingredient_nutrition_corrected") || strings.Contains(text, "sum(") || strings.Contains(text, "Derived formula") {
 			t.Fatal("formula identifiers printed")
 		}
 		after, _ := json.Marshal(options)

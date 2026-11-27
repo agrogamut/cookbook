@@ -1,0 +1,151 @@
+package book
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/madamgy/recipie/internal/bookdocx"
+)
+
+func TestParentBook2ProseActualNativeOutput(t *testing.T) {
+	s, set := pairReferenceFixture(t)
+	card := &set.Book2.MealSections[0].Recipes[0]
+	card.Ingredients = []IngredientLine{{Name: "Recorded ingredient", Quantity: "0.30 g"}}
+	card.Safety = "Recorded warning: suspected concerns need review."
+	card.ReviewStatus = "Recorded review status"
+	card.Nutrition = &RecipeNutrition{EnergyKcal: "252", ProteinG: "13.9", IronMg: "6.7", CalciumMg: "166", BasisG: "205 g", Coverage: 1, CoveragePct: 100, Formula: "sum(quantity_g / 100 * ingredient value per 100 g) over ingredient_nutrition_corrected"}
+	beforeSet, _ := json.Marshal(set)
+	native := NativeBindings(s, set)
+	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	beforeDoc, _ := json.Marshal(doc)
+	for code, rules := range parentBook2ModuleText {
+		for _, rule := range rules {
+			if !bytes.Contains(beforeDoc, []byte(rule.Source)) {
+				t.Fatalf("native source control missing at %s", code)
+			}
+		}
+	}
+	var rendered bytes.Buffer
+	if err := RenderReaderHTML(&rendered, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+		t.Fatal(err)
+	}
+	visible := compactNodeText(parseParentHTML(t, rendered.String()))
+	for _, forbidden := range []string{"crosswalk", "occurrence IDs", "occurrence ordinals", "Immutable revision", "raw source IDs", "numeric ingredient suffix", "codes cross-validated", "FAQ framework", "The final personalized edition", "sum(", "Derived formula", "Keep every generated entry"} {
+		if strings.Contains(visible, forbidden) {
+			t.Errorf("technical prose printed: %s", forbidden)
+		}
+	}
+	for _, want := range []string{card.Title, card.MethodSteps[0], card.Safety, card.ReviewStatus, "0.30 g", "252", "13.9", "6.7", "166", "205 g", "100%", "Ingredient substitutions have not been verified.", "The selected ingredients have not been verified as belonging to the egg group.", "Required assessments and other prerequisites still apply.", "Book 1 and Book 2 references checked"} {
+		if !strings.Contains(visible, want) {
+			t.Errorf("lost recorded content or meaningful gap: %s", want)
+		}
+	}
+	original := claimParagraphs(doc)
+	questions := 0
+	for slot, text := range original {
+		if strings.HasPrefix(slot, "master/book2/en/v1/t11/r") && strings.Contains(slot, "/c2/") && text != "FAQ topic" {
+			questions++
+			if text == parentBook2MasterText["t11/r2/c2/p1"].Source {
+				text = parentBook2MasterText["t11/r2/c2/p1"].Display
+			}
+			if strings.Count(visible, text) != 1 {
+				t.Errorf("FAQ topic not preserved once at %s", slot)
+			}
+		}
+	}
+	if questions != 14 {
+		t.Fatalf("checked %d FAQ questions", questions)
+	}
+	afterDoc, _ := json.Marshal(doc)
+	afterSet, _ := json.Marshal(set)
+	if !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeSet, afterSet) {
+		t.Fatal("parent presentation changed source document, provenance or recipe data")
+	}
+}
+
+func TestParentBook2ProseMasterIdentityAndDrift(t *testing.T) {
+	for key, rule := range parentBook2MasterText {
+		t.Run(key, func(t *testing.T) {
+			doc := readerFixture(t, 2, "en")
+			slot := "master/book2/en/v1/" + key
+			if claimParagraphs(doc)[slot] != rule.Source || doc.TemplateSHA256 != parentBook2MasterSHA {
+				t.Fatal("pinned master locator differs from supplied source")
+			}
+		})
+	}
+	for _, kind := range []string{"hash", "paragraph", "table-question"} {
+		t.Run(kind, func(t *testing.T) {
+			doc := readerFixture(t, 2, "en")
+			if kind == "hash" {
+				doc.TemplateSHA256 = "changed"
+			}
+			for _, node := range doc.Nodes {
+				if kind == "paragraph" && node.Paragraph != nil && node.Paragraph.SourceSlot == "master/book2/en/v1/p58" {
+					node.Paragraph.Runs[0].Text += " changed"
+				}
+				if kind == "table-question" && node.Table != nil {
+					for ri := range node.Table.Rows {
+						for ci := range node.Table.Rows[ri].Cells {
+							for pi := range node.Table.Rows[ri].Cells[ci] {
+								p := &node.Table.Rows[ri].Cells[ci][pi]
+								if p.SourceSlot == "master/book2/en/v1/t11/r2/c2/p1" {
+									p.Runs[0].Text += " changed"
+								}
+							}
+						}
+					}
+				}
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, ReaderOptions{Book2: &Book2{}}); err == nil || out.Len() != 0 {
+				t.Fatalf("changed %s produced parent output: %v", kind, err)
+			}
+		})
+	}
+}
+
+func TestParentBook2ProseKeepsUnrelatedAndSourceTaggedContent(t *testing.T) {
+	text := parentBook2ModuleText["B2-44"][0].Source
+	for _, tc := range []struct {
+		name, code, role, source string
+		book                     int
+		language                 string
+	}{
+		{"other module", "B2-08", "", "", 2, "en"},
+		{"source tagged", "B2-44", "", "exact-source", 2, "en"},
+		{"warning", "B2-44", "warning-body", "", 2, "en"},
+		{"other book", "B2-44", "", "", 1, "en"},
+		{"other language", "B2-44", "", "", 2, "bn"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			block := nativeText(text)
+			block.Role, block.Source = tc.role, tc.source
+			doc := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: tc.book, Language: tc.language}, Nodes: []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: tc.code, Content: bookdocx.Module{Blocks: []bookdocx.Block{block}}}}}}
+			before, _ := json.Marshal(doc)
+			if err := prepareParentBook2Prose(&doc); err != nil {
+				t.Fatal(err)
+			}
+			after, _ := json.Marshal(doc)
+			if !bytes.Equal(before, after) {
+				t.Fatal("unrelated or source content changed")
+			}
+		})
+	}
+	for i := 16; i <= 22; i++ {
+		code := fmt.Sprintf("B2-%02d", i)
+		text := "Source case ingredients have no verified food-group crosswalk and are not assigned to these groups by numeric ingredient suffix."
+		if parentBook2ModuleProse(code, text) != "Ingredients without verified food-group information are not assigned to these groups." {
+			t.Fatalf("mixed source collection gap lost at %s", code)
+		}
+	}
+	if parentBook2ModuleProse("B2-44", text+" Recorded warning: 0.30 g.") != text+" Recorded warning: 0.30 g." {
+		t.Fatal("changed native text was partially rewritten")
+	}
+}

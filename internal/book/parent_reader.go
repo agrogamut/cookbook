@@ -40,6 +40,9 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 	if err := prepareParentTechnical(&out); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
+	if err := prepareParentBook2Prose(&out); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	if err := prepareParentNavigation(&out, labels); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
@@ -174,10 +177,11 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 				t.Rows[0][0] = t.Rows[0][1]
 			}
 			for ri := range t.Rows {
+				if len(t.Rows[ri]) == 2 && t.Rows[ri][0] == "Derived formula" {
+					t.Rows[ri][0] = "Nutrition calculation (derived)"
+					t.Rows[ri][1] = parentNutritionFormula(t.Rows[ri][1])
+				}
 				for ci, text := range t.Rows[ri] {
-					if ci == 1 && len(t.Rows[ri]) == 2 && t.Rows[ri][0] == "Derived formula" {
-						text = parentNutritionFormula(text)
-					}
 					if label, ok := parentFieldLabels[text]; ok {
 						text = label
 					}
