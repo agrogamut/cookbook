@@ -58,7 +58,7 @@
     </tbody>
   </table>
 
-  {{ if or .HoneyRule .ChokingHazards }}
+  {{ if or .HoneyRule .ChokingHazards .FeedingSafetySources .FeedingSafetyGap }}
   <h3>General feeding safety for babies and young children</h3>
   {{ with .HoneyRule }}<p><strong>Honey.</strong> {{ . }}</p>{{ end }}
   {{ if .FeedingSafetySources }}
@@ -69,19 +69,13 @@
     {{ if and (eq .StageCode "AF00") .HardExclusion }}<tr><th>Source limitation</th><td>{{ .HardExclusion }}</td></tr>{{ end }}
     <tr><th>Source review status</th><td>{{ .ReviewStatus }}</td></tr>
   </tbody></table>
+  {{ else }}
+  <p>{{ .FeedingSafetyGap }}</p>
   {{ end }}
   {{ else }}
-  {{ with .ChokingHazards }}
-  <ul>
-    {{ range . }}<li>{{ . }}</li>{{ end }}
-  </ul>
-  {{ end }}
+  <p>{{ .FeedingSafetyGap }}</p>
   {{ end }}
   {{ end }}
 
-  <div class="note warning">
-    <h3>Safety</h3>
-    <p>These rules apply to every recipe in this book, regardless of which chapter it sits in.</p>
-  </div>
 </section>
 {{ end }}

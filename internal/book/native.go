@@ -494,7 +494,6 @@ func nativeSafety(b Book2) []bookdocx.Block {
 	if len(b.SafetySOP) == 0 {
 		out = append(out, nativeText("No applicable food-safety SOP was assembled from the provider corpus."))
 	}
-	out = append(out, nativeText("These rules apply to every recipe in this book, regardless of which chapter it sits in."))
 	return out
 }
 

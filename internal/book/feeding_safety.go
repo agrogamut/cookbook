@@ -1,15 +1,31 @@
 package book
 
 import (
-	"strings"
+	"fmt"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
+const missingFeedingSafetyGuidance = "No feeding-stage choking guidance is available for the recorded age."
+
+func (b Book2) FeedingSafetyGap() string {
+	if len(b.FeedingSafetyGuidance()) == 0 {
+		return missingFeedingSafetyGuidance
+	}
+	return ""
+}
+
+func validateParentFeedingSafety(options ReaderOptions) error {
+	if b := options.Book2; b != nil && len(b.FeedingSafetySources) == 0 && len(b.ChokingHazards) > 0 {
+		return fmt.Errorf("parent feeding safety source age scope is unavailable")
+	}
+	return nil
+}
+
 func nativeFeedingSafety(b Book2) []bookdocx.Block {
 	blocks := []bookdocx.Block{nativeText(b.HoneyRule)}
-	if len(b.FeedingSafetySources) == 0 {
-		return append(blocks, nativeText(strings.Join(b.ChokingHazards, "\n")))
+	if gap := b.FeedingSafetyGap(); gap != "" {
+		return append(blocks, nativeText(gap))
 	}
 	for _, stage := range b.FeedingSafetyGuidance() {
 		rows := [][]string{{"Age", stage.DisplayAge}, {"Choking safety", stage.ChokingControl}}

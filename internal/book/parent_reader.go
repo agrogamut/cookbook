@@ -136,6 +136,13 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 			out = append(out, block)
 			continue
 		}
+		omit, err := parentSafetyBlockOmission(block, options, slot)
+		if err != nil {
+			return nil, err
+		}
+		if omit {
+			continue
+		}
 		if p := block.Paragraph; p != nil {
 			parentIngredientRuns(p, options, recipeID, language)
 			var combined strings.Builder

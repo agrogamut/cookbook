@@ -75,6 +75,9 @@ func newParentLabels(options ReaderOptions) (*parentLabels, error) {
 	}
 	if b := options.Book2; b != nil {
 		p.know(b.Metadata.ReleaseID)
+		for _, row := range b.SafetySOP {
+			p.know(row.SOPID)
+		}
 		for _, meal := range b.MealSections {
 			p.add(meal.MealCategoryID, meal.Title)
 			for _, card := range meal.Recipes {
@@ -111,6 +114,9 @@ func newParentLabels(options ReaderOptions) (*parentLabels, error) {
 		}
 	}
 	if err := validateParentRecordedOptions(options, p); err != nil {
+		return nil, err
+	}
+	if err := validateParentFeedingSafety(options); err != nil {
 		return nil, err
 	}
 	return p, nil

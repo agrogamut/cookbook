@@ -78,8 +78,12 @@ type renderContext struct {
 // preview and the source chromedp prints, so there is exactly one rendering of a book and no
 // way for preview and print to disagree.
 func RenderHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
+	parentData, err := parentLegacySafety(data)
+	if err != nil {
+		return err
+	}
 	var out bytes.Buffer
-	if err := renderBookHTML(&out, kind, meta, parentLegacyIngredients(parentLegacyTargets(data), meta.Language)); err != nil {
+	if err := renderBookHTML(&out, kind, meta, parentLegacyIngredients(parentLegacyTargets(parentData), meta.Language)); err != nil {
 		return err
 	}
 	return renderParentLegacy(w, out.Bytes(), data)

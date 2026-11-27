@@ -92,7 +92,7 @@ func TestFeedingSafetyUsesExactAgeBoundsAndSourceRows(t *testing.T) {
 func TestFeedingSafetyNativeAndLegacyKeepAgeScopeAndHold(t *testing.T) {
 	sources := feedingSafetySourceFixture(t)
 	const honey = "No honey before 12 months of age."
-	for _, age := range []int{0, 5, 6, 36} {
+	for _, age := range []int{0, 5, 6, 36, 217} {
 		for _, held := range []bool{false, true} {
 			t.Run(fmt.Sprintf("age=%d/held=%t", age, held), func(t *testing.T) {
 				s, set := pairReferenceFixture(t)
@@ -101,6 +101,10 @@ func TestFeedingSafetyNativeAndLegacyKeepAgeScopeAndHold(t *testing.T) {
 				set.Book2.HoneyRule = honey
 				set.Book2.FeedingSafetySources = sources
 				selected := set.Book2.FeedingSafetyGuidance()
+				selectedID := ""
+				if len(selected) > 0 {
+					selectedID = selected[0].StageCode
+				}
 				set.Book2.ChokingHazards = feedingChokingControls(selected)
 				if held {
 					s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
@@ -123,11 +127,17 @@ func TestFeedingSafetyNativeAndLegacyKeepAgeScopeAndHold(t *testing.T) {
 				for route, output := range map[string]string{"native": native.String(), "legacy": legacy.String()} {
 					text := compactNodeText(parseParentHTML(t, output))
 					for _, source := range sources {
-						if strings.Contains(text, source.ChokingControl) != (source.StageCode == selected[0].StageCode) {
+						if strings.Contains(text, source.ChokingControl) != (source.StageCode == selectedID) {
 							t.Fatalf("%s wrong source control visibility: %s", route, source.StageCode)
 						}
 					}
-					for _, exact := range []string{selected[0].DisplayAge, selected[0].ReviewStatus, honey} {
+					want := []string{honey}
+					if len(selected) > 0 {
+						want = append(want, selected[0].DisplayAge, selected[0].ReviewStatus)
+					} else {
+						want = append(want, missingFeedingSafetyGuidance)
+					}
+					for _, exact := range want {
 						if !strings.Contains(text, exact) {
 							t.Fatalf("%s lost source scope or status: %q", route, exact)
 						}
@@ -135,7 +145,7 @@ func TestFeedingSafetyNativeAndLegacyKeepAgeScopeAndHold(t *testing.T) {
 					if age <= 5 && !strings.Contains(text, selected[0].HardExclusion) {
 						t.Fatalf("%s lost clinician-direction qualifier", route)
 					}
-					if strings.Contains(text, "Across the age ranges this book covers") || strings.Contains(text, "these are worth avoiding or modifying regardless") {
+					if strings.Contains(text, "Across the age ranges this book covers") || strings.Contains(text, "these are worth avoiding or modifying regardless") || strings.Contains(text, "These rules apply to every recipe in this book") {
 						t.Fatalf("%s generalized source applicability", route)
 					}
 					if strings.Contains(text, models.SwallowingReviewMessage) != held || strings.Contains(text, "Synthetic reference dish") == held {
@@ -169,5 +179,37 @@ func TestFeedingSafetyUnknownSelectedSourceBlocksParentOutput(t *testing.T) {
 	}
 	if err := RenderHTML(&legacy, Kind2, b.Metadata, b); err == nil || legacy.Len() != 0 {
 		t.Fatalf("legacy emitted unresolved source: %v", err)
+	}
+}
+
+func TestFeedingSafetyMissingSourceTableIsNotAnUnscopedFallback(t *testing.T) {
+	for _, oldControl := range []string{"", "Complementary-food recipes must be blocked."} {
+		b := Book2{Metadata: Metadata{Language: "en"}, Child: ChildSummary{AgeMonths: 36}}
+		if oldControl != "" {
+			b.ChokingHazards = []string{oldControl}
+		}
+		doc := readerFixture(t, 2, "en")
+		for _, node := range doc.Nodes {
+			if node.Module != nil && node.Module.Code == "B2-08" {
+				node.Module.Content = bookdocx.Module{Blocks: nativeFeedingSafety(b)}
+			}
+		}
+		var native, legacy bytes.Buffer
+		nativeErr := RenderReaderHTML(&native, doc, ReaderOptions{Book2: &b})
+		legacyErr := RenderHTML(&legacy, Kind2, b.Metadata, b)
+		if oldControl != "" {
+			if nativeErr == nil || legacyErr == nil || native.Len()+legacy.Len() != 0 {
+				t.Fatal("old warning without source age scope produced parent output")
+			}
+			continue
+		}
+		if nativeErr != nil || legacyErr != nil {
+			t.Fatalf("empty source table did not produce an honest gap: %v %v", nativeErr, legacyErr)
+		}
+		for _, output := range []string{native.String(), legacy.String()} {
+			if !strings.Contains(compactNodeText(parseParentHTML(t, output)), missingFeedingSafetyGuidance) {
+				t.Fatal("missing source table was silent")
+			}
+		}
 	}
 }

@@ -1,0 +1,37 @@
+{
+  "file": "MadamGY_Allergy_Safety_Master_V1.xlsx",
+  "sha256": "16901dffb1e054e466678ac6f33e764cce8e2f671ca33a8ab9128d87b42a26d3",
+  "sheet": "Food Safety SOP",
+  "rows": [
+    {
+      "row": 7,
+      "sop_id": "FS-004",
+      "area": "Hand hygiene",
+      "rule": "Recipe SOP should begin from clean hands/surface where meaningful",
+      "engine_check": "SOP completeness",
+      "recipe_output_requirement": "Short hygiene instruction in master template",
+      "failure_action": "Hold for review",
+      "status": "Draft"
+    },
+    {
+      "row": 9,
+      "sop_id": "FS-006",
+      "area": "Storage",
+      "rule": "Perishable prepared foods require storage/reheating note",
+      "engine_check": "Storage_Instructions",
+      "recipe_output_requirement": "Include storage/reheating field",
+      "failure_action": "Hold for review",
+      "status": "Draft"
+    },
+    {
+      "row": 11,
+      "sop_id": "FS-008",
+      "area": "Leftovers",
+      "rule": "Recipe master must define whether leftover storage is allowed",
+      "engine_check": "Leftover_Policy",
+      "recipe_output_requirement": "Storage duration/handling must be clinically/culinarily approved",
+      "failure_action": "Hold for review",
+      "status": "Draft"
+    }
+  ]
+}
