@@ -440,7 +440,7 @@ func (n *NativeSet) nativeCaptureBindings(_ profile.Stored, set Set) {
 		blocks := n.Books[pair.book-1].Modules[key].Blocks
 		source := nativeObjectHash(set.Book2.SafetySOP)
 		if pair.module == 8 {
-			source = nativeObjectHash([]any{set.Book2.HoneyRule, set.Book2.ChokingHazards})
+			source = nativeObjectHash([]any{set.Book2.HoneyRule, set.Book2.ChokingHazards, set.Book2.FeedingSafetySources})
 		}
 		n.nativeOwnBlocks(nativeModulePath(pair.book, key), blocks, 0, nativeFallbackOwner{Source: "provider-food-safety", Revision: source, Field: key}, true)
 	}

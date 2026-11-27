@@ -101,7 +101,7 @@ func assembleHeldBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored
 	if err != nil {
 		return Book2{}, fmt.Errorf("book: held food safety: %w", err)
 	}
-	honey, choking, err := loadFeedingSafetyGuidance(ctx, pool)
+	honey, feedingSafetySources, err := loadFeedingSafetyGuidance(ctx, pool)
 	if err != nil {
 		return Book2{}, fmt.Errorf("book: held feeding safety: %w", err)
 	}
@@ -113,7 +113,8 @@ func assembleHeldBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored
 		RecipeHold: hold,
 		Metadata:   Metadata{Title: "My Child's Personalized Recipe Book", BookVersion: "V1", GenerationDate: asOf, Language: bookLanguage(s.LanguageID), Logo: logoDataURI},
 		Child:      ChildSummary{DisplayName: s.DisplayName, AgeMonths: cp.AgeMonths, AgeLabel: ageLabel(cp.AgeMonths), FoodPractice: foodPractice, AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens), AllergenScreeningWarning: allergenScreeningWarning(gaps), SuspectedAllergenWarning: suspected},
-		SafetySOP:  safety, HoneyRule: honey, ChokingHazards: choking, SignoffCredits: signoffCredits(),
+		SafetySOP:  safety, HoneyRule: honey, ChokingHazards: feedingChokingControls(selectFeedingSafetyStages(cp.AgeMonths, feedingSafetySources)),
+		FeedingSafetySources: feedingSafetySources, SignoffCredits: signoffCredits(),
 		MealSections: []MealSection{},
 	}, nil
 }

@@ -671,25 +671,26 @@ type MealSection struct {
 // nil here whenever the selected recipes cannot fill seven days without repetition beyond
 // what the provider's diversity target allows.
 type Book2 struct {
-	SelectionRuns []SelectionRun `json:"selection_runs"`
-	FallbackAttempts []FallbackAttempt `json:"fallback_attempts"`
-	RecipeHold   *models.RecipeHold `json:"recipe_hold,omitempty"`
-	Metadata     Metadata           `json:"book_metadata"`
-	Child        ChildSummary       `json:"child_recipe_profile"`
-	SafetySOP    []SafetyGuideline  `json:"safety_sop"`
-	MealSections []MealSection      `json:"meal_sections"`
-	RotationPlan *RotationPlan      `json:"rotation_plan"`
-	// HoneyRule and ChokingHazards are derived from age_feeding_stage_master -- general infant
-	// feeding safety, static across every book, not this child's own row. See
-	// loadFeedingSafetyGuidance in book2.go for how each is built and what makes it safe to
-	// state generically rather than per-age. HoneyRule is "" when the source rows do not agree
-	// on a single threshold -- an honest gap rather than a guessed one.
-	HoneyRule      string   `json:"honey_rule,omitempty"`
-	ChokingHazards []string `json:"choking_hazards,omitempty"`
+	SelectionRuns    []SelectionRun     `json:"selection_runs"`
+	FallbackAttempts []FallbackAttempt  `json:"fallback_attempts"`
+	RecipeHold       *models.RecipeHold `json:"recipe_hold,omitempty"`
+	Metadata         Metadata           `json:"book_metadata"`
+	Child            ChildSummary       `json:"child_recipe_profile"`
+	SafetySOP        []SafetyGuideline  `json:"safety_sop"`
+	MealSections     []MealSection      `json:"meal_sections"`
+	RotationPlan     *RotationPlan      `json:"rotation_plan"`
+	// Full source stages retain age bounds and qualifiers behind the selected controls.
+	HoneyRule            string     `json:"honey_rule,omitempty"`
+	ChokingHazards       []string   `json:"choking_hazards,omitempty"`
+	FeedingSafetySources []AgeStage `json:"feeding_safety_sources,omitempty"`
 	// SignoffCredits is Book 2's sign-off card list -- deliberately the same four cards Book 1
 	// prints (signoffCredits in book1.go), not a separate two-role Director/Dietitian set. Both
 	// books are one consultation's paperwork for one child, so one card set covers both.
 	SignoffCredits []CreditRow `json:"signoff_credits"`
+}
+
+func (b Book2) FeedingSafetyGuidance() []AgeStage {
+	return selectFeedingSafetyStages(b.Child.AgeMonths, b.FeedingSafetySources)
 }
 
 // SafetyGuideline is one row of the provider's food_safety_sop table, joined to

@@ -252,7 +252,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	}
 	partial(2, 6, "Source allergen tags are retained per recipe. No validated ingredient-substitution crosswalk was supplied.")
 	put(2, 7, safety...)
-	put(2, 8, nativeText(set.Book2.HoneyRule), nativeText(strings.Join(set.Book2.ChokingHazards, "\n")))
+	put(2, 8, nativeFeedingSafety(set.Book2)...)
 	for _, pair := range []struct {
 		module int
 		meals  []string

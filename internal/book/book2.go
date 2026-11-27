@@ -163,7 +163,7 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		return Book2{}, nil, fmt.Errorf("book: load food safety sop: %w", err)
 	}
 
-	honeyRule, chokingHazards, err := loadFeedingSafetyGuidance(ctx, pool)
+	honeyRule, feedingSafetySources, err := loadFeedingSafetyGuidance(ctx, pool)
 	if err != nil {
 		return Book2{}, nil, fmt.Errorf("book: load feeding safety guidance: %w", err)
 	}
@@ -361,12 +361,13 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 			SuspectedAllergenWarning: suspectedWarning,
 			NutritionTargetReason:    res.TargetReason,
 		},
-		SafetySOP:      safetySOP,
-		HoneyRule:      honeyRule,
-		ChokingHazards: chokingHazards,
-		MealSections:   sections,
-		RotationPlan:   nil,
-		SignoffCredits: signoffCredits(),
+		SafetySOP:            safetySOP,
+		HoneyRule:            honeyRule,
+		FeedingSafetySources: feedingSafetySources,
+		ChokingHazards:       feedingChokingControls(selectFeedingSafetyStages(cp.AgeMonths, feedingSafetySources)),
+		MealSections:         sections,
+		RotationPlan:         nil,
+		SignoffCredits:       signoffCredits(),
 	}
 	return b, skipped, nil
 }
@@ -507,24 +508,9 @@ func loadFoodSafetySOP(ctx context.Context, pool *pgxpool.Pool) ([]SafetyGuideli
 	return out, nil
 }
 
-// loadFeedingSafetyGuidance derives two static, generic (not per-child) facts from
-// age_feeding_stage_master -- real per-stage columns the engine already reads for ranking,
-// never rendered as guidance before this. Static across every book: this is general infant-
-// feeding safety, not this child's own row.
-//
-// honeyRule is a documented derivation, not a hardcoded fact: it checks that every one of the
-// table's stages agrees on a single threshold (excluded below 12 months, allowed at or after)
-// before stating it as one sentence, and returns "" -- an honest gap, never a guessed
-// threshold -- if a future row ever disagrees with that pattern. This is the hard rule's third
-// category applied literally: the formula is "confirm the real per-stage rows imply one
-// threshold, then state the threshold," the source is age_feeding_stage_master, and the check
-// is right here rather than assumed.
-//
-// chokingHazards is not a derivation -- it is the distinct, verbatim key_choking_control text
-// from every stage the table itself flags "High" or "Moderate-High" (a plain string match,
-// verified live: 4 distinct rows), presented as a list rather than merged into one invented
-// sentence, so nothing is stated more precisely than the source data actually says.
-func loadFeedingSafetyGuidance(ctx context.Context, pool *pgxpool.Pool) (honeyRule string, chokingHazards []string, err error) {
+// Honey is stated generically only when every source stage agrees on its threshold.
+// Choking controls retain their age-scoped source rows instead of flattening all stages.
+func loadFeedingSafetyGuidance(ctx context.Context, pool *pgxpool.Pool) (honeyRule string, stages []AgeStage, err error) {
 	rows, err := pool.Query(ctx, `
 		SELECT age_from_months, coalesce(honey_rule, '')
 		FROM age_feeding_stage_master
@@ -569,27 +555,42 @@ func loadFeedingSafetyGuidance(ctx context.Context, pool *pgxpool.Pool) (honeyRu
 		honeyRule = "No honey before 12 months of age."
 	}
 
-	hazardRows, err := pool.Query(ctx, `
-		SELECT DISTINCT key_choking_control
+	hazardRows, err := pool.Query(ctx, `SELECT `+ageStageColumns+`
 		FROM age_feeding_stage_master
-		WHERE choking_risk_level ILIKE '%high%'
-		  AND key_choking_control IS NOT NULL AND key_choking_control <> ''
-		ORDER BY key_choking_control`)
+		ORDER BY age_from_months, stage_code`)
 	if err != nil {
 		return "", nil, fmt.Errorf("query choking hazards: %w", err)
 	}
 	defer hazardRows.Close()
 	for hazardRows.Next() {
-		var h string
-		if err := hazardRows.Scan(&h); err != nil {
+		stage, err := scanAgeStage(hazardRows)
+		if err != nil {
 			return "", nil, fmt.Errorf("scan choking hazard: %w", err)
 		}
-		chokingHazards = append(chokingHazards, h)
+		stages = append(stages, *stage)
 	}
 	if err := hazardRows.Err(); err != nil {
 		return "", nil, fmt.Errorf("choking hazard rows: %w", err)
 	}
-	return honeyRule, chokingHazards, nil
+	return honeyRule, stages, nil
+}
+
+func selectFeedingSafetyStages(ageMonths int, sources []AgeStage) []AgeStage {
+	var selected []AgeStage
+	for _, source := range sources {
+		if source.AgeFrom <= ageMonths && ageMonths <= source.AgeTo && source.ChokingControl != "" {
+			selected = append(selected, source)
+		}
+	}
+	return selected
+}
+
+func feedingChokingControls(sources []AgeStage) []string {
+	var controls []string
+	for _, source := range sources {
+		controls = append(controls, source.ChokingControl)
+	}
+	return controls
 }
 
 // loadMealCategories reads every row of meal_category_target, real provider data, all seven of
