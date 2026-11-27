@@ -25,7 +25,11 @@ func TestReaderPageFlowShortModuleJoinsFollowingChapter(t *testing.T) {
 		for _, tc := range []struct {
 			code  string
 			pages int
-		}{{"B1-08", 1}, {"B1-13", 1}, {"B1-30", 1}, {"B1-07", 2}, {"B2-08", 2}} {
+		}{
+			{"B1-04", 1}, {"B1-08", 1}, {"B1-13", 1}, {"B1-25", 1}, {"B1-30", 1},
+			{"B1-36", 1}, {"B1-41", 1}, {"B1-46", 1}, {"B1-54", 1}, {"B1-58", 1},
+			{"B2-42", 1}, {"B2-49", 1}, {"B1-07", 2}, {"B2-08", 2},
+		} {
 			code := tc.code
 			t.Run(language+"/"+code, func(t *testing.T) {
 				blocks := []bookdocx.Block{nativeText("EXACT-GAP no recorded assessment 0.005 g")}
@@ -57,7 +61,7 @@ func TestReaderPageFlowShortModuleJoinsFollowingChapter(t *testing.T) {
 
 func TestReaderPageFlowPreservesDedicatedSourcePage(t *testing.T) {
 	defer ShutdownBrowser()
-	for _, code := range []string{"B1-08", "B1-13", "B1-30"} {
+	for _, code := range []string{"B1-04", "B1-08", "B1-13", "B1-25", "B1-30", "B1-36", "B1-41", "B1-46", "B1-54", "B1-58", "B2-42", "B2-49"} {
 		t.Run(code, func(t *testing.T) {
 			body := `<section class="reader-module" data-module="` + code + `"><p>SOURCE-GAP</p></section><div class="reader-source-page"><h2>DEDICATED-SOURCE</h2><p>EXACT-SOURCE</p></div>`
 			_, pages := readerNativePDF(t, "en", body)
@@ -65,6 +69,59 @@ func TestReaderPageFlowPreservesDedicatedSourcePage(t *testing.T) {
 				t.Fatalf("dedicated source page changed: %q", pages)
 			}
 		})
+	}
+}
+
+func TestReaderPageFlowChapterTailContinuation(t *testing.T) {
+	defer ShutdownBrowser()
+	for _, language := range []string{"en", "bn", "hi"} {
+		for _, code := range []string{"B1-58", "B2-49"} {
+			t.Run(language+"/"+code, func(t *testing.T) {
+				number := 1
+				if strings.HasPrefix(code, "B2-") {
+					number = 2
+				}
+				doc := readerFixture(t, number, language)
+				var rows [][]string
+				for i := range 37 {
+					rows = append(rows, []string{fmt.Sprintf("ROW-%03d", i+1), ""})
+				}
+				start, end := -1, -1
+				for i, node := range doc.Nodes {
+					if node.Module != nil && node.Module.Code == code {
+						start = i
+						node.Module.Content = bookdocx.Module{Blocks: []bookdocx.Block{nativeWritingTable([]string{"Date", "Recorded note"}, rows, 0)}}
+					}
+					if start >= 0 && i > start && node.Paragraph != nil && node.Paragraph.Style == "Heading1" {
+						end = i + 1
+						break
+					}
+				}
+				if start < 0 || end <= start {
+					t.Fatal("source chapter boundary missing")
+				}
+				doc.Nodes = doc.Nodes[start:end]
+				doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Paragraph: &bookdocx.ReaderParagraph{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "FOLLOWING-CONTENT 12.50 mL"}}}}})
+				before, _ := json.Marshal(doc)
+				body := string(readerBody(doc, readerTestLocale(t, language)))
+				if strings.Count(body, `class="write-line"`) != 37 {
+					t.Fatal("continuation writing fields changed")
+				}
+				_, pages := readerNativePDF(t, language, body)
+				if len(pages) < 2 || !strings.Contains(pages[len(pages)-1], "ROW-037") || !strings.Contains(pages[len(pages)-1], "FOLLOWING-CONTENT 12.50 mL") {
+					t.Fatalf("chapter did not share the long table's final page: %q", pages)
+				}
+				for i := range 37 {
+					if strings.Count(strings.Join(pages, "\n"), fmt.Sprintf("ROW-%03d", i+1)) != 1 {
+						t.Fatalf("row %d lost or duplicated", i+1)
+					}
+				}
+				after, _ := json.Marshal(doc)
+				if !bytes.Equal(before, after) {
+					t.Fatal("continuation changed source nodes")
+				}
+			})
+		}
 	}
 }
 

@@ -44,8 +44,12 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-chapter { break-before: page; }
 /* Suppressed navigation leaves the hold notice immediately before the next chapter. */
 .reader-flow .reader-module[data-module=B1-03] + .reader-chapter { break-before: auto; }
-/* Let short feeding and monitoring continuations share the following fixed page. */
-.reader-flow .reader-module:is([data-module=B1-08], [data-module=B1-13], [data-module=B1-30]) + .reader-chapter { break-before: auto; }
+/* Let short chapter tails share the following page without shrinking their content. */
+.reader-flow .reader-module:is(
+  [data-module=B1-04], [data-module=B1-08], [data-module=B1-13], [data-module=B1-25],
+  [data-module=B1-30], [data-module=B1-36], [data-module=B1-41], [data-module=B1-46],
+  [data-module=B1-54], [data-module=B1-58], [data-module=B2-42], [data-module=B2-49]
+) + .reader-chapter { break-before: auto; }
 .reader-flow .reader-bullet { padding-left: 5mm; }
 .reader-flow .reader-bullet::before { content: "\2022  "; }
 .reader-flow section + section { margin-top: 6mm; }

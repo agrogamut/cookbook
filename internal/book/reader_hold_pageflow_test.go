@@ -90,7 +90,7 @@ func TestReaderPageFlowHeldNoticeJoinsFollowingChapter(t *testing.T) {
 					return -1
 				}
 				noticePage, chapterPage := pageOf(noticeTitle), pageOf(chapter)
-				if noticePage < 0 || chapterPage < 0 || (noticePage == chapterPage) != held {
+				if noticePage < 0 || chapterPage < 0 || noticePage != chapterPage {
 					t.Fatalf("held=%v notice page=%d chapter page=%d: %q", held, noticePage+1, chapterPage+1, pages)
 				}
 				if held && (strings.Count(compact(strings.Join(pages, "")), compact(models.SwallowingReviewMessage)) != 1 || strings.Contains(body, `class="recipe reader-recipe"`)) {
