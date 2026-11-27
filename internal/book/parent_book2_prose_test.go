@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/casesource"
 )
 
 func TestParentBook2ProseActualNativeOutput(t *testing.T) {
@@ -67,6 +68,72 @@ func TestParentBook2ProseActualNativeOutput(t *testing.T) {
 	afterSet, _ := json.Marshal(set)
 	if !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeSet, afterSet) {
 		t.Fatal("parent presentation changed source document, provenance or recipe data")
+	}
+}
+
+func TestParentBook2ProsePartialCoverageAndMissingNutrition(t *testing.T) {
+	s, set := pairReferenceFixture(t)
+	partial := set.Book2.MealSections[0].Recipes[0]
+	partial.Title = "Synthetic partial coverage dish"
+	recorded := widestBook2().MealSections[0].Recipes[0]
+	partial.Nutrition, partial.Safety, partial.ReviewStatus = recorded.Nutrition, recorded.Safety, recorded.ReviewStatus
+	missing := set.Book2.MealSections[0].Recipes[0]
+	missing.Number, missing.RecipeID, missing.Title = 2, "SYNTHETIC-002", "Synthetic missing nutrition dish"
+	sourceCase := missing
+	sourceCase.Number, sourceCase.RecipeID, sourceCase.Title = 3, "SYNTHETIC-003", "Synthetic source case dish"
+	sourceCase.Source = casesource.CandidateSource
+	sourceCase.RecipeVersion = strings.Repeat("a", 64)
+	sourceCase.SourceCandidateID = casesource.CandidateID(sourceCase.RecipeVersion, sourceCase.RecipeID)
+	sourceCase.SourceRevision = &casesource.Citation{
+		ArchiveSHA256: sourceCase.RecipeVersion, MemberSHA256: strings.Repeat("b", 64), Workbook: "synthetic.xlsx",
+		Sheet: "Recipes", Row: 5, Case: 1, RecipeID: sourceCase.RecipeID,
+	}
+	sourceCase.SourceFields = map[string]string{"Nutrient_Gap": "Synthetic source-case ingredient matching gap."}
+	set.Book2.MealSections[0].Recipes = []RecipeCard{partial, missing, sourceCase}
+	var omissions []string
+	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
+	if len(omissions) != 0 || len(set.RecipeReferences) != 3 {
+		t.Fatalf("fixture references: %v", omissions)
+	}
+	beforeSet, _ := json.Marshal(set)
+	native := NativeBindings(s, set)
+	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	beforeDoc, _ := json.Marshal(doc)
+	if !bytes.Contains(beforeDoc, []byte(parentBook2ModuleText["B2-46"][0].Source)) {
+		t.Fatal("actual nutrition summary source missing")
+	}
+	var rendered bytes.Buffer
+	if err := RenderReaderHTML(&rendered, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+		t.Fatal(err)
+	}
+	visible := compactNodeText(parseParentHTML(t, rendered.String()))
+	for _, want := range []string{
+		partial.Title, partial.Safety, partial.ReviewStatus, missing.Title, sourceCase.Title, "Energy kcal", "Protein g", "Iron mg", "Calcium mg",
+		"296", "13.7", "6.0", "253", "175 g", "0.54", "54%", "Nutrition calculation (derived)", parentIngredientFormula,
+		"Calculated nutrition values are shown where available, together with the ingredient weight and verified coverage.",
+		"Nutrition estimates from the supplied cases lack verified ingredient matches and are not presented as verified nutrition.",
+		"Nutrition information gap", sourceCase.SourceFields["Nutrient_Gap"],
+	} {
+		if !strings.Contains(visible, want) {
+			t.Errorf("lost partial value, source-case scope or explicit gap: %q", want)
+		}
+	}
+	if strings.Count(visible, "Verified recipe nutrition is unavailable.") != 2 {
+		t.Error("missing-nutrition notice must apply to the two missing recipes only")
+	}
+	if strings.Count(visible, "Nutrition calculation (derived)") != 1 {
+		t.Error("calculated nutrition must remain present for the partial-coverage recipe only")
+	}
+	if strings.Contains(visible, "Nutrition information remains unavailable where ingredient details have not been verified.") {
+		t.Error("summary incorrectly equates partial verification with absent nutrition")
+	}
+	afterDoc, _ := json.Marshal(doc)
+	afterSet, _ := json.Marshal(set)
+	if !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeSet, afterSet) {
+		t.Fatal("parent presentation changed raw nutrition, formula, coverage or source data")
 	}
 }
 
