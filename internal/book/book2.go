@@ -909,7 +909,7 @@ func nutritionTags(clinicalTag, growthTarget string, coverage *float64, fullyVer
 		if *fullyVerified {
 			tags = append(tags, "Nutrition: fully IFCT-verified")
 		} else if coverage != nil {
-			tags = append(tags, fmt.Sprintf("Nutrition: %.0f%% IFCT-verified by mass", *coverage*100))
+			tags = append(tags, fmt.Sprintf("Nutrition: %d%% IFCT-verified by mass", recipeCoveragePercent(*coverage, false)))
 		}
 	}
 	return tags
@@ -1065,7 +1065,7 @@ func recipeNutrition(energy, protein, iron, calcium, mass, coverage *float64,
 		EnergyKcal:  fmt.Sprintf("%.0f", *energy),
 		BasisG:      fmt.Sprintf("%.0f g", *mass),
 		Coverage:    *coverage,
-		CoveragePct: int(*coverage * 100),
+		CoveragePct: recipeCoveragePercent(*coverage, fullyVerified != nil && *fullyVerified),
 	}
 	if protein != nil {
 		n.ProteinG = fmt.Sprintf("%.1f", *protein)
@@ -1081,12 +1081,6 @@ func recipeNutrition(energy, protein, iron, calcium, mass, coverage *float64,
 	}
 	if formula != nil {
 		n.Formula = *formula
-	}
-	// A coverage that rounds up to 100% on a recipe the view did not mark fully verified
-	// would read as measured when it is not. The frontend suite pins the same rule on the
-	// console; it holds here for the same reason and on paper it is the harder one to undo.
-	if !n.FullyVerified && n.CoveragePct >= 100 {
-		n.CoveragePct = 99
 	}
 	return n
 }
