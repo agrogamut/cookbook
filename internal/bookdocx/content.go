@@ -55,14 +55,38 @@ func (b *budget) validateBlocks(blocks []Block) error {
 			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Paragraph == nil || blocks[i+1].Source != "" || blocks[i+1].Role != "" {
 				return fmt.Errorf("recipe reason heading requires its native explanation")
 			}
+		case "intro-heading":
+			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Role != "intro-body" {
+				return fmt.Errorf("intro heading requires its native body")
+			}
+		case "intro-body":
+			if block.Paragraph == nil || block.Source != "" || i == 0 || (blocks[i-1].Role != "intro-heading" && blocks[i-1].Role != "intro-body") {
+				return fmt.Errorf("intro body requires its native heading")
+			}
+		case "provenance-heading":
+			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Source != "" || blocks[i+1].Role != "" || blocks[i+1].Image != nil {
+				return fmt.Errorf("provenance heading requires native source details")
+			}
 		case "stage-heading":
 			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Role != "stage-table" || blocks[i+1].Table == nil {
 				return fmt.Errorf("stage heading requires its native table")
+			}
+		case "writing-heading":
+			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Role != "writing-table" {
+				return fmt.Errorf("writing heading requires its native table")
+			}
+		case "writing-table":
+			if i == 0 || blocks[i-1].Role != "writing-heading" || block.Source != "" || block.Table == nil || !block.Table.Header || !block.Table.Writable || len(block.Table.Rows) < 2 {
+				return fmt.Errorf("writing table requires its native heading and writing rows")
 			}
 		case "stage-table":
 			t := block.Table
 			if i == 0 || blocks[i-1].Role != "stage-heading" || blocks[i-1].Paragraph == nil || block.Source != "" || t == nil || t.Header || t.Writable || len(t.Rows) == 0 || len(t.Rows[0]) != 2 {
 				return fmt.Errorf("stage table requires its heading and native two-column records")
+			}
+		case "domain-heading":
+			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Role != "domain" || blocks[i+1].Source != "" {
+				return fmt.Errorf("domain heading requires its native source fields")
 			}
 		case "domain":
 			if block.Table == nil || len(block.Table.Rows) != 1 || len(block.Table.Rows[0]) != 5 {
@@ -122,6 +146,18 @@ func (b *budget) validateBlocks(blocks []Block) error {
 				return fmt.Errorf("table requires 1 to %d rows", MaxTableRows)
 			}
 			cols := len(t.Rows[0])
+			if len(t.Widths) > 0 {
+				total := 0
+				for _, width := range t.Widths {
+					if width < 1 || width > 100 {
+						return fmt.Errorf("invalid table column width")
+					}
+					total += width
+				}
+				if !t.Header || !t.Writable || block.Source != "" || len(t.Widths) != cols || total != 100 {
+					return fmt.Errorf("native writing widths must cover every column and total 100")
+				}
+			}
 			if cols < 1 || cols > 7 {
 				return fmt.Errorf("table requires 1 to 7 columns")
 			}

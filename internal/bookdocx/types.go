@@ -56,7 +56,8 @@ type Run struct {
 type Table struct {
 	Rows     [][]string
 	Header   bool
-	Writable bool `json:"Writable,omitempty"`
+	Writable bool  `json:"Writable,omitempty"`
+	Widths   []int `json:"Widths,omitempty"`
 }
 type Omission struct{ Module, Reason string }
 type Document struct {

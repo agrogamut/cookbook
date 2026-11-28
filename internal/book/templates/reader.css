@@ -46,9 +46,9 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-module[data-module=B1-03] + .reader-chapter { break-before: auto; }
 /* Let short chapter tails share the following page without shrinking their content. */
 .reader-flow .reader-module:is(
-  [data-module=B1-04], [data-module=B1-08], [data-module=B1-13], [data-module=B1-25],
+  [data-module=B1-04], [data-module=B1-08], [data-module=B1-13], [data-module=B1-18], [data-module=B1-25],
   [data-module=B1-30], [data-module=B1-36], [data-module=B1-41], [data-module=B1-46],
-  [data-module=B1-54], [data-module=B1-58], [data-module=B2-42], [data-module=B2-49]
+  [data-module=B1-49], [data-module=B1-54], [data-module=B1-58], [data-module=B2-08], [data-module=B2-42], [data-module=B2-49]
 ) + .reader-chapter { break-before: auto; }
 .book2 .reader-flow .reader-fixed-context:has(> colgroup > col:nth-child(3):last-child) + .reader-chapter { break-before: auto; }
 .reader-flow .reader-bullet { padding-left: 5mm; }

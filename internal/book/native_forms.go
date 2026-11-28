@@ -33,6 +33,8 @@ func nativePrescription(b Book1) []bookdocx.Block {
 		nativeWritingTable([]string{"Medicine", "Dose", "Frequency", "Duration", "Instruction"}, nil, 4),
 		nativeText("Priority recommendations"),
 	}
+	blocks[0].Role, blocks[1].Role = "intro-heading", "intro-body"
+	blocks[4].Role, blocks[5].Role = "writing-heading", "writing-table"
 	var rows [][]string
 	for _, label := range prescriptionPriorities {
 		rows = append(rows, []string{label, ""})
@@ -42,6 +44,12 @@ func nativePrescription(b Book1) []bookdocx.Block {
 		nativeWritingTable([]string{"Review date", "Next appointment", "Reports reviewed on"}, nil, 1),
 		nativeWritingTable([]string{"Doctor", "Signature", "Registration no.", "Date"}, nil, 1))
 	return blocks
+}
+
+func nativeWritingHeading(label string, table bookdocx.Block) []bookdocx.Block {
+	heading := nativeText(label)
+	heading.Role, table.Role = "writing-heading", "writing-table"
+	return []bookdocx.Block{heading, table}
 }
 
 func nativeSectionRows(s Section) []bookdocx.Block {
@@ -64,13 +72,21 @@ func nativeSectionRows(s Section) []bookdocx.Block {
 		values := []string{row.Label, row.Reference}
 		if s.TemplateID == "B1-PROFILE-01" {
 			values[1] = row.Note
+		} else if s.TemplateID == "B1-DEV-01" && row.Note != "" {
+			values[0] += "\n" + row.Note
 		} else if row.Note != "" {
 			blocks = append(blocks, nativeText(row.Label+": "+row.Note))
 		}
 		rows = append(rows, values)
 	}
 	if len(rows) > 0 {
-		blocks = append(blocks, nativeWritingTable(columns, rows, 0))
+		table := nativeWritingTable(columns, rows, 0)
+		if s.TemplateID == "B1-DEV-01" {
+			table.Table.Widths = []int{23, 28, 19, 14, 16}
+		} else if s.TemplateID == "B1-VAX-01" {
+			table.Table.Widths = []int{13, 29, 17, 17, 13, 11}
+		}
+		blocks = append(blocks, table)
 	}
 	if s.TemplateID == "B1-GROWTH-01" || len(s.Growth) > 0 {
 		rows = nil
@@ -112,6 +128,7 @@ func nativeWritingTable(columns []string, rows [][]string, blankRows int) bookdo
 
 func nativeTracker(t TrackerSpec) []bookdocx.Block {
 	b := []bookdocx.Block{nativeText(t.Title + ": " + t.Parameter), nativeText(t.Reference), nativeText(t.Frequency)}
+	b[0].Role, b[1].Role, b[2].Role = "intro-heading", "intro-body", "intro-body"
 	if t.Alarm != "" {
 		heading, body := nativeText("Warning: when this needs attention"), nativeText(t.Alarm)
 		heading.Role, body.Role = "tracker-warning-heading", "tracker-warning-body"
@@ -121,7 +138,11 @@ func nativeTracker(t TrackerSpec) []bookdocx.Block {
 		b = append(b, nativeText("Who reviews this: "+t.Review))
 	}
 	if len(t.Columns) > 0 {
-		b = append(b, nativeWritingTable(t.Columns, t.Prefilled, len(t.FlowRows())+len(t.TailRows())))
+		table := nativeWritingTable(t.Columns, t.Prefilled, len(t.FlowRows())+len(t.TailRows()))
+		if len(t.Columns) <= 7 {
+			table.Table.Widths = append([]int(nil), t.Widths...)
+		}
+		b = append(b, table)
 	}
 	return b
 }
@@ -166,7 +187,7 @@ func nativeStageDetails(s Section) []bookdocx.Block {
 		}
 	}
 	if s.Stage.Facet == "approach" {
-		b = append(b, nativeText("What happened at meals"), nativeWritingTable([]string{"Date", "What worked", "Food refused", "Behaviour at the meal"}, nil, 10))
+		b = append(b, nativeWritingHeading("What happened at meals", nativeWritingTable([]string{"Date", "What worked", "Food refused", "Behaviour at the meal"}, nil, 10))...)
 	}
 	return b
 }

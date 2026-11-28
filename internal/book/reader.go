@@ -17,7 +17,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
-const ReaderLayoutVersion = "ruled-flow-v5"
+const ReaderLayoutVersion = "ruled-flow-v6"
 
 type ReaderOptions struct {
 	Book1 *Book1
@@ -541,27 +541,32 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 			i++
 			continue
 		}
+		if b.Role == "intro-heading" {
+			var paragraphs []bookdocx.Paragraph
+			for i+1 < len(blocks) && blocks[i+1].Role == "intro-body" {
+				i++
+				paragraphs = append(paragraphs, *blocks[i].Paragraph)
+			}
+			out.WriteString(`<tr class="reader-intro-row"><td>` + readerReferenceIntro(*b.Paragraph, paragraphs) + `</td></tr>`)
+			continue
+		}
 		if b.Role == "stage-heading" {
 			readerRow(out, readerStageTable(*b.Paragraph, *blocks[i+1].Table))
 			i++
 			continue
 		}
+		if b.Role == "writing-heading" {
+			readerRow(out, readerWritingTable(*blocks[i+1].Table, *b.Paragraph))
+			i++
+			continue
+		}
 		if b.Role == "domain" {
-			row := b.Table.Rows[0]
-			for j, label := range []string{"What is typical", "Goal"} {
-				if row[j] != "" {
-					readerRow(out, `<p><strong>`+label+`:</strong> `+html.EscapeString(row[j])+`</p>`)
-				}
-			}
-			if row[2] != "" {
-				readerRow(out, readerCallout("warning", "when to seek advice", html.EscapeString(row[2])))
-			}
-			if row[3] != "" {
-				readerRow(out, `<p class="domain-referral"><strong>Who to approach:</strong> `+html.EscapeString(row[3])+`</p>`)
-			}
-			if row[4] != "" {
-				readerRow(out, `<p class="domain-limit">`+html.EscapeString(row[4])+`</p>`)
-			}
+			readerDomain(out, nil, *b.Table)
+			continue
+		}
+		if b.Role == "domain-heading" {
+			readerDomain(out, b.Paragraph, *blocks[i+1].Table)
+			i++
 			continue
 		}
 		if b.Role == "warning-heading" || b.Role == "note-heading" || b.Role == "tracker-warning-heading" {
@@ -794,7 +799,7 @@ func readerProvenance(out *strings.Builder, blocks []bookdocx.Block, context rea
 				text += run.Text
 			}
 		}
-		if context.recipes[text] {
+		if context.recipes[text] || block.Role == "provenance-heading" {
 			records = append(records, record{id: text})
 			continue
 		}
@@ -917,7 +922,7 @@ func readerTable(t bookdocx.Table) string {
 	return out.String()
 }
 
-func readerWritingTable(t bookdocx.Table) string {
+func readerWritingTable(t bookdocx.Table, headings ...bookdocx.Paragraph) string {
 	var out strings.Builder
 	var short [][]string
 	flush := func() {
@@ -925,10 +930,25 @@ func readerWritingTable(t bookdocx.Table) string {
 			return
 		}
 		class := "reader-data reader-writing"
+		if len(t.Widths) > 0 {
+			class += " reader-sized-writing"
+		}
 		if len(t.Rows[0]) == 3 && t.Rows[0][0] == "Row" && t.Rows[0][1] == "Field" && t.Rows[0][2] == "Recorded value" {
 			class += " reader-wide-form"
 		}
-		fmt.Fprintf(&out, `<table class="%s"><thead><tr>`, class)
+		fmt.Fprintf(&out, `<table class="%s">`, class)
+		if len(t.Widths) > 0 {
+			out.WriteString(`<colgroup>`)
+			for _, width := range t.Widths {
+				fmt.Fprintf(&out, `<col style="width:%d%%">`, width)
+			}
+			out.WriteString(`</colgroup>`)
+		}
+		out.WriteString(`<thead>`)
+		for _, heading := range headings {
+			fmt.Fprintf(&out, `<tr><th class="reader-writing-heading" colspan="%d" scope="colgroup">%s</th></tr>`, len(t.Rows[0]), readerRuns(heading))
+		}
+		out.WriteString(`<tr>`)
 		for _, label := range t.Rows[0] {
 			fmt.Fprintf(&out, `<th scope="col">%s</th>`, html.EscapeString(label))
 		}
@@ -958,7 +978,11 @@ func readerWritingTable(t bookdocx.Table) string {
 			identity += ". " + row[0]
 		}
 		for j, value := range row {
-			fmt.Fprintf(&out, `<table class="reader-compact reader-writing reader-field-value"><thead><tr><th>%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, html.EscapeString(identity), html.EscapeString(t.Rows[0][j]), readerWritingValue(value))
+			out.WriteString(`<table class="reader-compact reader-writing reader-field-value"><thead>`)
+			for _, heading := range headings {
+				out.WriteString(`<tr><th class="reader-writing-heading" scope="col">` + readerRuns(heading) + `</th></tr>`)
+			}
+			fmt.Fprintf(&out, `<tr><th>%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, html.EscapeString(identity), html.EscapeString(t.Rows[0][j]), readerWritingValue(value))
 		}
 	}
 	flush()

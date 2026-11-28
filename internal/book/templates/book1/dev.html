@@ -15,7 +15,7 @@
   <tbody>
     {{ range .Rows }}
     <tr>
-      <td>{{ .Label }}</td>
+      <td>{{ .Label }}{{ with .Note }}<br>{{ . }}{{ end }}</td>
       <td>{{ .Reference }}</td>
       {{/* Observation, date and concern are the parent's and clinician's to record, the same
            reason the vaccination tracker leaves its administration columns blank: a

@@ -26,9 +26,9 @@ func TestReaderPageFlowShortModuleJoinsFollowingChapter(t *testing.T) {
 			code  string
 			pages int
 		}{
-			{"B1-04", 1}, {"B1-08", 1}, {"B1-13", 1}, {"B1-25", 1}, {"B1-30", 1},
+			{"B1-04", 1}, {"B1-08", 1}, {"B1-13", 1}, {"B1-18", 1}, {"B1-49", 1}, {"B1-25", 1}, {"B1-30", 1},
 			{"B1-36", 1}, {"B1-41", 1}, {"B1-46", 1}, {"B1-54", 1}, {"B1-58", 1},
-			{"B2-42", 1}, {"B2-49", 1}, {"B1-07", 2}, {"B2-08", 2},
+			{"B2-42", 1}, {"B2-49", 1}, {"B1-07", 2}, {"B2-08", 1},
 		} {
 			code := tc.code
 			t.Run(language+"/"+code, func(t *testing.T) {
@@ -61,7 +61,7 @@ func TestReaderPageFlowShortModuleJoinsFollowingChapter(t *testing.T) {
 
 func TestReaderPageFlowPreservesDedicatedSourcePage(t *testing.T) {
 	defer ShutdownBrowser()
-	for _, code := range []string{"B1-04", "B1-08", "B1-13", "B1-25", "B1-30", "B1-36", "B1-41", "B1-46", "B1-54", "B1-58", "B2-42", "B2-49"} {
+	for _, code := range []string{"B1-04", "B1-08", "B1-13", "B1-18", "B1-49", "B1-25", "B1-30", "B1-36", "B1-41", "B1-46", "B1-54", "B1-58", "B2-08", "B2-42", "B2-49"} {
 		t.Run(code, func(t *testing.T) {
 			body := `<section class="reader-module" data-module="` + code + `"><p>SOURCE-GAP</p></section><div class="reader-source-page"><h2>DEDICATED-SOURCE</h2><p>EXACT-SOURCE</p></div>`
 			_, pages := readerNativePDF(t, "en", body)

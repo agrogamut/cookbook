@@ -419,7 +419,17 @@ func nativeSection(s Section) []bookdocx.Block {
 		return b
 	}
 	b = append(b, nativeText(s.BlockID+": "+s.Title))
-	for _, text := range append([]string{s.Subtitle, s.Purpose}, s.Covers...) {
+	for _, text := range []string{s.Subtitle, s.Purpose} {
+		if text != "" {
+			body := nativeText(text)
+			body.Role = "intro-body"
+			b = append(b, body)
+		}
+	}
+	if len(b) > 1 {
+		b[0].Role = "intro-heading"
+	}
+	for _, text := range s.Covers {
 		if text != "" {
 			b = append(b, nativeText(text))
 		}
@@ -430,6 +440,7 @@ func nativeSection(s Section) []bookdocx.Block {
 	b = append(b, nativeSectionRows(s)...)
 	for _, r := range s.Domains {
 		b = append(b, nativeText(r.ID+": "+r.Domain), nativeTable([]string{r.Reference, r.Goal, r.RedFlag, r.Referral, r.AILimit}))
+		b[len(b)-2].Role = "domain-heading"
 		b[len(b)-1].Role = "domain"
 		if r.AgeContext != "" {
 			b = append(b, nativeText(r.AgeContext))
@@ -611,7 +622,7 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 		} else {
 			b = append(b, nativeText("No recipe-specific storage or reheating rule was recorded; general provider SOPs are listed in B2-07."))
 		}
-		b = append(b, nativeText("When you cooked this"), nativeWritingTable([]string{"Tried on", "Amount accepted", "Response", "Parent note"}, nil, 2))
+		b = append(b, nativeWritingHeading("When you cooked this", nativeWritingTable([]string{"Tried on", "Amount accepted", "Response", "Parent note"}, nil, 2))...)
 	}
 	return b
 }
@@ -667,6 +678,7 @@ func nativeSources(b Book2, n *NativeSet) []bookdocx.Block {
 			seen[r.RecipeID] = true
 			start := len(out)
 			out = append(out, nativeText(r.RecipeID), nativeText("Source: "+r.Source), nativeText("Source review status: "+r.ReviewStatus))
+			out[start].Role = "provenance-heading"
 			if p := r.SourcePolicy; p != nil {
 				out = append(out, nativeText("Policy contract SHA256: "+p.ContractSHA256))
 				for _, a := range p.TextAmendments {

@@ -265,7 +265,7 @@ func copyModule(m Module) Module {
 				out[i].Paragraph = &Paragraph{Runs: append([]Run(nil), b.Paragraph.Runs...)}
 			}
 			if b.Table != nil {
-				t := &Table{Header: b.Table.Header, Writable: b.Table.Writable}
+				t := &Table{Header: b.Table.Header, Writable: b.Table.Writable, Widths: append([]int(nil), b.Table.Widths...)}
 				for _, row := range b.Table.Rows {
 					t.Rows = append(t.Rows, append([]string(nil), row...))
 				}

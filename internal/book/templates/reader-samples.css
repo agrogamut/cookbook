@@ -34,6 +34,7 @@
 .reader-flow h3 { color: var(--brand-deep); line-height: 1.35; }
 .reader-flow .reader-source-page > h2 { border-bottom: 0.5mm solid var(--rule-strong); padding-top: 1mm; padding-bottom: 3mm; box-sizing: border-box; }
 .reader-flow .reader-intro { break-inside: avoid; }
+.reader-flow .reader-intro > :last-child { margin-bottom: 0; }
 .reader-source-picture-band figure { background: #fff; }
 .reader-flow .reader-source-block > h3 { border-left: 1mm solid var(--rule-strong); padding-left: 3mm; }
 .reader-flow .reader-data > thead th,
@@ -57,3 +58,11 @@
 .reader-flow .reader-stage > thead { display: table-header-group; break-inside: avoid; break-after: avoid; }
 .reader-flow .reader-stage > thead th { text-transform: none; letter-spacing: normal; }
 .reader-flow .reader-stage > tbody > tr.reader-long-field { break-inside: auto; }
+.reader-flow .reader-context > tbody > tr.reader-intro-row:not(:last-child) { break-after: avoid; }
+.reader-flow .reader-reference-intro > thead { display: table-header-group; break-after: avoid; }
+.reader-flow .reader-reference-intro > thead th { text-transform: none; letter-spacing: normal; }
+.reader-flow .reader-reference-intro > tbody > tr.reader-long-field { break-inside: auto; }
+.reader-flow .reader-sized-writing { table-layout: fixed; }
+.reader-flow .reader-sized-writing :is(th, td) { box-sizing: border-box; padding-right: 1mm; }
+.reader-flow .reader-sized-writing :is(th, td):last-child { padding-right: 0; }
+.reader-flow .reader-writing > thead .reader-writing-heading { background: transparent; padding-left: 0; font-weight: 600; }
