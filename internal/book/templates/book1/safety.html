@@ -10,12 +10,11 @@
      soften that by suggesting an exception. */}}
 {{ define "B1-SAFETY-01" }}
 {{ with .Safety }}
+  {{ if or .Confirmed .Suspected }}
   <div class="callout warning">
     <h3>Warning: foods to avoid for this child</h3>
     {{ if .Confirmed }}
       <p><strong>Confirmed:</strong> {{ range $i, $a := .Confirmed }}{{ if $i }}, {{ end }}{{ $a }}{{ end }}</p>
-    {{ else }}
-      <p><strong>Confirmed:</strong> none recorded on this child's profile.</p>
     {{ end }}
     {{ with .Suspected }}
       <p><strong>Suspected, not confirmed:</strong>
@@ -24,6 +23,7 @@
          confirm or clear.</p>
     {{ end }}
   </div>
+  {{ end }}
 
   {{ with .Rules }}
     <h3 class="subhead">Safety rules that apply</h3>

@@ -66,6 +66,10 @@ func parentSafetyBlockOmission(block bookdocx.Block, options ReaderOptions, slot
 
 func parentLegacySafety(model any) (any, error) {
 	switch book := model.(type) {
+	case *Book1:
+		return parentLegacySafetyMetadata(*book), nil
+	case Book1:
+		return parentLegacySafetyMetadata(book), nil
 	case *Book2:
 		return parentLegacySafety(*book)
 	case Book2:
