@@ -144,6 +144,9 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 			continue
 		}
 		if p := block.Paragraph; p != nil {
+			if parentSafetyAuthoringPurpose(block, options, slot) {
+				continue
+			}
 			parentIngredientRuns(p, options, recipeID, language)
 			var combined strings.Builder
 			for _, run := range p.Runs {
@@ -154,6 +157,7 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 			}
 			for ri := range p.Runs {
 				text := parentNativeTargetText(p.Runs[ri].Text, options, slot, recipeID)
+				text = parentIngredientIndexText(text, options, slot)
 				text = parentGap(text)
 				text = parentAnnotations(text, options, recipeID)
 				for field, label := range parentFieldLabels {

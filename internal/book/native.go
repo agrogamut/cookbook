@@ -580,8 +580,16 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 			heading := nativeText("Chosen because")
 			heading.Role = "recipe-reason-heading"
 			b = append(b, heading)
-			for _, reason := range append(append([]string(nil), r.SelectionReasons...), r.NutritionTags...) {
+			for _, reason := range r.SelectionReasons {
 				b = append(b, nativeText(reason))
+			}
+		}
+		if len(r.NutritionTags) > 0 {
+			heading := nativeText("Source recipe information")
+			heading.Role = "recipe-reason-heading"
+			b = append(b, heading)
+			for _, tag := range r.NutritionTags {
+				b = append(b, nativeText(tag))
 			}
 		}
 		if r.SourcePolicy != nil {

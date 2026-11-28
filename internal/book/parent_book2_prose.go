@@ -12,6 +12,7 @@ type parentBook2Text struct{ Source, Display string }
 const parentBook2MasterSHA = "4cdb351dd8b51b3026f46c33660bbb5430e8176f8c091879c979b5e0b3d53731"
 
 var parentBook2MasterText = map[string]parentBook2Text{
+	"p47":          {"Purpose  Select beverages from the 400-beverage master according to eligibility.", ""},
 	"t1/r9/c2/p1":  {"Recipe and beverage card standard", "Recipe and beverage details"},
 	"t1/r9/c3/p1":  {"Keep every generated entry complete and internally consistent.", ""},
 	"p49":          {"Part 8  Recipe and beverage card standard", "Part 8  Recipe and beverage details"},

@@ -104,8 +104,11 @@
        beside it, which pushed the nutrition, safety and tracker blocks onto a second sheet. */}}
   {{ if .SelectionReasons }}
   <p class="chosen"><span class="label">Chosen because</span>
-    {{ range $i, $r := .SelectionReasons }}{{ if $i }} &middot; {{ end }}{{ $r }}{{ end }}{{ with .NutritionTags }} &middot;
-    {{ range $i, $t := . }}{{ if $i }} &middot; {{ end }}{{ $t }}{{ end }}{{ end }}</p>
+    {{ range $i, $r := .SelectionReasons }}{{ if $i }} &middot; {{ end }}{{ $r }}{{ end }}</p>
+  {{ end }}
+  {{ with .NutritionTags }}
+  <p class="source-recipe"><span class="label">Source recipe information</span>
+    {{ range $i, $t := . }}{{ if $i }} &middot; {{ end }}{{ $t }}{{ end }}</p>
   {{ end }}
 
   {{ template "B2-TRACK-01" . }}
