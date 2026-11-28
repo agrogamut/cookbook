@@ -355,7 +355,15 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 			case "ListBullet":
 				class = "reader-bullet"
 			}
-			fmt.Fprintf(&out, `<%s class="%s"%s>%s</%s>`, tag, class, readerSlotAttributes(p.SourceSlot, "fixed"), readerRuns(p.Paragraph), tag)
+			line := ""
+			if i <= formEnd {
+				line = readerWritingRule(*p)
+			}
+			if line != "" {
+				out.WriteString(line)
+			} else {
+				fmt.Fprintf(&out, `<%s class="%s"%s>%s</%s>`, tag, class, readerSlotAttributes(p.SourceSlot, "fixed"), readerRuns(p.Paragraph), tag)
+			}
 		}
 		if i == formEnd {
 			out.WriteString("</div>")
