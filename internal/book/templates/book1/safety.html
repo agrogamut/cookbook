@@ -1,25 +1,16 @@
-{{/* B1-SAFETY-01: this child's own exclusions. The block's own content_purpose is "Make
-     exclusions obvious", which is the whole design brief for the page.
-
-     Confirmed and suspected are two lists and stay two lists. Merged, a parent cannot tell
-     which exclusions are diagnosed and which are being ruled out, and the two carry different
-     instructions -- one is avoided, the other is discussed with the clinician.
-
-     Nothing here offers a way to include an excluded food. Age and allergy are hard filters
-     with no operator override anywhere in this system, and a printed page does not get to
-     soften that by suggesting an exception. */}}
+{{/* Keep recorded statuses separate: suspected groups do not imply confirmed exclusions. */}}
 {{ define "B1-SAFETY-01" }}
 {{ with .Safety }}
   {{ if or .Confirmed .Suspected }}
   <div class="callout warning">
-    <h3>Warning: foods to avoid for this child</h3>
+    <h3>Recorded allergy information</h3>
     {{ if .Confirmed }}
       <p><strong>Confirmed:</strong> {{ range $i, $a := .Confirmed }}{{ if $i }}, {{ end }}{{ $a }}{{ end }}</p>
     {{ end }}
     {{ with .Suspected }}
       <p><strong>Suspected, not confirmed:</strong>
          {{ range $i, $a := . }}{{ if $i }}, {{ end }}{{ $a }}{{ end }}.
-         These are excluded from recipe selection and need a clinician's assessment to
+         These need a clinician's assessment to
          confirm or clear.</p>
     {{ end }}
   </div>

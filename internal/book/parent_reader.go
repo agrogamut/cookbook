@@ -37,6 +37,9 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 	if err := prepareParentRecipeDisplay(&out, options); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
+	if err := prepareParentBook1Prose(&out); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	if err := prepareParentClaims(&out); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
