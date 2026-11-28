@@ -271,7 +271,11 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 			for _, card := range meal.Recipes {
 				blocks := nativeRecipe(card, meal.Title, 43)
 				for module := 44; module <= 48; module++ {
-					blocks = append(blocks, nativeRecipe(card, meal.Title, module)[1:]...)
+					section := nativeRecipe(card, meal.Title, module)[1:]
+					if len(section) > 0 {
+						section[0].Role = fmt.Sprintf("recipe-section-%d", module)
+					}
+					blocks = append(blocks, section...)
 				}
 				n.nativeOwnRecipe(fmt.Sprintf("B2-%02d", pair.module), len(entries), card, meal.Title)
 				_, sourceKey := recipeIdentity(card)
@@ -570,7 +574,9 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 			b = append(b, nativeText("Feeding note"), nativeText(r.ModificationNote.Text))
 		}
 		if len(r.SelectionReasons) > 0 {
-			b = append(b, nativeText("Chosen because"))
+			heading := nativeText("Chosen because")
+			heading.Role = "recipe-reason-heading"
+			b = append(b, heading)
 			for _, reason := range append(append([]string(nil), r.SelectionReasons...), r.NutritionTags...) {
 				b = append(b, nativeText(reason))
 			}

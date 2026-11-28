@@ -47,6 +47,14 @@ func (b *budget) validateBlocks(blocks []Block) error {
 		}
 		switch block.Role {
 		case "":
+		case "recipe-section-44", "recipe-section-45", "recipe-section-46", "recipe-section-47", "recipe-section-48":
+			if block.Image != nil || block.Source != "" {
+				return fmt.Errorf("recipe section requires a native text or table boundary")
+			}
+		case "recipe-reason-heading":
+			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Paragraph == nil || blocks[i+1].Source != "" || blocks[i+1].Role != "" {
+				return fmt.Errorf("recipe reason heading requires its native explanation")
+			}
 		case "domain":
 			if block.Table == nil || len(block.Table.Rows) != 1 || len(block.Table.Rows[0]) != 5 {
 				return fmt.Errorf("domain role requires five source fields")

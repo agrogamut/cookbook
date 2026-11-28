@@ -202,7 +202,12 @@ func readerResponsiveModule(out *strings.Builder, m bookdocx.ReaderModule, copy 
 	}
 	if len(provider) > 0 {
 		out.WriteString(`<table class="reader-context reader-responsive-provider"><tbody>`)
-		readerBlocks(out, responsiveUniqueProvider(provider), m.Code, copy, context)
+		provider = responsiveUniqueProvider(provider)
+		if len(provider) >= 2 && provider[0].Paragraph != nil && provider[1].Paragraph != nil {
+			readerRow(out, readerIntro(*provider[0].Paragraph, *provider[1].Paragraph))
+			provider = provider[2:]
+		}
+		readerBlocks(out, provider, m.Code, copy, context)
 		out.WriteString(`</tbody></table>`)
 	}
 	out.WriteString(`</div>`)

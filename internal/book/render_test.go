@@ -619,13 +619,12 @@ func TestWatermarkAppearsOnEveryBook(t *testing.T) {
 // subsections, appearing exactly once. Book 1 never gets this chapter -- it is scoped to
 // Book 2 only, per the original ask.
 func TestBook2PrintsTheKitchenSafetyChapter(t *testing.T) {
+	sources := parentSafetySourceFixture(t)
+	sources[0].EvidenceTitle = "Synthetic safety reference"
+	sources[0].EvidenceAuthority = "Synthetic source"
 	data := Book2{
-		Child: ChildSummary{DisplayName: "Test Child"},
-		SafetySOP: []SafetyGuideline{
-			{SOPID: "FS-001", Area: "Raw animal foods", Rule: "No raw or undercooked egg, meat, poultry, fish or shellfish.", Status: "Draft"},
-			{SOPID: "FS-004", Area: "Hand hygiene", Rule: "Begin from clean hands and a clean surface.", Status: "Draft",
-				EvidenceTitle: "Five Keys to Safer Food", EvidenceAuthority: "WHO"},
-		},
+		Child:     ChildSummary{DisplayName: "Test Child"},
+		SafetySOP: sources,
 	}
 	var buf bytes.Buffer
 	if err := RenderHTML(&buf, Kind2, Metadata{Language: "en", GenerationDate: time.Now()}, data); err != nil {
@@ -633,14 +632,17 @@ func TestBook2PrintsTheKitchenSafetyChapter(t *testing.T) {
 	}
 	out := buf.String()
 
-	for _, want := range []string{
-		"No raw or undercooked egg, meat, poultry, fish or shellfish.",
-		"Begin from clean hands and a clean surface.",
-		"Five Keys to Safer Food",
-	} {
-		if strings.Count(out, want) != 1 {
-			t.Errorf("want %q to appear exactly once, appeared %d times", want, strings.Count(out, want))
+	for _, source := range sources {
+		want := 1
+		if source.SOPID == "FS-004" || source.SOPID == "FS-006" || source.SOPID == "FS-008" {
+			want = 0
 		}
+		if got := strings.Count(out, source.Rule); got != want {
+			t.Errorf("source %s appears %d times, want %d", source.SOPID, got, want)
+		}
+	}
+	if strings.Count(out, sources[0].EvidenceTitle) != 1 {
+		t.Fatal("retained safety evidence missing or duplicated")
 	}
 }
 

@@ -1,0 +1,55 @@
+.book1, .book2 {
+  --ink: #253632;
+  --ink-soft: #52635d;
+  --brand-deep: #365e51;
+  --rule: #c5d1ca;
+  --rule-strong: #718b7c;
+  --surface: #ffffff;
+  --tint: #eef4ef;
+}
+.watermark, .food-scatter, .cover .corner-art, .cover .cover-hero { display: none; }
+.cover { box-sizing: border-box; text-align: left; }
+.cover.no-photo .cover-card { margin-top: 64mm; }
+.book2 .cover.no-photo .cover-card { margin-top: 64mm; }
+.cover-card {
+  padding: 12mm 10mm;
+  border: 0.35mm solid var(--rule);
+  border-top: 1.5mm solid var(--brand-deep);
+  border-radius: 2mm;
+  box-shadow: none;
+}
+.cover .cover-kicker {
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  padding-bottom: 4mm;
+  border-bottom: 0.25mm solid var(--rule);
+  margin-bottom: 8mm;
+}
+.cover h1 { line-height: 1.18; margin-bottom: 7mm; }
+.cover .cover-sub { font-style: normal; line-height: 1.65; }
+.cover .cover-facts { border-top: 0.35mm solid var(--rule); margin-top: 9mm; padding-top: 5mm; }
+.cover .cover-facts .label { font-size: 9pt; line-height: 1.5; letter-spacing: 0.04em; }
+.cover .cover-facts .value { font-size: 12pt; line-height: 1.5; overflow-wrap: anywhere; }
+.reader-flow h2 { color: var(--brand-deep); line-height: 1.25; }
+.reader-flow h3 { color: var(--brand-deep); line-height: 1.35; }
+.reader-flow .reader-source-page > h2 { border-bottom: 0.5mm solid var(--rule-strong); padding-top: 1mm; padding-bottom: 3mm; box-sizing: border-box; }
+.reader-flow .reader-intro { break-inside: avoid; }
+.reader-source-picture-band figure { background: #fff; }
+.reader-flow .reader-source-block > h3 { border-left: 1mm solid var(--rule-strong); padding-left: 3mm; }
+.reader-flow .reader-data > thead th,
+.reader-flow .reader-compact > thead th { background: var(--tint); color: var(--ink); }
+.reader-flow .reader-data td { border-bottom-color: var(--rule); }
+.reader-flow .growth-log-page { padding-top: 1mm; }
+.reader-flow .growth-log-page h2 { font-size: 17pt; letter-spacing: 0.015em; border-bottom: 0.5mm solid var(--rule-strong); padding-bottom: 2mm; }
+.reader-flow .growth-log-page h3 { color: var(--brand-deep); margin-top: 2mm; }
+.reader-flow .growth-log-table { border: 0.3mm solid var(--rule-strong); }
+.reader-flow .growth-log-table th { background: var(--tint); color: var(--ink); font-weight: 600; border-bottom: 0.4mm solid var(--rule-strong); }
+.reader-flow .growth-log-table td { background: #fff; border-color: var(--rule-strong); height: 6.5mm; }
+.reader-flow .reader-recipe .recipe-head { padding: 1mm 0; border-top: 1mm solid var(--brand-deep); border-bottom: 0.3mm solid var(--rule); }
+.reader-flow .reader-recipe .recipe-head h2 { font-size: 21pt; line-height: 1.25; margin: 0; }
+.reader-flow .reader-recipe .metastrip { background: var(--tint); padding: 2.5mm 3mm; border: 0; margin: 3mm 0; }
+.reader-flow .reader-recipe .reader-label { color: var(--brand-deep); }
+.reader-flow .reader-recipe .reader-writing { margin-top: 3mm; }
+.reader-flow .reader-recipe-section { break-after: avoid; }
+.reader-flow .reader-recipe-section h3 { margin: 5mm 0 2mm; padding-bottom: 1.5mm; border-bottom: 0.25mm solid var(--rule); font-size: 13pt; }
+.reader-flow .reader-module-context:has(+ .reader-recipe-start) { break-after: avoid; }

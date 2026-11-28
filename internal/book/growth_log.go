@@ -146,7 +146,11 @@ func readerGrowthLog(out *strings.Builder, m bookdocx.ReaderModule, copy map[str
 					if ri == 0 {
 						tag = "th"
 					}
-					fmt.Fprintf(out, `<%s>%s</%s>`, tag, html.EscapeString(cell), tag)
+					if ri == 0 {
+						fmt.Fprintf(out, `<th scope="col">%s</th>`, html.EscapeString(cell))
+					} else {
+						fmt.Fprintf(out, `<%s>%s</%s>`, tag, html.EscapeString(cell), tag)
+					}
 				}
 				out.WriteString(`</tr>`)
 			}

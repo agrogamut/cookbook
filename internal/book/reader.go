@@ -17,7 +17,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
-const ReaderLayoutVersion = "pink-flow-v3"
+const ReaderLayoutVersion = "ruled-flow-v4"
 
 type ReaderOptions struct {
 	Book1 *Book1
@@ -204,6 +204,10 @@ func renderReaderDocument(w io.Writer, content bookdocx.ReaderDocument, options 
 	if err != nil {
 		return err
 	}
+	presentation, err := templateFS.ReadFile("templates/reader-samples.css")
+	if err != nil {
+		return err
+	}
 	funcs := template.FuncMap{
 		"readerImprint": func(c renderContext) renderContext { c.Data = c.Data.(readerView).Options.Book2; return c },
 		"readerCopy":    func(key string) (string, error) { return readerCopyText(copy, key) },
@@ -241,7 +245,7 @@ func renderReaderDocument(w io.Writer, content bookdocx.ReaderDocument, options 
 	} else if utf8.RuneCountInString(name) > 20 {
 		bookClass += " reader-cover-long-name"
 	}
-	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay) + swallowingReaderCSS + growthLogCSS + feedingCueReaderCSS), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
+	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay) + swallowingReaderCSS + growthLogCSS + feedingCueReaderCSS + string(presentation)), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
 	if err = t.ExecuteTemplate(w, "base.html", render); err != nil {
 		return fmt.Errorf("render reader: %w", err)
 	}
@@ -283,9 +287,12 @@ func readerRuns(p bookdocx.Paragraph) string {
 }
 
 func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML {
-	context := readerBlockContext{language: d.Language, recipes: map[string]bool{}}
+	context := readerBlockContext{language: d.Language, recipes: map[string]bool{}, recipeTitles: map[string]string{}}
 	for _, node := range d.Nodes {
 		if node.Module != nil {
+			for _, title := range node.Module.Title {
+				context.recipeTitles[node.Module.Code] += readerRuns(title.Paragraph)
+			}
 			for _, entry := range node.Module.Content.Entries {
 				context.recipes[entry.ID] = true
 			}
@@ -496,8 +503,9 @@ func readerContextStart(out *strings.Builder, heading, class string) {
 func readerRow(out *strings.Builder, body string) { out.WriteString("<tr><td>" + body + "</td></tr>") }
 
 type readerBlockContext struct {
-	language string
-	recipes  map[string]bool
+	language     string
+	recipes      map[string]bool
+	recipeTitles map[string]string
 }
 
 func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, copy map[string]string, contexts ...readerBlockContext) {
@@ -510,8 +518,18 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 	}
 	for i := 0; i < len(blocks); i++ {
 		b := blocks[i]
+		if section, ok := strings.CutPrefix(b.Role, "recipe-section-"); ok {
+			if title := context.recipeTitles["B2-"+section]; title != "" {
+				out.WriteString(`<tr class="reader-recipe-section"><td><h3>` + title + `</h3></td></tr>`)
+			}
+		}
 		if b.Role == "signoff-heading" {
 			readerRow(out, readerSignoff(*b.Paragraph, *blocks[i+1].Table))
+			i++
+			continue
+		}
+		if b.Role == "recipe-reason-heading" {
+			readerRow(out, readerIntro(*b.Paragraph, *blocks[i+1].Paragraph))
 			i++
 			continue
 		}
@@ -599,6 +617,10 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 			readerRow(out, readerTable(*b.Table))
 		}
 	}
+}
+
+func readerIntro(heading, body bookdocx.Paragraph) string {
+	return `<div class="reader-intro"><p class="reader-label">` + readerRuns(heading) + `</p><p>` + readerRuns(body) + `</p></div>`
 }
 
 func readerSignoff(heading bookdocx.Paragraph, table bookdocx.Table) string {

@@ -7,6 +7,13 @@ func TestPresentationRolesRejectMismatchedContent(t *testing.T) {
 	signoff := &Table{Header: true, Writable: true, Rows: [][]string{{"Name", "Signature", "Date"}, {"", "", ""}}}
 	for _, blocks := range [][]Block{
 		{{Paragraph: p, Role: "unknown"}},
+		{{Paragraph: p, Role: "recipe-section-49"}},
+		{{Paragraph: p, Role: "recipe-section-44", Source: "supplied-source"}},
+		{{Image: &Image{}, Role: "recipe-section-44"}},
+		{{Paragraph: p, Role: "recipe-reason-heading"}},
+		{{Paragraph: p, Role: "recipe-reason-heading", Source: "supplied-source"}, {Paragraph: p}},
+		{{Paragraph: p, Role: "recipe-reason-heading"}, {Paragraph: p, Source: "supplied-source"}},
+		{{Paragraph: p, Role: "recipe-reason-heading"}, {Table: signoff}},
 		{{Paragraph: p, Role: "domain"}},
 		{{Table: &Table{Rows: [][]string{{"one"}}}, Role: "safety-record"}},
 		{{Paragraph: p, Role: "warning-heading"}},

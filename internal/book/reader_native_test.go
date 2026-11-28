@@ -478,6 +478,11 @@ func readerNativePDF(t *testing.T, language, body string) ([]byte, []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	presentation, err := templateFS.ReadFile("templates/reader-samples.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	overlay = append(overlay, presentation...)
 	doc := fmt.Sprintf(`<!doctype html><html lang="%s"><head><meta charset="utf-8"><style>%s%s%s .reader-flow{break-before:auto}</style></head><body class="book2"><main class="reader-flow">%s</main></body></html>`, language, fontFacesCSS, css, overlay, body)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
