@@ -45,10 +45,13 @@ func TestRecipeSourceContextSeparateFromSelection(t *testing.T) {
 				if source < 0 {
 					t.Fatalf("%s: source context missing", route)
 				}
-				for _, tag := range card.NutritionTags {
+				for _, tag := range []string{"Recipe category: Constipation-support option", "Recipe nutrition focus: Calcium adequacy"} {
 					if strings.Count(text, tag) != 1 || strings.Index(text, tag) < source {
 						t.Fatalf("%s: misplaced or missing source tag", route)
 					}
+				}
+				if strings.Contains(text, "Clinical tag:") || strings.Contains(text, "Growth target:") {
+					t.Fatalf("%s: technical source prefixes remain", route)
 				}
 				if selected {
 					if reason := strings.Index(text, card.SelectionReasons[0]); reason < 0 || reason >= source || !strings.Contains(text[:source], "Chosen because") {

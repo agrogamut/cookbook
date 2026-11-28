@@ -34,6 +34,8 @@ var ErrUnknownKind = fmt.Errorf("book: unknown kind")
 // Nothing else belongs in this map. A template function that formatted, rounded or defaulted
 // a value would put a data decision somewhere no test looks.
 var templateFuncs = template.FuncMap{
+	"parentRecipeMethod": parentRecipeMethod,
+	"parentRecipeTags":   parentRecipeTags,
 	// rows returns a slice of length n purely so a template can iterate it. The values are
 	// never read.
 	"rows": func(n int) []struct{} {

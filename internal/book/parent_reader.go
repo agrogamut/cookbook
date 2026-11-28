@@ -34,6 +34,9 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 	if err := json.Unmarshal(body, &out.Nodes); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
+	if err := prepareParentRecipeDisplay(&out, options); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	if err := prepareParentClaims(&out); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
