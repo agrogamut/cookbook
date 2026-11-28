@@ -20,8 +20,43 @@ import (
 const ReaderLayoutVersion = "ruled-flow-v6"
 
 type ReaderOptions struct {
-	Book1 *Book1
-	Book2 *Book2
+	Book1               *Book1
+	Book2               *Book2
+	Book1SourceContract Book1SourceContract
+	ExpectedBook        int
+	ExpectedLanguage    string
+}
+
+type Book1SourceContract uint8
+
+const (
+	Book1SourceCurrent Book1SourceContract = iota
+	Book1SourceLegacyUnbound
+)
+
+func book1FixedSourceRequired(options ReaderOptions) (bool, error) {
+	switch options.Book1SourceContract {
+	case Book1SourceCurrent:
+		return true, nil
+	case Book1SourceLegacyUnbound:
+		return false, nil
+	default:
+		return false, fmt.Errorf("unknown Book 1 source contract")
+	}
+}
+
+func validateReaderIdentity(book int, language string, options ReaderOptions) error {
+	current, err := book1FixedSourceRequired(options)
+	if err != nil {
+		return err
+	}
+	if !current {
+		return nil
+	}
+	if (options.ExpectedBook != 1 && options.ExpectedBook != 2) || options.ExpectedBook != book || options.ExpectedLanguage == "" || options.ExpectedLanguage != language {
+		return fmt.Errorf("reader output does not match its expected book and language")
+	}
+	return nil
 }
 
 type ReaderResult struct {
@@ -69,9 +104,15 @@ func readerCover(content bookdocx.ReaderDocument, options ReaderOptions) any {
 }
 
 func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderOptions) (ReaderResult, error) {
+	if err := validateReaderIdentity(request.Book, request.Language, options); err != nil {
+		return ReaderResult{}, err
+	}
 	content, err := bookdocx.ReadContent(ctx, request)
 	if err != nil {
 		return ReaderResult{}, fmt.Errorf("reader content: %w", err)
+	}
+	if err := validateReaderIdentity(content.Book, content.Language, options); err != nil {
+		return ReaderResult{}, err
 	}
 	if err := validateResponsiveSource(content, options); err != nil {
 		return ReaderResult{}, err
@@ -138,6 +179,9 @@ func readerMetadata(book int, language string, options ReaderOptions) (Metadata,
 }
 
 func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options ReaderOptions) error {
+	if err := validateReaderIdentity(content.Book, content.Language, options); err != nil {
+		return err
+	}
 	if err := validateResponsiveSource(content, options); err != nil {
 		return err
 	}
