@@ -73,8 +73,11 @@ func TestParentIngredientLanguageAndIndexPreserveSource(t *testing.T) {
 				if language != "en" {
 					indexLabel += " []"
 				}
-				if route == "native" && !strings.Contains(text, indexLabel+": Source recipe (1)") {
-					t.Fatal("ingredient index lost its source-backed reference")
+				if route == "native" {
+					reference := indexLabel + ": Source recipe"
+					if !strings.Contains(text, reference) || strings.Contains(text, reference+" (") {
+						t.Fatal("ingredient index lost its recipe reference or retained a source position")
+					}
 				}
 			}
 			after, _ := json.Marshal([]any{b, doc})
