@@ -444,7 +444,10 @@ func nativeSection(s Section) []bookdocx.Block {
 	}
 	if s.Stage != nil && s.Stage.Current != nil {
 		r := s.Stage.Current
-		b = append(b, nativeText(r.StageCode+": "+r.StageName), nativeTable([]string{"Milk", r.MilkContext}, []string{"Food", r.ComplementaryFood}, []string{"Texture", r.TextureMinimum}, []string{"Progression", r.TextureProgression}, []string{"Self-feeding", r.SelfFeeding}, []string{"Responsive feeding", r.ResponsiveFeeding}, []string{"Quantity rule", r.QuantityRule}, []string{"Safety", r.HardExclusion}, []string{"Source status", r.ReviewStatus}))
+		heading := nativeText(r.StageCode + ": " + r.StageName)
+		table := nativeTable([]string{"Milk", r.MilkContext}, []string{"Food", r.ComplementaryFood}, []string{"Texture", r.TextureMinimum}, []string{"Progression", r.TextureProgression}, []string{"Self-feeding", r.SelfFeeding}, []string{"Responsive feeding", r.ResponsiveFeeding}, []string{"Quantity rule", r.QuantityRule}, []string{"Safety", r.HardExclusion}, []string{"Source status", r.ReviewStatus})
+		heading.Role, table.Role = "stage-heading", "stage-table"
+		b = append(b, heading, table)
 		b = append(b, nativeStageDetails(s)...)
 	}
 	if s.Safety != nil {

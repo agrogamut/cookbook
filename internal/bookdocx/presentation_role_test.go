@@ -5,6 +5,7 @@ import "testing"
 func TestPresentationRolesRejectMismatchedContent(t *testing.T) {
 	p := &Paragraph{Runs: []Run{{Text: "Exact source"}}}
 	signoff := &Table{Header: true, Writable: true, Rows: [][]string{{"Name", "Signature", "Date"}, {"", "", ""}}}
+	stage := &Table{Rows: [][]string{{"Exact field", "Exact value"}}}
 	for _, blocks := range [][]Block{
 		{{Paragraph: p, Role: "unknown"}},
 		{{Paragraph: p, Role: "recipe-section-49"}},
@@ -14,6 +15,17 @@ func TestPresentationRolesRejectMismatchedContent(t *testing.T) {
 		{{Paragraph: p, Role: "recipe-reason-heading", Source: "supplied-source"}, {Paragraph: p}},
 		{{Paragraph: p, Role: "recipe-reason-heading"}, {Paragraph: p, Source: "supplied-source"}},
 		{{Paragraph: p, Role: "recipe-reason-heading"}, {Table: signoff}},
+		{{Paragraph: p, Role: "stage-heading"}},
+		{{Table: stage, Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Table: stage}},
+		{{Paragraph: p}, {Table: stage, Role: "stage-table"}},
+		{{Paragraph: p, Source: "supplied-source", Role: "stage-heading"}, {Table: stage, Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Table: stage, Source: "supplied-source", Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Paragraph: p, Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Table: signoff, Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Table: &Table{Rows: [][]string{{"Only one"}}}, Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Table: &Table{Header: true, Rows: stage.Rows}, Role: "stage-table"}},
+		{{Paragraph: p, Role: "stage-heading"}, {Table: &Table{Writable: true, Rows: stage.Rows}, Role: "stage-table"}},
 		{{Paragraph: p, Role: "domain"}},
 		{{Table: &Table{Rows: [][]string{{"one"}}}, Role: "safety-record"}},
 		{{Paragraph: p, Role: "warning-heading"}},
@@ -42,6 +54,9 @@ func TestPresentationRolesRejectMismatchedContent(t *testing.T) {
 		}
 	}
 	var b budget
+	if err := b.validateBlocks([]Block{{Paragraph: p, Role: "stage-heading"}, {Table: stage, Role: "stage-table"}}); err != nil {
+		t.Fatal(err)
+	}
 	if err := b.validateBlocks([]Block{{Paragraph: p, Role: "signoff-heading"}, {Table: signoff, Role: "signoff-table"}}); err != nil {
 		t.Fatal(err)
 	}

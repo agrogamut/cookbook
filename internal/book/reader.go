@@ -17,7 +17,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
-const ReaderLayoutVersion = "ruled-flow-v4"
+const ReaderLayoutVersion = "ruled-flow-v5"
 
 type ReaderOptions struct {
 	Book1 *Book1
@@ -530,6 +530,11 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 		}
 		if b.Role == "recipe-reason-heading" {
 			readerRow(out, readerIntro(*b.Paragraph, *blocks[i+1].Paragraph))
+			i++
+			continue
+		}
+		if b.Role == "stage-heading" {
+			readerRow(out, readerStageTable(*b.Paragraph, *blocks[i+1].Table))
 			i++
 			continue
 		}

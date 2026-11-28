@@ -55,6 +55,15 @@ func (b *budget) validateBlocks(blocks []Block) error {
 			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Paragraph == nil || blocks[i+1].Source != "" || blocks[i+1].Role != "" {
 				return fmt.Errorf("recipe reason heading requires its native explanation")
 			}
+		case "stage-heading":
+			if block.Paragraph == nil || block.Source != "" || i+1 == len(blocks) || blocks[i+1].Role != "stage-table" || blocks[i+1].Table == nil {
+				return fmt.Errorf("stage heading requires its native table")
+			}
+		case "stage-table":
+			t := block.Table
+			if i == 0 || blocks[i-1].Role != "stage-heading" || blocks[i-1].Paragraph == nil || block.Source != "" || t == nil || t.Header || t.Writable || len(t.Rows) == 0 || len(t.Rows[0]) != 2 {
+				return fmt.Errorf("stage table requires its heading and native two-column records")
+			}
 		case "domain":
 			if block.Table == nil || len(block.Table.Rows) != 1 || len(block.Table.Rows[0]) != 5 {
 				return fmt.Errorf("domain role requires five source fields")

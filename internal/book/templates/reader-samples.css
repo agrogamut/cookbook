@@ -53,3 +53,7 @@
 .reader-flow .reader-recipe-section { break-after: avoid; }
 .reader-flow .reader-recipe-section h3 { margin: 5mm 0 2mm; padding-bottom: 1.5mm; border-bottom: 0.25mm solid var(--rule); font-size: 13pt; }
 .reader-flow .reader-module-context:has(+ .reader-recipe-start) { break-after: avoid; }
+.reader-flow .reader-stage { table-layout: fixed; }
+.reader-flow .reader-stage > thead { display: table-header-group; break-inside: avoid; break-after: avoid; }
+.reader-flow .reader-stage > thead th { text-transform: none; letter-spacing: normal; }
+.reader-flow .reader-stage > tbody > tr.reader-long-field { break-inside: auto; }
