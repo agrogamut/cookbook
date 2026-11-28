@@ -34,8 +34,11 @@ var ErrUnknownKind = fmt.Errorf("book: unknown kind")
 // Nothing else belongs in this map. A template function that formatted, rounded or defaulted
 // a value would put a data decision somewhere no test looks.
 var templateFuncs = template.FuncMap{
-	"parentRecipeMethod": parentRecipeMethod,
-	"parentRecipeTags":   parentRecipeTags,
+	"parentRecipeMethod":   parentRecipeMethod,
+	"parentRecipeTags":     parentRecipeTags,
+	"heldStageScope":       heldStageScope,
+	"heldComparisonStages": heldComparisonStages,
+	"heldComparisonRows":   heldComparisonRows,
 	// rows returns a slice of length n purely so a template can iterate it. The values are
 	// never read.
 	"rows": func(n int) []struct{} {
@@ -85,7 +88,7 @@ func RenderHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
 		return err
 	}
 	var out bytes.Buffer
-	if err := renderBookHTML(&out, kind, meta, parentLegacyIngredients(parentLegacyTargets(parentData), meta.Language)); err != nil {
+	if err := renderBookHTML(&out, kind, meta, parentLegacyIngredients(parentLegacyTargets(parentLegacyContext(parentData)), meta.Language)); err != nil {
 		return err
 	}
 	return renderParentLegacy(w, out.Bytes(), data)

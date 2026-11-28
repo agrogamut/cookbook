@@ -414,6 +414,7 @@ func nativeRecipeIndex(meals []MealSection, titles []string) []bookdocx.Block {
 }
 
 func nativeSection(s Section) []bookdocx.Block {
+	s = parentSectionContext(s)
 	var b []bookdocx.Block
 	if s.BlockID == "" {
 		return b
@@ -458,8 +459,8 @@ func nativeSection(s Section) []bookdocx.Block {
 		heading := nativeText(r.StageCode + ": " + r.StageName)
 		table := nativeTable([]string{"Milk", r.MilkContext}, []string{"Food", r.ComplementaryFood}, []string{"Texture", r.TextureMinimum}, []string{"Progression", r.TextureProgression}, []string{"Self-feeding", r.SelfFeeding}, []string{"Responsive feeding", r.ResponsiveFeeding}, []string{"Quantity rule", r.QuantityRule}, []string{"Safety", r.HardExclusion}, []string{"Source status", r.ReviewStatus})
 		heading.Role, table.Role = "stage-heading", "stage-table"
-		b = append(b, heading, table)
-		b = append(b, nativeStageDetails(s)...)
+		stageBlocks := append([]bookdocx.Block{heading, table}, nativeStageDetails(s)...)
+		b = append(b, nativeHeldStage(s, stageBlocks)...)
 	}
 	if s.Safety != nil {
 		b = append(b, nativeText("Confirmed: "+strings.Join(s.Safety.Confirmed, ", ")), nativeText("Suspected: "+strings.Join(s.Safety.Suspected, ", ")))
@@ -496,7 +497,7 @@ func nativeSection(s Section) []bookdocx.Block {
 	if s.DoctorApproachNote != nil {
 		b = append(b, nativeText("Note: what to discuss with your doctor"), nativeText(s.DoctorApproachNote.Text))
 	}
-	return b
+	return nativeHeldSection(s, b)
 }
 
 func nativeSafety(b Book2) []bookdocx.Block {
@@ -504,6 +505,11 @@ func nativeSafety(b Book2) []bookdocx.Block {
 		nativeText("Food-safety practice behind every recipe in this book, drawn from the provider's own safety standard operating procedures. Most of the rules below trace to two named public-health frameworks: the World Health Organization's \"Five Keys to Food Safety\" (keep clean, separate raw and cooked, cook thoroughly, keep food at safe temperatures, use safe water and raw materials), and CDC food-safety guidance for preparing food for young children."),
 		nativeText("The general practice behind these rules"),
 		nativeText("Whatever you are cooking, the same handful of habits do most of the work: wash your hands and surfaces before you start; keep raw meat, fish and eggs away from food that is ready to eat; cook food through rather than leaving any part underdone; do not leave prepared food sitting at room temperature for long; and use water you would drink yourself. The specific rules below are how those habits apply to this book's recipes."),
+	}
+	if b.RecipeHold != nil {
+		for i := range out {
+			parentBook2Replace(&out[i].Paragraph.Runs, heldSafetyText(parentBook2Runs(out[i].Paragraph.Runs)))
+		}
 	}
 	for _, s := range b.SafetySOP {
 		out = append(out, nativeTable([]string{s.SOPID, s.Area, s.Rule, s.Status}, []string{s.EvidenceTitle, s.EvidenceAuthority, s.EvidenceYear, s.SourceURL}))

@@ -46,6 +46,9 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 	if err := prepareParentBook2Prose(&out); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
+	if err := prepareParentHeldContext(&out); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	if err := prepareParentNavigation(&out, labels); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}

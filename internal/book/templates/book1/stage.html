@@ -27,6 +27,7 @@
          overruns what is left of the page above it. */}}
     <div class="stage-target">
     <table>
+      {{ if $recipeHold }}<thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>{{ end }}
       <tbody>
         {{ with .Phase }}<tr><td class="domain-label">Feeding phase</td><td>{{ . }}</td></tr>{{ end }}
         {{ with .MilkContext }}<tr><td class="domain-label">Milk / breastfeeding</td><td>{{ . }}</td></tr>{{ end }}
@@ -64,6 +65,7 @@
 
   {{ else if eq $facet "schedule" }}
     <table>
+      {{ if $recipeHold }}<thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>{{ end }}
       <tbody>
         {{ with .BreastfedMeals }}<tr><td class="domain-label">Meals, if breastfed</td><td>{{ . }}</td></tr>{{ end }}
         {{ with .BreastfedSnacks }}<tr><td class="domain-label">Snacks, if breastfed</td><td>{{ . }}</td></tr>{{ end }}
@@ -123,6 +125,7 @@
     {{ end }}
   {{ else if eq $facet "approach" }}
     <table>
+      {{ if $recipeHold }}<thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>{{ end }}
       <tbody>
         {{ with .ResponsiveFeeding }}<tr><td class="domain-label">Responsive feeding</td><td>{{ . }}</td></tr>{{ end }}
         {{ with .CaregiverMode }}<tr><td class="domain-label">Caregiver's role</td><td>{{ . }}</td></tr>{{ end }}
@@ -155,6 +158,14 @@
      declared purpose; both rows are the provider's own, never extrapolated from the current
      stage. */}}
 {{ if eq $facet "comparison" }}
+  {{ if $recipeHold }}
+  {{ range heldComparisonStages . }}
+  <table>
+    <thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>
+    <tbody>{{ range heldComparisonRows . }}<tr><td>{{ index . 0 }}</td><td>{{ index . 1 }}</td></tr>{{ end }}</tbody>
+  </table>
+  {{ end }}
+  {{ else }}
   <table>
     <thead>
       <tr><th>Stage</th><th>Age</th><th>Meals</th><th>Texture</th><th>Self-feeding</th><th>Variety</th></tr>
@@ -177,6 +188,7 @@
       {{ end }}
     </tbody>
   </table>
+  {{ end }}
   {{/* A "this is the last stage the provider's feeding master defines" line used to print
        here. True, and off the page now: it put an internal data-source name in front of a
        family and gave them nothing to do about it. The table ending is what says the table
