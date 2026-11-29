@@ -48,6 +48,7 @@ func TestParentDerivedFormulaPreservesCalculationAndValues(t *testing.T) {
 			t.Fatal(err)
 		}
 		before, _ := json.Marshal(options)
+		beforePair, _ := json.Marshal(options.PairedReferences)
 		beforeDoc, _ := json.Marshal(doc)
 		var out bytes.Buffer
 		if err := RenderReaderHTML(&out, doc, options); err != nil {
@@ -63,8 +64,9 @@ func TestParentDerivedFormulaPreservesCalculationAndValues(t *testing.T) {
 			t.Fatal("formula identifiers printed")
 		}
 		after, _ := json.Marshal(options)
+		afterPair, _ := json.Marshal(options.PairedReferences)
 		afterDoc, _ := json.Marshal(doc)
-		if !bytes.Equal(before, after) || !bytes.Equal(beforeDoc, afterDoc) || card.Nutrition.Formula != formula {
+		if !bytes.Equal(before, after) || !bytes.Equal(beforePair, afterPair) || !bytes.Equal(beforeDoc, afterDoc) || card.Nutrition.Formula != formula {
 			t.Fatal("internal source formula or nutrition changed")
 		}
 	}
