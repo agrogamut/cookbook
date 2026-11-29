@@ -9,12 +9,36 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	xhtml "golang.org/x/net/html"
 )
 
 func TestRenderRejectsAnUnknownKind(t *testing.T) {
 	var buf bytes.Buffer
 	if err := RenderHTML(&buf, Kind("book3"), Metadata{}, nil); err == nil {
 		t.Fatal("an unknown book kind must error rather than render an empty document")
+	}
+}
+
+func TestRenderBook1RejectsMissingOrMismatchedMetadata(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		meta Metadata
+		data any
+		want string
+	}{
+		{"nil", Metadata{Language: "en"}, nil, "book: Book 1 generation metadata does not match its expected language"},
+		{"typed-nil", Metadata{Language: "en"}, (*Book1)(nil), "book: Book 1 generation metadata is unavailable"},
+		{"missing-embedded-language", Metadata{Language: "en"}, Book1{}, "book: Book 1 generation metadata does not match its expected language"},
+		{"missing-outer-language", Metadata{}, Book1{Metadata: Metadata{Language: "en"}}, "book: Book 1 generation metadata does not match its expected language"},
+		{"different-languages", Metadata{Language: "en"}, Book1{Metadata: Metadata{Language: "bn"}}, "book: Book 1 generation metadata does not match its expected language"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			if err := RenderHTML(&out, Kind1, tc.meta, tc.data); err == nil || err.Error() != tc.want || out.Len() != 0 {
+				t.Fatalf("metadata guard: got %v and %d bytes, want %q and zero bytes", err, out.Len(), tc.want)
+			}
+		})
 	}
 }
 
@@ -28,7 +52,11 @@ func TestNoBookCarriesTheProvisionalBanner(t *testing.T) {
 		t.Run(string(kind), func(t *testing.T) {
 			var buf bytes.Buffer
 			meta := Metadata{Title: "t", Language: "en"}
-			if err := RenderHTML(&buf, kind, meta, nil); err != nil {
+			var data any
+			if kind == Kind1 {
+				data = Book1{Metadata: meta}
+			}
+			if err := RenderHTML(&buf, kind, meta, data); err != nil {
 				t.Fatalf("render: %v", err)
 			}
 			out := buf.String()
@@ -45,7 +73,8 @@ func TestNoBookCarriesTheProvisionalBanner(t *testing.T) {
 
 func TestRenderedDocumentEmbedsThePoppinsFontFaces(t *testing.T) {
 	var buf bytes.Buffer
-	if err := RenderHTML(&buf, Kind1, Metadata{Language: "en"}, nil); err != nil {
+	meta := Metadata{Language: "en"}
+	if err := RenderHTML(&buf, Kind1, meta, Book1{Metadata: meta}); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	if !strings.Contains(buf.String(), "@font-face") {
@@ -65,19 +94,28 @@ func TestBengaliConjunctFixtureRendersInTheBengaliDocument(t *testing.T) {
 		}},
 	}
 
-	var buf bytes.Buffer
-	if err := RenderHTML(&buf, Kind1, meta, data); err != nil {
-		t.Fatalf("render Bengali fixture: %v", err)
-	}
-	out := buf.String()
-	if !strings.Contains(out, `<html lang="bn">`) {
-		t.Fatal("Bengali fixture must render with lang=bn")
-	}
-	for _, conjunct := range strings.Fields(fixture) {
-		if !strings.Contains(out, conjunct) {
-			t.Fatalf("rendered Bengali fixture lost conjunct %q", conjunct)
+	t.Run("current-source-rejects", func(t *testing.T) {
+		var out bytes.Buffer
+		const want = "fixed observation source and its gap have no approved translation for bn"
+		if err := RenderHTML(&out, Kind1, meta, data); err == nil || err.Error() != want || out.Len() != 0 {
+			t.Fatalf("current source guard: got %v and %d bytes, want %q and zero bytes", err, out.Len(), want)
 		}
-	}
+	})
+	t.Run("source-free-typography", func(t *testing.T) {
+		var buf bytes.Buffer
+		if err := RenderHTMLWithBook1SourceContract(&buf, Kind1, meta, data, Book1SourceLegacyUnbound); err != nil {
+			t.Fatalf("render source-free Bengali fixture: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, `<html lang="bn">`) {
+			t.Fatal("Bengali fixture must render with lang=bn")
+		}
+		for _, conjunct := range strings.Fields(fixture) {
+			if !strings.Contains(out, conjunct) {
+				t.Fatalf("rendered Bengali fixture lost conjunct %q", conjunct)
+			}
+		}
+	})
 }
 
 // The palette is chosen by book, and the two must not be confusable: Book 1 is teal/navy and
@@ -92,7 +130,12 @@ func TestEachBookCarriesItsOwnPaletteClass(t *testing.T) {
 	} {
 		t.Run(string(tc.kind), func(t *testing.T) {
 			var buf bytes.Buffer
-			if err := RenderHTML(&buf, tc.kind, Metadata{Language: "en"}, nil); err != nil {
+			meta := Metadata{Language: "en"}
+			var data any
+			if tc.kind == Kind1 {
+				data = Book1{Metadata: meta}
+			}
+			if err := RenderHTML(&buf, tc.kind, meta, data); err != nil {
 				t.Fatalf("render: %v", err)
 			}
 			if !strings.Contains(buf.String(), `class="`+tc.className+`"`) {
@@ -173,74 +216,95 @@ func TestVaccinationTrackerNeverPrintsADate(t *testing.T) {
 	}
 }
 
-// An unrecorded value renders as a writing line, never as a number or a dash.
-//
-// B1-PROFILE-01 rather than B1-DEV-01: the development table's writing lines are unconditional
-// literals in the template, so a test pointed at it passes whatever the data says and can
-// never fail. The profile table branches on the value, which is the behaviour worth pinning,
-// so this asserts both directions -- a blank renders a line, and a present value renders
-// itself and no line.
-//
-// The element, not the class name: tokens.css defines a .write-line rule and is inlined into
-// every render, so a substring test for "write-line" matches the stylesheet on any input and
-// proves nothing about the row.
 func TestUnrecordedValueRendersAsAWritingLine(t *testing.T) {
-	render := func(t *testing.T, rows []Row) string {
-		t.Helper()
-		b := Book1{
-			Metadata: Metadata{Language: "en"},
-			Sections: []Section{{
-				TemplateID: "B1-PROFILE-01", Title: "Child profile", Rows: rows,
-			}},
+	var writingLines func(*xhtml.Node) int
+	writingLines = func(n *xhtml.Node) int {
+		count := 0
+		if n.Type == xhtml.ElementNode && n.Data == "span" && compactClass(n, "write-line") {
+			count++
 		}
-		var buf bytes.Buffer
-		if err := RenderHTML(&buf, Kind1, b.Metadata, b); err != nil {
-			t.Fatalf("render: %v", err)
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			count += writingLines(c)
 		}
-		return buf.String()
+		return count
 	}
-
-	const line = `<span class="write-line">`
-
-	blank := render(t, []Row{{Label: "Feeding stage"}})
-	if !strings.Contains(blank, line) {
-		t.Fatal("an unrecorded value must render as a writing line")
+	for _, tc := range []struct {
+		name  string
+		note  string
+		lines int
+	}{{"blank", "", 1}, {"filled", "4 years 3 months", 0}} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := Book1{
+				Metadata: Metadata{Language: "en"},
+				Sections: []Section{{
+					TemplateID: "B1-PROFILE-01", Title: "Child profile",
+					Rows: []Row{{Label: "Age", Note: tc.note}, {Label: "Unrelated blank field"}},
+				}},
+			}
+			var out bytes.Buffer
+			if err := RenderHTML(&out, Kind1, b.Metadata, b); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			cell := profileValueCell(t, out.String(), "Age")
+			if got := strings.TrimSpace(compactNodeText(cell)); got != tc.note {
+				t.Fatalf("Age value: got %q, want %q", got, tc.note)
+			}
+			if got := writingLines(cell); got != tc.lines {
+				t.Fatalf("Age writing lines: got %d, want %d", got, tc.lines)
+			}
+			if got := writingLines(profileValueCell(t, out.String(), "Unrelated blank field")); got != 1 {
+				t.Fatalf("unrelated blank control lost its writing line: got %d", got)
+			}
+			var evidence bytes.Buffer
+			if err := xhtml.Render(&evidence, cell); err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("Age value cell: %s", evidence.String())
+		})
 	}
-	// Scoped to the row's own <tr>...</tr>, not the whole document. Book1's body.html always
-	// renders B1-COVER-01 ahead of every section, including in this test's minimal fixture with
-	// no photo -- and that cover's no-photo state now carries embedded base64 PNG illustrations
-	// (a fix-wave addition, see book1/cover.html) plus the base64 woff2 font-face payloads in
-	// the inlined stylesheet. A base64 alphabet can and does contain "n/a" or ">0<"-shaped
-	// runs by pure chance across that much encoded binary data, which is not this row rendering
-	// a zero or a dash. Anchoring on the row's own label finds the one <tr> under test.
-	row := blank
-	if i := strings.Index(blank, "Feeding stage"); i >= 0 {
-		row = blank[i:]
-		if j := strings.Index(row, "</tr>"); j >= 0 {
-			row = row[:j]
+}
+
+func profileValueCell(t *testing.T, output, label string) *xhtml.Node {
+	t.Helper()
+	children := func(n *xhtml.Node, tag string) []*xhtml.Node {
+		var nodes []*xhtml.Node
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if c.Type == xhtml.ElementNode && c.Data == tag {
+				nodes = append(nodes, c)
+			}
+		}
+		return nodes
+	}
+	tables := compactHTMLNodes(t, output, func(n *xhtml.Node) bool {
+		if n.Type != xhtml.ElementNode || n.Data != "table" {
+			return false
+		}
+		for _, head := range children(n, "thead") {
+			for _, row := range children(head, "tr") {
+				cells := children(row, "th")
+				if len(cells) == 2 && strings.TrimSpace(compactNodeText(cells[0])) == "Current profile" && strings.TrimSpace(compactNodeText(cells[1])) == "Personalized summary" {
+					return true
+				}
+			}
+		}
+		return false
+	})
+	if len(tables) != 1 {
+		t.Fatalf("expected one Current profile table, got %d", len(tables))
+	}
+	var values []*xhtml.Node
+	for _, body := range children(tables[0], "tbody") {
+		for _, row := range children(body, "tr") {
+			cells := children(row, "td")
+			if len(cells) == 2 && strings.TrimSpace(compactNodeText(cells[0])) == label {
+				values = append(values, cells[1])
+			}
 		}
 	}
-	if strings.Contains(row, ">0<") || strings.Contains(row, "n/a") {
-		t.Fatal("an unrecorded value must never render as zero or as a dash")
+	if len(values) != 1 {
+		t.Fatalf("expected one %q profile row, got %d", label, len(values))
 	}
-
-	// The other direction, without which the assertion above would pass on a template that
-	// prints a writing line unconditionally.
-	filled := render(t, []Row{{Label: "Age", Note: "4 years 3 months"}})
-	if !strings.Contains(filled, "4 years 3 months") {
-		t.Fatal("a recorded value must render itself")
-	}
-	// Truncated before Book 1's own signature and back pages, which always render write-lines
-	// of their own -- three blank signature lines and an unset release id -- unrelated to the
-	// profile row under test here. A blanket substring search across the whole document would
-	// wrongly catch them now that every Book 1 render carries both.
-	beforeBackPage := filled
-	if i := strings.Index(filled, "Sign-off"); i >= 0 {
-		beforeBackPage = filled[:i]
-	}
-	if strings.Contains(beforeBackPage, line) {
-		t.Fatal("a recorded value must not also render a writing line")
-	}
+	return values[0]
 }
 
 // Every template id the assembler can emit must have a template defined for it. Silence is
@@ -423,8 +487,8 @@ func TestEveryStageFacetPrintsSomething(t *testing.T) {
 func renderOneSection(t *testing.T, sec Section) string {
 	t.Helper()
 	var buf bytes.Buffer
-	err := RenderHTML(&buf, Kind1, Metadata{Language: "en", GenerationDate: time.Now()},
-		Book1{Sections: []Section{sec}})
+	meta := Metadata{Language: "en", GenerationDate: time.Now()}
+	err := RenderHTML(&buf, Kind1, meta, Book1{Metadata: meta, Sections: []Section{sec}})
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
@@ -504,7 +568,8 @@ func TestNoProvisionalBannerAnywhere(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := RenderHTML(&buf, Kind1, Metadata{Language: "en"}, Book1{}); err != nil {
+	meta := Metadata{Language: "en"}
+	if err := RenderHTML(&buf, Kind1, meta, Book1{Metadata: meta}); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	// The banner element and its visible text, not a bare substring match: tokens.css keeps a
@@ -537,7 +602,7 @@ func TestSignoffPagePrecedesTheImprint(t *testing.T) {
 		// signoffCredits in book1.go), sourced from Book1.SignoffCredits -- populated here the
 		// way AssembleBook1 populates it, since this test builds the render model by hand
 		// rather than through the assembler.
-		{Kind1, Book1{Child: ChildSummary{DisplayName: "Test Child"}, SignoffCredits: signoffCredits()},
+		{Kind1, Book1{Metadata: Metadata{Language: "en"}, Child: ChildSummary{DisplayName: "Test Child"}, SignoffCredits: signoffCredits()},
 			[]string{"Author", "Pediatrician", "Dietician", "Editor"}},
 		// Book 2 now carries the same four-role set as Book 1 (see SignoffCredits's own doc
 		// comment in types.go): one consultation's paperwork for one child, one card set.
@@ -583,7 +648,8 @@ func TestSignoffPagePrecedesTheImprint(t *testing.T) {
 func TestWatermarkAppearsOnEveryBook(t *testing.T) {
 	t.Run("book1", func(t *testing.T) {
 		var buf bytes.Buffer
-		if err := RenderHTML(&buf, Kind1, Metadata{Language: "en"}, nil); err != nil {
+		meta := Metadata{Language: "en"}
+		if err := RenderHTML(&buf, Kind1, meta, Book1{Metadata: meta}); err != nil {
 			t.Fatalf("render: %v", err)
 		}
 		out := buf.String()
@@ -650,8 +716,9 @@ func TestBook2PrintsTheKitchenSafetyChapter(t *testing.T) {
 // makes sure the chapter is genuinely Book2-only, not merely unused by Book1's test fixtures.
 func TestBook1NeverPrintsTheKitchenSafetyChapter(t *testing.T) {
 	var buf bytes.Buffer
-	if err := RenderHTML(&buf, Kind1, Metadata{Language: "en", GenerationDate: time.Now()},
-		Book1{Child: ChildSummary{DisplayName: "Test Child"}}); err != nil {
+	meta := Metadata{Language: "en", GenerationDate: time.Now()}
+	if err := RenderHTML(&buf, Kind1, meta,
+		Book1{Metadata: meta, Child: ChildSummary{DisplayName: "Test Child"}}); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	if strings.Contains(buf.String(), "Kitchen safety") {

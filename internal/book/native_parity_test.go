@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 	"golang.org/x/net/html"
 )
@@ -41,6 +42,22 @@ func parityStrings(v reflect.Value, prefix string) {
 
 func parityTracker() TrackerSpec {
 	return TrackerSpec{Columns: []string{"", "", ""}, Rows: 3, Prefilled: [][]string{{"", ""}, {"", ""}}}
+}
+
+func paritySelectedSection(section *Section) {
+	if section.BlockID != "B1-023" && section.BlockID != "B1-024" {
+		return
+	}
+	for i := range section.Trackers {
+		section.Trackers[i].Prefilled = nil
+		section.Trackers[i].Columns = nil
+	}
+	for i := range section.Domains {
+		if tracker := section.Domains[i].Tracker; tracker != nil {
+			tracker.Prefilled = nil
+			tracker.Columns = nil
+		}
+	}
 }
 
 func paritySet(t *testing.T, language string) Set {
@@ -194,6 +211,15 @@ func TestNativePreservesMainPrintedSectionFields(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
 			set := paritySet(t, language)
+			set.Book1.Child.AgeMonths = 36
+			set.Book1.ConstipationSelected, set.Book1.FoodRefusalSelected = true, true
+			set.Book1.ToiletTrainingSelected, set.Book1.BedWettingSelected = true, true
+			for i := range set.Book1.Sections {
+				switch set.Book1.Sections[i].BlockID {
+				case "B1-017", "B1-019", "B1-023", "B1-024":
+					paritySelectedSection(&set.Book1.Sections[i])
+				}
+			}
 			original, err := json.Marshal(set)
 			if err != nil {
 				t.Fatal(err)
@@ -202,6 +228,16 @@ func TestNativePreservesMainPrintedSectionFields(t *testing.T) {
 			markers := map[string]bool{}
 			for _, marker := range printedParityMarkers(t, before) {
 				markers[marker] = true
+			}
+			for _, marker := range []string{
+				"PARITY_B1_017_Trackers_0_Alarm", "PARITY_B1_017_Trackers_0_Prefilled_0_0",
+				"PARITY_B1_019_Trackers_0_Alarm", "PARITY_B1_019_Trackers_0_Prefilled_0_0",
+				"PARITY_B1_023_Domains_0_RedFlag", "PARITY_B1_023_Domains_0_Referral", "PARITY_B1_023_Domains_0_Tracker_Alarm",
+				"PARITY_B1_024_Domains_0_RedFlag", "PARITY_B1_024_Domains_0_Referral", "PARITY_B1_024_Domains_0_Tracker_Alarm",
+			} {
+				if !markers[marker] || !strings.Contains(after, marker) {
+					t.Errorf("selected source marker missing from parity comparison: %s", marker)
+				}
 			}
 			if len(markers) < 250 {
 				t.Fatalf("positive control exercised only %d printed source fields", len(markers))
@@ -231,5 +267,165 @@ func TestNativePreservesMainPrintedSectionFields(t *testing.T) {
 			}
 			t.Logf("compared %d distinct main-printed source fields", len(markers))
 		})
+	}
+}
+
+func paritySourceSection(t *testing.T, id string) Section {
+	t.Helper()
+	set := paritySet(t, "en")
+	for _, section := range set.Book1.Sections {
+		if section.BlockID == id {
+			parityReadableMarkers(t, reflect.ValueOf(&section).Elem())
+			paritySelectedSection(&section)
+			return section
+		}
+	}
+	t.Fatalf("source section %s missing", id)
+	return Section{}
+}
+
+func parityReadableMarkers(t *testing.T, v reflect.Value) {
+	t.Helper()
+	switch v.Kind() {
+	case reflect.String:
+		if strings.HasPrefix(v.String(), "PARITY_") {
+			marker := "Sample " + strings.ReplaceAll(strings.TrimPrefix(v.String(), "PARITY_"), "_", " ")
+			if parentCode.MatchString(marker) {
+				t.Fatalf("public fixture marker matches identifier guard: %q", marker)
+			}
+			v.SetString(marker)
+		}
+	case reflect.Pointer:
+		if !v.IsNil() {
+			parityReadableMarkers(t, v.Elem())
+		}
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Field(i).CanSet() {
+				parityReadableMarkers(t, v.Field(i))
+			}
+		}
+	case reflect.Slice:
+		for i := 0; i < v.Len(); i++ {
+			parityReadableMarkers(t, v.Index(i))
+		}
+	}
+}
+
+func TestNativeParitySelectedPublicMarkers(t *testing.T) {
+	for _, id := range []string{"B1-017", "B1-019", "B1-023", "B1-024"} {
+		for _, held := range []bool{false, true} {
+			for _, selected := range []bool{false, true} {
+				t.Run(fmt.Sprintf("%s/held=%t/selected=%t", id, held, selected), func(t *testing.T) {
+					stored, set := fixedDailyFixture(t, 36, held)
+					section := paritySourceSection(t, id)
+					var markers []string
+					if len(section.Trackers) != 0 {
+						tracker := section.Trackers[0]
+						markers = []string{tracker.Title, tracker.Alarm, tracker.Review, tracker.Columns[0], tracker.Prefilled[0][0]}
+					} else {
+						domain := section.Domains[0]
+						markers = []string{domain.Domain, domain.Reference, domain.Goal, domain.RedFlag, domain.Referral, domain.Tracker.Title, domain.Tracker.Alarm, domain.Tracker.Review}
+					}
+					if (id == "B1-017" || id == "B1-019") && !selected {
+						section.Trackers[0].Prefilled = nil
+					}
+					set.Book1.Sections = []Section{section}
+					switch id {
+					case "B1-017":
+						set.Book1.ConstipationSelected = selected
+					case "B1-019":
+						set.Book1.FoodRefusalSelected = selected
+					case "B1-023":
+						set.Book1.ToiletTrainingSelected = selected
+					case "B1-024":
+						set.Book1.BedWettingSelected = selected
+					}
+					if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+						t.Fatalf("fixture telemetry: %v", err)
+					}
+					before, _ := json.Marshal(set)
+					native := NativeBindings(stored, set)
+					options := fixedDailyOptions(set, native)
+					wantPair := "none_selected"
+					if held {
+						wantPair = "held"
+					}
+					if options.PairedReferences.State != wantPair || options.PairedReferences.Reason == "" || len(options.PairedReferences.References) != 0 {
+						t.Fatalf("paired outcome: %+v", options.PairedReferences)
+					}
+					doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
+					if err != nil {
+						t.Fatal(err)
+					}
+					var reader, legacy bytes.Buffer
+					if err := RenderReaderHTML(&reader, doc, options); err != nil {
+						t.Fatalf("reader: %v", err)
+					}
+					if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
+						t.Fatalf("legacy: %v", err)
+					}
+					if held && (!native.Books[0].Modules["B1-17"].Suppressed || len(native.Books[0].RecipeReferences) != 0 || !strings.Contains(reader.String(), models.SwallowingReviewMessage)) {
+						t.Fatal("held notice or recipe suppression changed")
+					}
+					for name, output := range map[string]string{"reader": reader.String(), "legacy": legacy.String()} {
+						text := readerVisibleText(t, output)
+						for _, marker := range markers {
+							if !strings.HasPrefix(marker, "Sample ") || parentCode.MatchString(marker) || strings.Contains(text, marker) != selected {
+								t.Errorf("%s source marker %q differs from selection %t", name, marker, selected)
+							}
+						}
+					}
+					after, _ := json.Marshal(set)
+					if !bytes.Equal(before, after) {
+						t.Fatal("rendering changed source records")
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestNativeParityUnmappedTrackerFailsClosed(t *testing.T) {
+	for _, id := range []string{"B1-017", "B1-023", "B1-024"} {
+		for _, held := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/held=%t", id, held), func(t *testing.T) {
+				stored, set := fixedDailyFixture(t, 36, held)
+				section := paritySourceSection(t, id)
+				if id == "B1-017" {
+					section.Trackers[0].Prefilled = [][]string{{"Sample recorded observation without mapping"}}
+				} else {
+					section.Domains[0].Tracker.Prefilled = [][]string{{"Sample recorded observation without mapping"}}
+					set.Book1.ToiletTrainingSelected = id == "B1-023"
+					set.Book1.BedWettingSelected = id == "B1-024"
+				}
+				set.Book1.Sections = []Section{section}
+				if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+					t.Fatalf("fixture telemetry: %v", err)
+				}
+				before, _ := json.Marshal(set)
+				native := NativeBindings(stored, set)
+				options := fixedDailyOptions(set, native)
+				doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
+				if err != nil {
+					t.Fatal(err)
+				}
+				var reader, legacy bytes.Buffer
+				if err := RenderReaderHTML(&reader, doc, options); err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") || reader.Len() != 0 {
+					t.Fatalf("reader: %v", err)
+				}
+				result, err := RenderReader(context.Background(), native.Books[0], options)
+				if err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") || !reflect.DeepEqual(result, ReaderResult{}) {
+					t.Fatalf("reader result: %v", err)
+				}
+				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") || legacy.Len() != 0 {
+					t.Fatalf("legacy: %v", err)
+				}
+				after, _ := json.Marshal(set)
+				if !bytes.Equal(before, after) {
+					t.Fatal("unmapped input changed")
+				}
+			})
+		}
 	}
 }

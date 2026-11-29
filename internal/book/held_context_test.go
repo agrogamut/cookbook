@@ -79,6 +79,24 @@ func heldContextFixture(t *testing.T) (profile.Stored, Set) {
 	return s, set
 }
 
+func heldContextTestProjection(t *testing.T, s profile.Stored, set Set) Set {
+	t.Helper()
+	view := heldSet(s, set)
+	if hold := view.Book1.RecipeHold; hold != nil {
+		view.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{
+			RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.",
+			Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}},
+		}}}
+	} else if len(view.Book2.MealSections) > 0 && len(view.Book2.MealSections[0].Recipes) > 0 {
+		card := view.Book2.MealSections[0].Recipes[0]
+		view.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	}
+	if err := validateHeldAssembly(s, view.Book1, view.Book2); err != nil {
+		t.Fatalf("invalid held-context test assembly: %v", err)
+	}
+	return view
+}
+
 func TestHeldContextActualSourcePaths(t *testing.T) {
 	for _, cause := range []string{"off", "raw", "expired", "linked"} {
 		t.Run(cause, func(t *testing.T) {
@@ -95,8 +113,16 @@ func TestHeldContextActualSourcePaths(t *testing.T) {
 			}
 			set.Book1.Sections[len(set.Book1.Sections)-1] = dataQualitySection(dataQualityChecklist(s))
 			before, _ := json.Marshal(set)
-			held := heldSet(s, set)
-			n := NativeBindings(s, set)
+			held := heldContextTestProjection(t, s, set)
+			n := NativeBindings(s, held)
+			pair := n.PairedReferenceExpectation()
+			wantPair := "held"
+			if cause == "off" {
+				wantPair = "available"
+			}
+			if pair.State != wantPair {
+				t.Fatalf("paired outcome %q, want %q", pair.State, wantPair)
+			}
 			for i, req := range n.Books {
 				if req.Book != 1 {
 					continue
@@ -107,7 +133,11 @@ func TestHeldContextActualSourcePaths(t *testing.T) {
 				}
 				docBefore, _ := json.Marshal(doc)
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &held.Book1, Book2: &held.Book2}); err != nil {
+				options := ReaderOptions{Book1: &held.Book1, Book2: &held.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+				if err := validatePairedReferences(req.RecipeReferences, options); err != nil {
+					t.Fatal(err)
+				}
+				if err := RenderReaderHTML(&out, doc, options); err != nil {
 					t.Fatal(err)
 				}
 				checkHeldContextText(t, compactNodeText(parseParentHTML(t, out.String())), i+1, cause != "off", set)

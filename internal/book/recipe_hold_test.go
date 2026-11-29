@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -96,19 +97,38 @@ func TestRecipeHoldRemovesStaleCardsAndBlankPlans(t *testing.T) {
 	hold := (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
+			profileForLanguage := s
+			profileForLanguage.LanguageID = language
 			set := Set{AsOf: time.Now(), Book1: Book1{Metadata: Metadata{Language: language}, Sections: []Section{
 				{BlockID: "B1-WHYFIT-01", TemplateID: "B1-WHYFIT-01", Prose: []string{"STALE-WHY-FIT"}},
 				{BlockID: "B1-RECIPEINDEX-01", TemplateID: "B1-RECIPEINDEX-01", Prose: []string{"STALE-INDEX"}},
 				{BlockID: "B1-006", TemplateID: "B1-STAGE-01", Stage: &StagePage{Facet: "schedule", Current: &AgeStage{HygieneRule: "PRESERVED-SAFETY"}}},
 			}}, Book2: Book2{Metadata: Metadata{Language: language}, MealSections: []MealSection{{Title: "Breakfast", Recipes: []RecipeCard{{RecipeID: "STALE-RECIPE", Title: "STALE-DISH"}}}}, SafetySOP: []SafetyGuideline{{SOPID: "SYN-SOP", Rule: "PRESERVED-SOP"}}}}
-			set = heldSet(s, set)
+			set = heldContextTestProjection(t, profileForLanguage, set)
 			if len(set.Book2.MealSections) != 0 || set.Book1.RecipeHold == nil {
 				t.Fatal("held set retained recipe output")
 			}
-			n := NativeBindings(s, set)
+			n := NativeBindings(profileForLanguage, set)
 			pair := n.PairedReferenceExpectation()
+			if pair.State != "held" || pair.Reason != hold.Message || len(pair.References) != 0 {
+				t.Fatalf("invalid held pair: %+v", pair)
+			}
 			if err := NativeIndices(context.Background(), nil, set, &n); err != nil {
 				t.Fatal(err)
+			}
+			for _, req := range n.Books {
+				if len(req.RecipeReferences) != 0 {
+					t.Fatalf("book%d retained recipe references", req.Book)
+				}
+				raw, err := json.Marshal(req.Modules)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, bad := range []string{"STALE-RECIPE", "STALE-DISH", "STALE-WHY-FIT", "STALE-INDEX"} {
+					if bytes.Contains(raw, []byte(bad)) {
+						t.Fatalf("book%d raw binding retained %q", req.Book, bad)
+					}
+				}
 			}
 			for _, req := range n.Books {
 				content, err := bookdocx.ReadContent(context.Background(), req)
@@ -116,7 +136,23 @@ func TestRecipeHoldRemovesStaleCardsAndBlankPlans(t *testing.T) {
 					t.Fatal(err)
 				}
 				var html bytes.Buffer
-				if err := RenderReaderHTML(&html, content, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: req.Book, ExpectedLanguage: language, PairedReferences: &pair}); err != nil {
+				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: req.Book, ExpectedLanguage: language, PairedReferences: &pair}
+				if err := validatePairedReferences(req.RecipeReferences, options); err != nil {
+					t.Fatal(err)
+				}
+				err = RenderReaderHTML(&html, content, options)
+				if req.Book == 1 && language != "en" {
+					want := fmt.Sprintf("Book 1 oral care forms source is unavailable in %q: no verified translation is available", language)
+					if err == nil || err.Error() != want || html.Len() != 0 {
+						t.Fatalf("book1 language guard did not reject before output: %v", err)
+					}
+					result, readerErr := RenderReader(context.Background(), req, options)
+					if readerErr == nil || readerErr.Error() != want || !reflect.DeepEqual(result, ReaderResult{}) {
+						t.Fatalf("book1 reader language guard did not reject before output: %v", readerErr)
+					}
+					continue
+				}
+				if err != nil {
 					t.Fatal(err)
 				}
 				for _, bad := range []string{"STALE-RECIPE", "STALE-DISH", "STALE-WHY-FIT", "STALE-INDEX", "Dish (from Book 2)", "This week&#39;s plan"} {

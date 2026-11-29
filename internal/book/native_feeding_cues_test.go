@@ -11,6 +11,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
+	"golang.org/x/net/html"
 )
 
 func TestFeedingCueSelection(t *testing.T) {
@@ -65,34 +66,104 @@ func TestFeedingCueSelection(t *testing.T) {
 
 func TestFeedingCueReaderAndSwallowingCoexist(t *testing.T) {
 	for _, selected := range []bool{false, true} {
-		set := swallowingSet()
-		s := profile.Stored{DateOfBirth: set.AsOf.AddDate(-3, 0, 0), LinkedSwallowingConcern: true}
-		if selected {
-			s.Conditions = []profile.ClinicalCondition{{TriggerField: models.FeedingCueConcernField, FlagValue: "Present"}}
-		}
-		n := NativeBindings(s, set)
-		d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
-		if err != nil {
-			t.Fatal(err)
-		}
-		var out bytes.Buffer
-		if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1}); err != nil {
-			t.Fatal(err)
-		}
-		for _, p := range feedingCueSource.Blocks[2:] {
-			want := 0
+		t.Run(map[bool]string{false: "cue off", true: "cue on"}[selected], func(t *testing.T) {
+			set := swallowingSet()
+			s := profile.Stored{DateOfBirth: set.AsOf.AddDate(-3, 0, 0), LinkedSwallowingConcern: true}
 			if selected {
-				want = 1
+				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.FeedingCueConcernField, FlagValue: "Present"}}
 			}
-			// Parse text independently of markup and escaped apostrophes.
-			text := strings.Join(strings.Fields(readerVisibleText(t, out.String())), "")
-			if count := strings.Count(text, strings.Join(strings.Fields(p.Text), "")); count != want {
-				t.Errorf("D%d printed %d times, want %d", p.D, count, want)
+			set = parentFixtureHeldSet(s, set)
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatalf("invalid held fixture: %v", err)
 			}
-		}
-		if !strings.Contains(out.String(), "reader-swallowing-source") {
-			t.Fatal("separate swallowing section lost")
-		}
+			n := NativeBindings(s, set)
+			pair := n.PairedReferenceExpectation()
+			if pair.State != "held" || pair.Reason != set.Book1.RecipeHold.Message || len(pair.References) != 0 {
+				t.Fatalf("unexpected held pair: %+v", pair)
+			}
+			opts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+			if err := validatePairedReferences(n.Books[0].RecipeReferences, opts); err != nil {
+				t.Fatalf("paired references differ from binding snapshot: %v", err)
+			}
+			cue, _ := feedingCueParts(n.Books[0].Modules["B1-28"])
+			if selected && !reflect.DeepEqual(cue, feedingCueSourceBlocks()) || !selected && len(cue) != 0 {
+				t.Fatal("feeding-cue source did not match selection")
+			}
+			swallowing, _ := swallowingParts(n.Books[0].Modules["B1-08"])
+			if !reflect.DeepEqual(swallowing, swallowingSourceBlocks()) {
+				t.Fatal("swallowing source changed")
+			}
+			d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, d, opts); err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range feedingCueSource.Blocks[2:] {
+				want := 0
+				if selected {
+					want = 1
+				}
+				// Parse text independently of markup and escaped apostrophes.
+				text := strings.Join(strings.Fields(readerVisibleText(t, out.String())), "")
+				if count := strings.Count(text, strings.Join(strings.Fields(p.Text), "")); count != want {
+					t.Errorf("D%d printed %d times, want %d", p.D, count, want)
+				}
+			}
+			swallowingSections := compactHTMLNodes(t, out.String(), func(node *html.Node) bool {
+				return node.Type == html.ElementNode && compactAttr(node, "class") == "reader-swallowing-source"
+			})
+			if len(swallowingSections) != 1 {
+				t.Fatalf("swallowing source sections = %d, want 1", len(swallowingSections))
+			}
+			for _, p := range swallowingSource.Blocks[2:] {
+				if count := strings.Count(compactNodeText(swallowingSections[0]), p.Text); count != 1 {
+					t.Errorf("swallowing D%d printed %d times, want 1", p.D, count)
+				}
+			}
+			for _, control := range []struct {
+				name, module, prefix, message string
+				validate                      func(bookdocx.ReaderDocument) error
+			}{
+				{"swallowing", "B1-08", swallowingWordSHA + "/", "swallowing guidance text or provenance differs from supplied source", validateSwallowingSource},
+				{"feeding cue", "B1-28", feedingCueSourcePrefix, "feeding-cue guidance differs from its exact English Book 1 source binding", validateFeedingCueSource},
+			} {
+				if control.name == "feeding cue" && !selected {
+					continue
+				}
+				t.Run(control.name+" source drift", func(t *testing.T) {
+					changed, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+					if err != nil {
+						t.Fatal(err)
+					}
+					mutated := false
+					for _, node := range changed.Nodes {
+						if node.Module == nil || node.Module.Code != control.module {
+							continue
+						}
+						for _, block := range node.Module.Content.Blocks {
+							if strings.HasPrefix(block.Source, control.prefix) && block.Paragraph != nil && len(block.Paragraph.Runs) > 0 {
+								block.Paragraph.Runs[0].Text += " altered"
+								mutated = true
+								break
+							}
+						}
+					}
+					if !mutated {
+						t.Fatal("source block missing from drift control")
+					}
+					if err := control.validate(changed); err == nil || err.Error() != control.message {
+						t.Fatalf("source guard error = %v, want %q", err, control.message)
+					}
+					var rejected bytes.Buffer
+					if err := RenderReaderHTML(&rejected, changed, opts); err == nil || err.Error() != control.message || rejected.Len() != 0 {
+						t.Fatalf("public guard error = %v, bytes = %d", err, rejected.Len())
+					}
+				})
+			}
+		})
 	}
 }
 
