@@ -18,6 +18,45 @@ import (
 	"golang.org/x/net/html"
 )
 
+func dentalCompletedFixture(t *testing.T, s profile.Stored, set Set) Set {
+	t.Helper()
+	set = heldSet(s, set)
+	if set.Book1.RecipeHold != nil {
+		hold := set.Book1.RecipeHold
+		set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}}
+	} else {
+		set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("dental fixture selection telemetry: %v", err)
+	}
+	return set
+}
+
+func dentalReaderOptions(t *testing.T, set Set, n NativeSet) ReaderOptions {
+	t.Helper()
+	pair := n.PairedReferenceExpectation()
+	want := "none_selected"
+	if set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil {
+		want = "held"
+	}
+	if pair.State != want || pair.Reason == "" || len(pair.References) != 0 {
+		t.Fatalf("dental fixture paired outcome = %+v, want %s", pair, want)
+	}
+	opts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, PairedReferences: &pair}
+	if err := validatePairedReferences(n.Books[0].RecipeReferences, opts); err != nil {
+		t.Fatalf("dental fixture paired references: %v", err)
+	}
+	return opts
+}
+
+func dentalRejectedResult(t *testing.T, result ReaderResult, err error, cause string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), cause) || !reflect.DeepEqual(result, ReaderResult{}) {
+		t.Fatalf("dental reader rejection %q returned data or wrong error: %v", cause, err)
+	}
+}
+
 func TestDentalSuppliedWord(t *testing.T) {
 	path := os.Getenv("BOOK_DENTAL_SOURCE_ARCHIVE")
 	if path == "" {
@@ -103,8 +142,8 @@ func TestDentalOrdinaryHeldNativeLegacy(t *testing.T) {
 			set.Book1.Sections = []Section{{BlockID: "B1-026", TemplateID: "B1-DAILY-01", Title: "Recorded oral care", Purpose: "Recorded source warning retained."}}
 			if held {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-				set = heldSet(s, set)
 			}
+			set = dentalCompletedFixture(t, s, set)
 			before, _ := json.Marshal(set)
 			n := NativeBindings(s, set)
 			for _, code := range []string{"B1-42", "B1-45"} {
@@ -122,7 +161,7 @@ func TestDentalOrdinaryHeldNativeLegacy(t *testing.T) {
 			}
 			raw, _ := json.Marshal(doc)
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language}); err != nil {
+			if err := RenderReaderHTML(&native, doc, dentalReaderOptions(t, set, n)); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
@@ -225,10 +264,10 @@ func TestDentalMasterTitlesAndNavigation(t *testing.T) {
 			s, set := responsiveFixture(t)
 			if held {
 				s.LinkedSwallowingConcern = true
-				set = heldSet(s, set)
 			}
+			set = dentalCompletedFixture(t, s, set)
 			n := NativeBindings(s, set)
-			opts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			opts := dentalReaderOptions(t, set, n)
 			load := func() bookdocx.ReaderDocument {
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
@@ -273,8 +312,8 @@ func TestDentalMasterTitlesAndNavigation(t *testing.T) {
 						}
 					}
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, changed, opts); err == nil || out.Len() != 0 {
-						t.Fatalf("%s %s title reached HTML", code, mutation)
+					if err := RenderReaderHTML(&out, changed, opts); err == nil || !strings.Contains(err.Error(), "dental source") || out.Len() != 0 {
+						t.Fatalf("%s %s title guard masked: %v", code, mutation, err)
 					}
 				}
 				raw := load()
@@ -288,8 +327,8 @@ func TestDentalMasterTitlesAndNavigation(t *testing.T) {
 					}
 				}
 				var out bytes.Buffer
-				if err := renderPreparedParentHTML(&out, changed, opts, sleepSourceBindings(raw)); err == nil || out.Len() != 0 {
-					t.Fatalf("%s changed prepared title reached output", code)
+				if err := renderPreparedParentHTML(&out, changed, opts, sleepSourceBindings(raw)); err == nil || !strings.Contains(err.Error(), "dental source") || out.Len() != 0 {
+					t.Fatalf("%s changed prepared title guard masked: %v", code, err)
 				}
 			}
 			forged := set.Book1
@@ -299,15 +338,28 @@ func TestDentalMasterTitlesAndNavigation(t *testing.T) {
 			for code, module := range n.Books[0].Modules {
 				request.Modules[code] = module
 			}
-			module := request.Modules["B1-02"]
+			module := request.Modules["B1-06"]
 			module.Blocks = append(append([]bookdocx.Block(nil), module.Blocks...), nativeText("See B1-42."))
-			request.Modules["B1-02"] = module
+			request.Modules["B1-06"] = module
+			referenceDoc, err := bookdocx.ReadContent(context.Background(), request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var valid bytes.Buffer
+			if err := RenderReaderHTML(&valid, referenceDoc, opts); err != nil || !strings.Contains(valid.String(), "See Tooth eruption record.") {
+				t.Fatalf("valid dental reference did not reach HTML: %v", err)
+			}
 			forgedOpts := opts
 			forgedOpts.Book1 = &forged
-			result, err := RenderReader(context.Background(), request, forgedOpts)
-			if err == nil || !strings.Contains(err.Error(), "unresolved") || !strings.Contains(err.Error(), "B1-42") || len(result.HTML) != 0 || len(result.PDF) != 0 {
-				t.Fatalf("ambiguous dental reference was not rejected before PDF output: %v", err)
+			if _, err := PrepareParentReader(referenceDoc, forgedOpts); err == nil || !strings.Contains(err.Error(), `unresolved code "B1-42"`) {
+				t.Fatalf("ambiguous dental reference was not rejected during preparation: %v", err)
 			}
+			var rejected bytes.Buffer
+			if err := RenderReaderHTML(&rejected, referenceDoc, forgedOpts); err == nil || !strings.Contains(err.Error(), `unresolved code "B1-42"`) || rejected.Len() != 0 {
+				t.Fatalf("ambiguous dental reference was not rejected before HTML output: %v", err)
+			}
+			result, err := RenderReader(context.Background(), request, forgedOpts)
+			dentalRejectedResult(t, result, err, `unresolved code "B1-42"`)
 		})
 	}
 }
@@ -316,6 +368,7 @@ func TestDentalSourceDriftRejectsBeforeOutput(t *testing.T) {
 	for _, change := range []string{"text", "cell", "missing", "all-missing", "identity", "duplicate", "module", "language", "book", "personal-gap", "duplicate-gap", "extra-gap", "unowned-suffix"} {
 		t.Run(change, func(t *testing.T) {
 			s, set := responsiveFixture(t)
+			set = dentalCompletedFixture(t, s, set)
 			n := NativeBindings(s, set)
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
@@ -324,37 +377,36 @@ func TestDentalSourceDriftRejectsBeforeOutput(t *testing.T) {
 			duplicate := doc
 			duplicate.Nodes = append(append([]bookdocx.ReaderNode(nil), doc.Nodes...), bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: "B1-42", Content: bookdocx.Module{Gap: "Not recorded."}}})
 			var duplicateOutput bytes.Buffer
-			duplicateOpts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			duplicateOpts := dentalReaderOptions(t, set, n)
 			if err := validateDentalSource(duplicate, duplicateOpts); err == nil || !strings.Contains(err.Error(), "duplicate dental source") {
 				t.Fatalf("duplicate dental module not identified: %v", err)
 			}
-			if err := RenderReaderHTML(&duplicateOutput, duplicate, duplicateOpts); err == nil || duplicateOutput.Len() != 0 {
-				t.Fatal("duplicate dental module reached HTML output")
+			if err := RenderReaderHTML(&duplicateOutput, duplicate, duplicateOpts); err == nil || !strings.Contains(err.Error(), "duplicate dental source") || duplicateOutput.Len() != 0 {
+				t.Fatalf("duplicate dental guard masked: %v", err)
 			}
 			legacyDoc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
+			var dentalClaim []bookdocx.ReaderNode
 			for _, node := range legacyDoc.Nodes {
 				if node.Module != nil && node.Module.Code == "B1-42" {
 					node.Module.Content.Blocks[2].Paragraph.Runs[0].Text += " changed"
+					dentalClaim = append(dentalClaim, node)
 				}
 			}
+			if len(dentalClaim) != 1 {
+				t.Fatalf("legacy dental claim count = %d", len(dentalClaim))
+			}
+			legacyDoc.Nodes = dentalClaim
 			var legacyOutput bytes.Buffer
 			legacyOpts := ReaderOptions{Book1: &set.Book1, Book1SourceContract: Book1SourceLegacyUnbound}
 			if err := validateDentalSource(legacyDoc, legacyOpts); err == nil || !strings.Contains(err.Error(), "dental source") {
 				t.Fatalf("changed dental source not identified: %v", err)
 			}
-			if err := RenderReaderHTML(&legacyOutput, legacyDoc, legacyOpts); err == nil || legacyOutput.Len() != 0 {
-				t.Fatal("explicit older mode accepted changed claimed dental source")
+			if err := RenderReaderHTML(&legacyOutput, legacyDoc, legacyOpts); err == nil || !strings.Contains(err.Error(), "dental source") || legacyOutput.Len() != 0 {
+				t.Fatalf("older claimed dental source guard masked: %v", err)
 			}
-			var nodes []bookdocx.ReaderNode
-			for _, node := range doc.Nodes {
-				if node.Module != nil && dentalTitle(node.Module.Code) != "" {
-					nodes = append(nodes, node)
-				}
-			}
-			doc.Nodes = nodes
 			for _, node := range doc.Nodes {
 				if m := node.Module; m != nil && m.Code == "B1-42" {
 					switch change {
@@ -388,21 +440,23 @@ func TestDentalSourceDriftRejectsBeforeOutput(t *testing.T) {
 				}
 			}
 			var out bytes.Buffer
-			err = RenderReaderHTML(&out, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language})
+			err = RenderReaderHTML(&out, doc, dentalReaderOptions(t, set, n))
 			if err == nil || out.Len() != 0 {
 				t.Fatalf("changed source reached output: %v", err)
+			}
+			if change != "module" && change != "language" && change != "book" && !strings.Contains(err.Error(), "dental source") {
+				t.Fatalf("dental source guard masked by another error: %v", err)
 			}
 		})
 	}
 	s, set := responsiveFixture(t)
+	set = dentalCompletedFixture(t, s, set)
 	n := NativeBindings(s, set)
 	m := n.Books[0].Modules["B1-42"]
 	m.Blocks[2].Paragraph.Runs[0].Text += " changed"
 	n.Books[0].Modules["B1-42"] = m
-	result, err := RenderReader(context.Background(), n.Books[0], ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language})
-	if err == nil || !strings.Contains(err.Error(), "dental source") || len(result.HTML) != 0 || len(result.PDF) != 0 {
-		t.Fatalf("changed source reached PDF renderer: %v", err)
-	}
+	result, err := RenderReader(context.Background(), n.Books[0], dentalReaderOptions(t, set, n))
+	dentalRejectedResult(t, result, err, "dental source")
 	changed := append([]byte(nil), dentalSourceJSON...)
 	changed[len(changed)-2] = ' '
 	if _, err := loadDentalSource(changed); err == nil {
@@ -412,8 +466,8 @@ func TestDentalSourceDriftRejectsBeforeOutput(t *testing.T) {
 	set.Book1.Sections = []Section{dentalSection("B1-42")}
 	set.Book1.Sections[0].Prose = []string{"Invented finding"}
 	var out bytes.Buffer
-	if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err == nil || out.Len() != 0 {
-		t.Fatal("changed legacy source accepted")
+	if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err == nil || !strings.Contains(err.Error(), "legacy dental source") || out.Len() != 0 {
+		t.Fatalf("changed legacy dental guard masked: %v", err)
 	}
 }
 
@@ -423,6 +477,7 @@ func TestDentalUnavailableAndUnselected(t *testing.T) {
 		s.LanguageID = language
 		set.Book1.Metadata.Language = language
 		set.Book2.Metadata.Language = language
+		set = dentalCompletedFixture(t, s, set)
 		n := NativeBindings(s, set)
 		for _, code := range []string{"B1-42", "B1-45"} {
 			source, _ := dentalParts(n.Books[0].Modules[code])
@@ -446,13 +501,16 @@ func TestDentalUnavailableAndUnselected(t *testing.T) {
 			if err != nil || !strings.Contains(legacy.String(), `class="dental-source"`) {
 				t.Fatalf("English legacy source unavailable: %v", err)
 			}
-		} else if err == nil || legacy.Len() != 0 {
-			t.Fatalf("%s: missing localized source was not blocked", language)
+		} else if want := fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", language); err == nil || err.Error() != want || legacy.Len() != 0 {
+			t.Fatalf("%s: earlier legacy observation language guard was not reached: %v", language, err)
 		}
 		if language != "en" {
 			older, err := parentLegacyDentalSource(set.Book1, language, false)
 			if err != nil || !reflect.DeepEqual(older, set.Book1) {
 				t.Fatalf("%s: explicitly older provider-only model changed: %v", language, err)
+			}
+			if _, err := parentLegacyDentalSource(set.Book1, language, true); err == nil || !strings.Contains(err.Error(), "localized gap") {
+				t.Fatalf("%s: direct legacy dental language gap was not identified: %v", language, err)
 			}
 		}
 		doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
@@ -460,14 +518,21 @@ func TestDentalUnavailableAndUnselected(t *testing.T) {
 			t.Fatal(err)
 		}
 		var native bytes.Buffer
-		err = RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language})
-		if language == "en" && err != nil || language != "en" && (err == nil || native.Len() != 0) {
+		opts := dentalReaderOptions(t, set, n)
+		err = RenderReaderHTML(&native, doc, opts)
+		if language == "en" && err != nil {
 			t.Fatalf("%s: native source language scope: %v", language, err)
 		}
 		if language != "en" {
-			err = validateDentalSource(doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: language})
-			if err == nil || !strings.Contains(err.Error(), "localized gap") {
-				t.Fatalf("%s: dental source unavailability was not identified: %v", language, err)
+			earlier := ValidateBook1SourceLanguage(language)
+			if earlier == nil || err == nil || err.Error() != earlier.Error() || native.Len() != 0 {
+				t.Fatalf("%s: earlier oral language guard was not reached: %v", language, err)
+			}
+			result, readerErr := RenderReader(context.Background(), n.Books[0], opts)
+			dentalRejectedResult(t, result, readerErr, earlier.Error())
+			dentalErr := validateDentalSource(doc, opts)
+			if dentalErr == nil || !strings.Contains(dentalErr.Error(), "localized gap") {
+				t.Fatalf("%s: direct dental source unavailability was not identified: %v", language, dentalErr)
 			}
 		}
 	}
@@ -485,14 +550,14 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 			s, set := responsiveFixture(t)
 			if held {
 				s.LinkedSwallowingConcern = true
-				set = heldSet(s, set)
 			}
+			set = dentalCompletedFixture(t, s, set)
 			n := NativeBindings(s, set)
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
-			preparedOpts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			preparedOpts := dentalReaderOptions(t, set, n)
 			prepared, err := PrepareParentReader(doc, preparedOpts)
 			if err != nil {
 				t.Fatal(err)
@@ -506,8 +571,8 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 				}
 			}
 			var preparedOutput bytes.Buffer
-			if err := renderPreparedParentHTML(&preparedOutput, prepared, preparedOpts, sleepSourceBindings(doc)); err == nil || preparedOutput.Len() != 0 {
-				t.Fatal("unowned dental text reached prepared output")
+			if err := renderPreparedParentHTML(&preparedOutput, prepared, preparedOpts, sleepSourceBindings(doc)); err == nil || !strings.Contains(err.Error(), "dental source") || preparedOutput.Len() != 0 {
+				t.Fatalf("prepared unowned dental guard masked: %v", err)
 			}
 			injected, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
@@ -518,13 +583,13 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 					node.Module.Content.Blocks = append([]bookdocx.Block{{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "Unrecorded dental finding"}}}}}, node.Module.Content.Blocks...)
 				}
 			}
-			injectedOpts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			injectedOpts := dentalReaderOptions(t, set, n)
 			if err := validateDentalSource(injected, injectedOpts); err == nil || !strings.Contains(err.Error(), "dental source") {
 				t.Fatalf("unowned dental text not identified: %v", err)
 			}
 			var injectedOutput bytes.Buffer
-			if err := RenderReaderHTML(&injectedOutput, injected, injectedOpts); err == nil || injectedOutput.Len() != 0 {
-				t.Fatal("unowned dental text reached HTML output")
+			if err := RenderReaderHTML(&injectedOutput, injected, injectedOpts); err == nil || !strings.Contains(err.Error(), "dental source") || injectedOutput.Len() != 0 {
+				t.Fatalf("unowned dental HTML guard masked: %v", err)
 			}
 			injectedRequest := n.Books[0]
 			injectedRequest.Modules = make(map[string]bookdocx.Module, len(n.Books[0].Modules))
@@ -535,9 +600,7 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 			module.Blocks = append([]bookdocx.Block{{Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "Unrecorded dental finding"}}}}}, module.Blocks...)
 			injectedRequest.Modules["B1-42"] = module
 			injectedResult, err := RenderReader(context.Background(), injectedRequest, injectedOpts)
-			if err == nil || !strings.Contains(err.Error(), "dental source") || len(injectedResult.HTML) != 0 || len(injectedResult.PDF) != 0 {
-				t.Fatalf("unowned dental text reached PDF output: %v", err)
-			}
+			dentalRejectedResult(t, injectedResult, err, "dental source")
 			for _, mutation := range []string{"altered", "duplicate", "extra"} {
 				request := n.Books[0]
 				request.Modules = make(map[string]bookdocx.Module, len(n.Books[0].Modules))
@@ -560,13 +623,11 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 					t.Fatal(err)
 				}
 				var changedHTML bytes.Buffer
-				if err := RenderReaderHTML(&changedHTML, changedDoc, injectedOpts); err == nil || changedHTML.Len() != 0 {
-					t.Fatalf("%s dental gap reached HTML output", mutation)
+				if err := RenderReaderHTML(&changedHTML, changedDoc, injectedOpts); err == nil || !strings.Contains(err.Error(), "dental source") || changedHTML.Len() != 0 {
+					t.Fatalf("%s dental gap guard masked: %v", mutation, err)
 				}
 				changedPDF, err := RenderReader(context.Background(), request, injectedOpts)
-				if err == nil || len(changedPDF.HTML) != 0 || len(changedPDF.PDF) != 0 {
-					t.Fatalf("%s dental gap reached PDF output", mutation)
-				}
+				dentalRejectedResult(t, changedPDF, err, "dental source")
 			}
 			var nodes []bookdocx.ReaderNode
 			for _, node := range doc.Nodes {
@@ -576,8 +637,8 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 			}
 			doc.Nodes = nodes
 			var out bytes.Buffer
-			opts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language}
-			if err := RenderReaderHTML(&out, doc, opts); err == nil || out.Len() != 0 {
+			opts := dentalReaderOptions(t, set, n)
+			if err := RenderReaderHTML(&out, doc, opts); err == nil || !strings.Contains(err.Error(), "required dental source") || out.Len() != 0 {
 				t.Fatal("entire required dental modules removed from HTML reader")
 			}
 			for _, spoof := range []string{"book", "language"} {
@@ -596,22 +657,20 @@ func TestDentalRequiredSourceCannotBeRemoved(t *testing.T) {
 			request.Modules["B1-42"] = bookdocx.Module{Gap: "Not recorded."}
 			request.Modules["B1-45"] = bookdocx.Module{Gap: "Not recorded."}
 			result, err := RenderReader(context.Background(), request, opts)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-				t.Fatal("entire required dental sources removed from PDF reader")
-			}
+			dentalRejectedResult(t, result, err, "dental source")
 			request.Modules["B1-42"] = bookdocx.Module{Suppressed: true, Gap: "Not recorded."}
 			request.Modules["B1-45"] = bookdocx.Module{Suppressed: true, Gap: "Not recorded."}
 			result, err = RenderReader(context.Background(), request, opts)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-				t.Fatal("unsupported suppression removed required dental sources")
-			}
+			dentalRejectedResult(t, result, err, "dental source")
 			opts.Book1SourceContract = Book1SourceLegacyUnbound
 			out.Reset()
-			if err := RenderReaderHTML(&out, doc, opts); err != nil || out.Len() == 0 {
+			unbound := doc
+			unbound.Nodes = []bookdocx.ReaderNode{{Paragraph: &bookdocx.ReaderParagraph{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "Older source-free document."}}}}}}
+			if err := RenderReaderHTML(&out, unbound, opts); err != nil || out.Len() == 0 {
 				t.Fatalf("explicit older unbound document rejected: %v", err)
 			}
-			older := doc
-			older.Nodes = append(append([]bookdocx.ReaderNode(nil), doc.Nodes...), bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{
+			older := unbound
+			older.Nodes = append(append([]bookdocx.ReaderNode(nil), unbound.Nodes...), bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{
 				Code: "B1-42", Content: bookdocx.Module{Blocks: []bookdocx.Block{{Source: "older/provider/dental", Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "Older provider record"}}}}}},
 			}})
 			if err := validateDentalSource(older, opts); err != nil {
@@ -626,8 +685,8 @@ func TestDentalLegacyRestoresMissingSectionsAndRejectsDuplicates(t *testing.T) {
 		s, set := responsiveFixture(t)
 		if held {
 			s.LinkedSwallowingConcern = true
-			set = heldSet(s, set)
 		}
+		set = dentalCompletedFixture(t, s, set)
 		before, _ := json.Marshal(set.Book1)
 		first, err := parentLegacyDentalSource(set.Book1, set.Book1.Metadata.Language, true)
 		if err != nil {
@@ -646,13 +705,13 @@ func TestDentalLegacyRestoresMissingSectionsAndRejectsDuplicates(t *testing.T) {
 			}
 		}
 		var alteredOutput bytes.Buffer
-		if err := RenderHTML(&alteredOutput, Kind1, altered.Metadata, altered); err == nil || alteredOutput.Len() != 0 {
-			t.Fatal("altered dental gap reached legacy output")
+		if err := RenderHTML(&alteredOutput, Kind1, altered.Metadata, altered); err == nil || !strings.Contains(err.Error(), "legacy dental source") || alteredOutput.Len() != 0 {
+			t.Fatalf("altered legacy dental guard masked: %v", err)
 		}
 		bound.Sections = append(bound.Sections, dentalSection("B1-42"))
 		var out bytes.Buffer
-		if err := RenderHTML(&out, Kind1, bound.Metadata, bound); err == nil || out.Len() != 0 {
-			t.Fatal("duplicate dental section reached legacy output")
+		if err := RenderHTML(&out, Kind1, bound.Metadata, bound); err == nil || !strings.Contains(err.Error(), "legacy dental source") || out.Len() != 0 {
+			t.Fatalf("duplicate legacy dental guard masked: %v", err)
 		}
 		after, _ := json.Marshal(set.Book1)
 		if !bytes.Equal(before, after) {

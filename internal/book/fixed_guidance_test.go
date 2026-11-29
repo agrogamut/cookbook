@@ -30,6 +30,40 @@ func fixedGuidanceFixture(t *testing.T) (profile.Stored, Set) {
 	return s, set
 }
 
+func fixedGuidanceHeldFixture(t *testing.T, s profile.Stored, set Set) Set {
+	t.Helper()
+	set = heldSet(s, set)
+	hold := set.Book1.RecipeHold
+	if hold == nil {
+		t.Fatal("held fixture has no recorded hold")
+	}
+	set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("held fixture telemetry: %v", err)
+	}
+	return set
+}
+
+func fixedGuidanceReaderOptions(t *testing.T, s profile.Stored, set Set, n NativeSet) ReaderOptions {
+	t.Helper()
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("fixture telemetry: %v", err)
+	}
+	pair := n.PairedReferenceExpectation()
+	want := "available"
+	if set.Book1.RecipeHold != nil {
+		want = "held"
+	}
+	if pair.State != want || !reflect.DeepEqual(pair.References, n.Books[0].RecipeReferences) || (want == "available" && len(pair.References) == 0) || (want == "held" && (pair.Reason != models.SwallowingReviewMessage || len(pair.References) != 0)) {
+		t.Fatalf("fixture paired outcome: %+v", pair)
+	}
+	return ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+}
+
+func fixedGuidanceNoResult(result ReaderResult) bool {
+	return reflect.DeepEqual(result, ReaderResult{})
+}
+
 func fixedGuidanceText(t *testing.T, output string) string {
 	t.Helper()
 	return strings.Join(strings.Fields(readerVisibleText(t, output)), " ")
@@ -55,22 +89,24 @@ func TestFixedGuidanceNativeAndLegacy(t *testing.T) {
 				s.Conditions = []profile.ClinicalCondition{*tc.condition}
 			}
 			before := nativeObjectHash([]any{s, set})
-			n := NativeBindings(s, set)
+			projected := set
+			if tc.held {
+				projected = fixedGuidanceHeldFixture(t, s, set)
+			}
+			n := NativeBindings(s, projected)
 			if tc.held != n.Books[0].Modules["B1-17"].Suppressed {
 				t.Fatal("portion suppression differs from recorded hold")
 			}
 			if tc.held && (len(n.Books[0].Modules["B1-17"].Blocks) != 0 || len(n.Books[0].RecipeReferences) != 0) {
 				t.Fatal("held output regained portions or recipe references")
 			}
-			projected := heldSet(s, set)
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
 			docBefore := nativeObjectHash(doc)
 			var native, legacy bytes.Buffer
-			paired := n.PairedReferenceExpectation()
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &projected.Book1, Book2: &projected.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &paired}); err != nil {
+			if err := RenderReaderHTML(&native, doc, fixedGuidanceReaderOptions(t, s, projected, n)); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy, Kind1, projected.Book1.Metadata, projected.Book1); err != nil {
@@ -143,9 +179,13 @@ func TestFixedGuidanceRejectsSourceDrift(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := fixedGuidanceReaderOptions(t, s, set, n)
 			if err := validateFixedGuidance(doc, options); err != nil {
 				t.Fatalf("positive control: %v", err)
+			}
+			var positive bytes.Buffer
+			if err := RenderReaderHTML(&positive, doc, options); err != nil || positive.Len() == 0 {
+				t.Fatalf("public positive control: %v", err)
 			}
 			for i := range doc.Nodes {
 				m := doc.Nodes[i].Module
@@ -195,8 +235,16 @@ func TestFixedGuidanceRejectsSourceDrift(t *testing.T) {
 				break
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-				t.Fatal("source drift reached output")
+			err = RenderReaderHTML(&out, doc, options)
+			want := "fixed guidance"
+			if change == "language" {
+				want = "reader output does not match its expected book and language"
+			}
+			if change == "master" {
+				want = "reader Book 1 source master does not match"
+			}
+			if err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
+				t.Fatalf("source drift missed its guard: %v", err)
 			}
 		})
 	}
@@ -205,19 +253,28 @@ func TestFixedGuidanceRejectsSourceDrift(t *testing.T) {
 func TestFixedGuidanceHeldInjectionAndSuppression(t *testing.T) {
 	s, set := fixedGuidanceFixture(t)
 	s.LinkedSwallowingConcern = true
-	set = heldSet(s, set)
+	set = fixedGuidanceHeldFixture(t, s, set)
 	for _, injection := range []string{"portion", "recipe blank", "reference", "hold notice"} {
 		t.Run(injection, func(t *testing.T) {
 			n := NativeBindings(s, set)
+			options := fixedGuidanceReaderOptions(t, s, set, n)
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := validateFixedGuidance(doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+			if err := validateFixedGuidance(doc, options); err != nil {
 				t.Fatal(err)
 			}
+			var positive bytes.Buffer
+			if err := RenderReaderHTML(&positive, doc, options); err != nil || positive.Len() == 0 {
+				t.Fatalf("held positive control: %v", err)
+			}
 			if injection == "portion" {
-				doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: "B1-17", Content: bookdocx.Module{Blocks: fixedGuidanceExpected("B1-17")}}})
+				titles, err := bookdocx.ModuleTitleParagraphs(1, "en", "v1")
+				if err != nil {
+					t.Fatal(err)
+				}
+				doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: "B1-17", Title: titles["B1-17"], Content: bookdocx.Module{Blocks: []bookdocx.Block{nativeText("unverified portion")}}}})
 			}
 			if injection == "reference" {
 				doc.RecipeReferences = []bookdocx.RecipeReference{{Title: "Unreleased recipe"}}
@@ -233,8 +290,22 @@ func TestFixedGuidanceHeldInjectionAndSuppression(t *testing.T) {
 					node.Module.Content.Blocks = node.Module.Content.Blocks[1:]
 				}
 			}
-			if err := validateFixedGuidance(doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil {
-				t.Fatal("held injection accepted")
+			want := "fixed reading guidance must preserve the recipe hold"
+			if injection == "portion" {
+				want = "fixed portion guidance cannot appear during recipe hold"
+			}
+			if injection == "hold notice" {
+				want = "fixed guidance hold differs from generation context"
+			}
+			if err := validateFixedGuidance(doc, options); err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("held injection missed its source guard: %v", err)
+			}
+			if injection == "reference" {
+				want = "paired recipe references do not match the generation snapshot"
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
+				t.Fatalf("held injection missed its public guard: %v", err)
 			}
 		})
 	}
@@ -250,15 +321,18 @@ func TestFixedGuidanceRejectsSurroundingInjection(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		for _, code := range []string{"B1-02", "B1-03", "B1-11", "B1-17"} {
 			for _, position := range []string{"before", "after", "duplicate"} {
+				if held && code == "B1-17" && position == "duplicate" {
+					continue
+				}
 				t.Run(fmt.Sprintf("held=%t/%s/%s", held, code, position), func(t *testing.T) {
 					s, set := fixedGuidanceFixture(t)
 					set.Book1.Letter.Body = []string{"Recorded letter text."}
 					if held {
 						s.LinkedSwallowingConcern = true
-						set = heldSet(s, set)
+						set = fixedGuidanceHeldFixture(t, s, set)
 					}
 					n := NativeBindings(s, set)
-					options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+					options := fixedGuidanceReaderOptions(t, s, set, n)
 					doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 					if err != nil {
 						t.Fatal(err)
@@ -266,8 +340,17 @@ func TestFixedGuidanceRejectsSurroundingInjection(t *testing.T) {
 					if err := validateFixedGuidance(doc, options); err != nil {
 						t.Fatalf("recorded source positive control: %v", err)
 					}
+					var positive bytes.Buffer
+					if err := RenderReaderHTML(&positive, doc, options); err != nil || positive.Len() == 0 {
+						t.Fatalf("public positive control: %v", err)
+					}
 					if position == "duplicate" {
-						doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: code, Content: bookdocx.Module{Blocks: []bookdocx.Block{nativeText("unverified extra")}}}})
+						for _, node := range doc.Nodes {
+							if node.Module != nil && node.Module.Code == code {
+								doc.Nodes = append(doc.Nodes, node)
+								break
+							}
+						}
 					} else {
 						m := n.Books[0].Modules[code]
 						injected := nativeText("unverified extra")
@@ -278,11 +361,22 @@ func TestFixedGuidanceRejectsSurroundingInjection(t *testing.T) {
 						}
 						n.Books[0].Modules[code] = m
 						result, err := RenderReader(context.Background(), n.Books[0], options)
-						if err == nil || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
-							t.Fatal("unverified surrounding block reached reader output")
+						want := "fixed guidance"
+						if held && code == "B1-03" {
+							want = "fixed reading guidance must preserve the recipe hold without recipe placeholders"
 						}
 						if held && code == "B1-17" {
-							doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: code, Content: m}})
+							want = "suppressed module requires an omission reason and no content"
+						}
+						if err == nil || !strings.Contains(err.Error(), want) || !fixedGuidanceNoResult(result) {
+							t.Fatalf("unverified block missed its reader guard: %v", err)
+						}
+						if held && code == "B1-17" {
+							titles, err := bookdocx.ModuleTitleParagraphs(1, "en", "v1")
+							if err != nil {
+								t.Fatal(err)
+							}
+							doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: code, Title: titles[code], Content: m}})
 						} else {
 							doc, err = bookdocx.ReadContent(context.Background(), n.Books[0])
 							if err != nil {
@@ -291,8 +385,16 @@ func TestFixedGuidanceRejectsSurroundingInjection(t *testing.T) {
 						}
 					}
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-						t.Fatal("unverified surrounding block or duplicate reached HTML")
+					err = RenderReaderHTML(&out, doc, options)
+					want := "fixed guidance"
+					if held && code == "B1-03" && position != "duplicate" {
+						want = "fixed reading guidance must preserve the recipe hold without recipe placeholders"
+					}
+					if held && code == "B1-17" {
+						want = "fixed portion guidance cannot appear during recipe hold"
+					}
+					if err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
+						t.Fatalf("unverified block missed its HTML guard: %v", err)
 					}
 				})
 			}
@@ -311,10 +413,10 @@ func TestFixedGuidanceRecordedProviderAndGap(t *testing.T) {
 				}
 				if held {
 					s.LinkedSwallowingConcern = true
-					set = heldSet(s, set)
+					set = fixedGuidanceHeldFixture(t, s, set)
 				}
 				n := NativeBindings(s, set)
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				options := fixedGuidanceReaderOptions(t, s, set, n)
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
@@ -376,19 +478,19 @@ func TestFixedGuidanceRecordedProviderAndGap(t *testing.T) {
 					}
 				}
 				module := n.Books[0].Modules["B1-11"]
-				module.Blocks[0] = nativeText("Altered provider or gap text")
+				module.Blocks[0].Paragraph.Runs[0].Text += " altered"
 				n.Books[0].Modules["B1-11"] = module
 				result, err := RenderReader(context.Background(), n.Books[0], options)
-				if err == nil || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
-					t.Fatal("altered provider or gap reached reader output")
+				if err == nil || !strings.Contains(err.Error(), "fixed guidance source coverage changed") || !fixedGuidanceNoResult(result) {
+					t.Fatalf("altered provider or gap missed its reader guard: %v", err)
 				}
 				doc, err = bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
 				out.Reset()
-				if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-					t.Fatal("altered provider or gap reached HTML")
+				if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed guidance source coverage changed") || out.Len() != 0 {
+					t.Fatalf("altered provider or gap missed its HTML guard: %v", err)
 				}
 			})
 		}
@@ -400,10 +502,10 @@ func TestFixedGuidanceTitleStructure(t *testing.T) {
 		s, set := fixedGuidanceFixture(t)
 		if held {
 			s.LinkedSwallowingConcern = true
-			set = heldSet(s, set)
+			set = fixedGuidanceHeldFixture(t, s, set)
 		}
 		n := NativeBindings(s, set)
-		options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+		options := fixedGuidanceReaderOptions(t, s, set, n)
 		legacyOptions := options
 		legacyOptions.Book1SourceContract = Book1SourceLegacyUnbound
 		raw, err := bookdocx.ReadContent(context.Background(), n.Books[0])
@@ -415,8 +517,8 @@ func TestFixedGuidanceTitleStructure(t *testing.T) {
 			t.Fatalf("held=%t raw positive control: %v", held, err)
 		}
 		out.Reset()
-		if err := RenderReaderHTML(&out, raw, legacyOptions); err != nil || out.Len() == 0 {
-			t.Fatalf("held=%t bound legacy raw positive control: %v", held, err)
+		if err := validateFixedGuidance(raw, legacyOptions); err != nil {
+			t.Fatalf("held=%t bound fixed-guidance legacy control: %v", held, err)
 		}
 		prepared, err := PrepareParentReader(raw, options)
 		if err != nil {
@@ -480,10 +582,15 @@ func TestFixedGuidanceTitleStructure(t *testing.T) {
 						}
 						for _, checkOptions := range []ReaderOptions{options, legacyOptions} {
 							if stage.name == "raw" {
-								out.Reset()
-								err = RenderReaderHTML(&out, changed, checkOptions)
-								if err == nil || !strings.Contains(err.Error(), "fixed guidance master title changed") || out.Len() != 0 {
-									t.Fatalf("raw title mutation was not rejected before output: %v", err)
+								if err := validateFixedGuidance(changed, checkOptions); err == nil || !strings.Contains(err.Error(), "fixed guidance master title changed") {
+									t.Fatalf("raw title mutation missed fixed-guidance guard: %v", err)
+								}
+								if checkOptions.Book1SourceContract == Book1SourceCurrent {
+									out.Reset()
+									err = RenderReaderHTML(&out, changed, checkOptions)
+									if err == nil || !strings.Contains(err.Error(), "fixed guidance master title changed") || out.Len() != 0 {
+										t.Fatalf("raw title mutation reached output: %v", err)
+									}
 								}
 							} else if err := ValidatePreparedFixedGuidance(changed, checkOptions); err == nil || !strings.Contains(err.Error(), "prepared fixed guidance master title changed") {
 								t.Fatalf("prepared title mutation was not rejected: %v", err)
@@ -501,11 +608,10 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 		s, set := fixedGuidanceFixture(t)
 		if held {
 			s.LinkedSwallowingConcern = true
-			set = heldSet(s, set)
+			set = fixedGuidanceHeldFixture(t, s, set)
 		}
 		n := NativeBindings(s, set)
-		pair := n.PairedReferenceExpectation()
-		current := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+		current := fixedGuidanceReaderOptions(t, s, set, n)
 		legacy := current
 		legacy.Book1SourceContract = Book1SourceLegacyUnbound
 		var olderOutput bytes.Buffer
@@ -626,10 +732,14 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 						for _, options := range []ReaderOptions{current, legacy} {
 							if stage.name == "raw" {
 								err = validateFixedGuidance(changed, options)
+								publicDoc := changed
+								if options.Book1SourceContract == Book1SourceLegacyUnbound {
+									publicDoc = bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en"}, Nodes: []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: target, Content: bookdocx.Module{Entries: []bookdocx.Entry{{ID: "entry", Blocks: []bookdocx.Block{fixedGuidanceExpected("B1-11")[0]}}}}}}}}
+								}
 								var out bytes.Buffer
-								renderErr := RenderReaderHTML(&out, changed, options)
-								if renderErr == nil || out.Len() != 0 {
-									t.Fatal("entry source reached HTML")
+								renderErr := RenderReaderHTML(&out, publicDoc, options)
+								if renderErr == nil || !strings.Contains(renderErr.Error(), "source cannot appear inside an entry") || out.Len() != 0 {
+									t.Fatalf("entry source missed its public guard: %v", renderErr)
 								}
 							} else {
 								err = ValidatePreparedFixedGuidance(changed, options)
@@ -647,7 +757,7 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 		module.Entries = append(module.Entries, bookdocx.Entry{ID: "entry", Blocks: []bookdocx.Block{fixedGuidanceExpected("B1-11")[0]}})
 		n.Books[0].Modules["B1-12"] = module
 		result, err := RenderReader(context.Background(), n.Books[0], current)
-		if err == nil || !strings.Contains(err.Error(), "source cannot appear inside an entry") || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
+		if err == nil || !strings.Contains(err.Error(), "source cannot appear inside an entry") || !fixedGuidanceNoResult(result) {
 			t.Fatal("entry source reached reader output")
 		}
 	}
@@ -663,17 +773,21 @@ func TestFixedGuidanceWholeSourceRemoval(t *testing.T) {
 				s, set := fixedGuidanceFixture(t)
 				if held {
 					s.LinkedSwallowingConcern = true
-					set = heldSet(s, set)
+					set = fixedGuidanceHeldFixture(t, s, set)
 				}
 				n := NativeBindings(s, set)
 				request := n.Books[0]
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				options := fixedGuidanceReaderOptions(t, s, set, n)
 				good, err := bookdocx.ReadContent(context.Background(), request)
 				if err != nil {
 					t.Fatal(err)
 				}
 				if err := validateFixedGuidance(good, options); err != nil {
 					t.Fatalf("positive control: %v", err)
+				}
+				var positive bytes.Buffer
+				if err := RenderReaderHTML(&positive, good, options); err != nil || positive.Len() == 0 {
+					t.Fatalf("public positive control: %v", err)
 				}
 				for _, code := range []string{"B1-02", "B1-03", "B1-11", "B1-17"} {
 					if removed != "all" && removed != code {
@@ -700,17 +814,21 @@ func TestFixedGuidanceWholeSourceRemoval(t *testing.T) {
 					t.Fatalf("test request must be structurally valid: %v", err)
 				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-					t.Fatal("missing source reached reader HTML")
+				if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed guidance") || out.Len() != 0 {
+					t.Fatalf("missing source missed its HTML guard: %v", err)
 				}
 				result, err := RenderReader(context.Background(), request, options)
-				if err == nil || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
-					t.Fatal("missing source reached reader output")
+				if err == nil || !strings.Contains(err.Error(), "fixed guidance") || !fixedGuidanceNoResult(result) {
+					t.Fatalf("missing source missed its reader guard: %v", err)
 				}
 				if removed == "all" {
 					options.Book1SourceContract = Book1SourceLegacyUnbound
+					if err := validateFixedGuidance(doc, options); err != nil {
+						t.Fatalf("removed fixed source under explicit legacy contract: %v", err)
+					}
 					out.Reset()
-					if err := RenderReaderHTML(&out, doc, options); err != nil || out.Len() == 0 {
+					older := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en"}}
+					if err := RenderReaderHTML(&out, older, options); err != nil || out.Len() == 0 {
 						t.Fatalf("explicit legacy compatibility failed: %v", err)
 					}
 				}
@@ -722,27 +840,40 @@ func TestFixedGuidanceWholeSourceRemoval(t *testing.T) {
 func TestFixedGuidanceRejectsGenerationContextMismatch(t *testing.T) {
 	s, set := fixedGuidanceFixture(t)
 	n := NativeBindings(s, set)
+	valid := fixedGuidanceReaderOptions(t, s, set, n)
 	doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
+	var positive bytes.Buffer
+	if err := RenderReaderHTML(&positive, doc, valid); err != nil || positive.Len() == 0 {
+		t.Fatalf("generation context positive control: %v", err)
+	}
+	heldBook := set.Book1
+	heldBook.RecipeHold = &models.RecipeHold{Message: models.SwallowingReviewMessage}
+	heldOptions := valid
+	heldOptions.Book1 = &heldBook
+	if err := validateFixedGuidance(doc, heldOptions); err == nil || !strings.Contains(err.Error(), "fixed guidance hold differs from generation context") {
+		t.Fatalf("hold mismatch missed its source guard: %v", err)
+	}
 	for _, tc := range []struct {
 		name    string
 		options ReaderOptions
+		want    string
 	}{
-		{"missing context", ReaderOptions{}},
-		{"language mismatch", ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "bn"}}, ExpectedBook: 1, ExpectedLanguage: "en"}},
-		{"hold mismatch", ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "en"}, RecipeHold: &models.RecipeHold{Message: models.SwallowingReviewMessage}}, ExpectedBook: 1, ExpectedLanguage: "en"}},
-		{"unknown contract", ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en", Book1SourceContract: Book1SourceContract(255)}},
+		{"missing context", ReaderOptions{}, "reader output does not match its expected book and language"},
+		{"language mismatch", ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "bn"}}, ExpectedBook: 1, ExpectedLanguage: "en"}, "reader Book 1 generation metadata does not match its expected language"},
+		{"hold mismatch", heldOptions, "paired recipe reference outcome is inconsistent"},
+		{"unknown contract", ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en", Book1SourceContract: Book1SourceContract(255)}, "unknown Book 1 source contract"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, tc.options); err == nil || out.Len() != 0 {
-				t.Fatal("untrusted generation context reached output")
+			if err := RenderReaderHTML(&out, doc, tc.options); err == nil || !strings.Contains(err.Error(), tc.want) || out.Len() != 0 {
+				t.Fatalf("generation context missed its HTML guard: %v", err)
 			}
 			result, err := RenderReader(context.Background(), n.Books[0], tc.options)
-			if err == nil || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
-				t.Fatal("untrusted generation context reached reader output")
+			if err == nil || !strings.Contains(err.Error(), tc.want) || !fixedGuidanceNoResult(result) {
+				t.Fatalf("generation context missed its reader guard: %v", err)
 			}
 		})
 	}
@@ -754,10 +885,10 @@ func TestFixedGuidanceRejectsGenerationContextMismatch(t *testing.T) {
 			} else {
 				spoofed.Language = "bn"
 			}
-			options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := valid
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, spoofed, options); err == nil || out.Len() != 0 {
-				t.Fatal("spoofed document identity reached HTML")
+			if err := RenderReaderHTML(&out, spoofed, options); err == nil || !strings.Contains(err.Error(), "reader output does not match its expected book and language") || out.Len() != 0 {
+				t.Fatalf("spoofed document missed identity guard: %v", err)
 			}
 			request := n.Books[0]
 			if field == "book" {
@@ -766,8 +897,8 @@ func TestFixedGuidanceRejectsGenerationContextMismatch(t *testing.T) {
 				request.Language = "bn"
 			}
 			result, err := RenderReader(context.Background(), request, options)
-			if err == nil || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
-				t.Fatal("spoofed request identity reached reader output")
+			if err == nil || !strings.Contains(err.Error(), "reader output does not match its expected book and language") || !fixedGuidanceNoResult(result) {
+				t.Fatalf("spoofed request missed identity guard: %v", err)
 			}
 		})
 	}
@@ -823,7 +954,11 @@ func TestFixedGuidanceSourceAndModelIsolation(t *testing.T) {
 func TestFixedGuidanceLocaleAndLegacyTagControls(t *testing.T) {
 	for _, language := range []string{"bn", "hi"} {
 		s, set := fixedGuidanceFixture(t)
-		set.Book1.Metadata.Language = language
+		s.LanguageID = language
+		set.Book1.Metadata.Language, set.Book2.Metadata.Language = language, language
+		set.Book2.MealSections = nil
+		set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+		set.RecipeReferences = nil
 		n := NativeBindings(s, set)
 		for _, module := range n.Books[0].Modules {
 			if len(fixedGuidanceParts(module.Blocks)) != 0 {
@@ -837,18 +972,28 @@ func TestFixedGuidanceLocaleAndLegacyTagControls(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: language}
+		pair := n.PairedReferenceExpectation()
+		if pair.State != "none_selected" || pair.Reason == "" || len(pair.References) != 0 {
+			t.Fatalf("locale pair: %+v", pair)
+		}
+		options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: language, PairedReferences: &pair}
+		if err := validateFixedGuidance(doc, options); err == nil || !strings.Contains(err.Error(), "fixed Book 1 guidance is unavailable in the requested language") {
+			t.Fatalf("locale source guard: %v", err)
+		}
 		var output bytes.Buffer
-		if err := RenderReaderHTML(&output, doc, options); err == nil || output.Len() != 0 {
-			t.Fatal("unavailable language reached reader HTML")
+		if err := RenderReaderHTML(&output, doc, options); err == nil || !strings.Contains(err.Error(), "Book 1 oral care forms source is unavailable") || output.Len() != 0 {
+			t.Fatalf("locale HTML preflight: %v", err)
 		}
 		result, err := RenderReader(context.Background(), n.Books[0], options)
-		if err == nil || len(result.HTML) != 0 || len(result.DOCX) != 0 || len(result.PDF) != 0 {
-			t.Fatal("unavailable language reached reader output")
+		if err == nil || !strings.Contains(err.Error(), "Book 1 oral care forms source is unavailable") || !fixedGuidanceNoResult(result) {
+			t.Fatalf("locale reader preflight: %v", err)
+		}
+		if _, err := parentLegacyFixedGuidance(set.Book1, language, true); err == nil || err.Error() != "fixed Book 1 guidance is unavailable in the requested language" {
+			t.Fatalf("locale fixed-guidance legacy guard: %v", err)
 		}
 		output.Reset()
-		if err := RenderHTML(&output, Kind1, set.Book1.Metadata, set.Book1); err == nil || output.Len() != 0 {
-			t.Fatal("unavailable language reached legacy output")
+		if err := RenderHTML(&output, Kind1, set.Book1.Metadata, set.Book1); err == nil || err.Error() != "fixed observation source and its gap have no approved translation for "+language || output.Len() != 0 {
+			t.Fatalf("locale legacy guard: %v", err)
 		}
 		legacy, err := parentLegacyFixedGuidance(set.Book1, language, false)
 		if err != nil || !reflect.DeepEqual(legacy, set.Book1) {

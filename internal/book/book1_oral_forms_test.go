@@ -20,6 +20,60 @@ import (
 	"golang.org/x/net/html"
 )
 
+func oralTestBinding(t *testing.T, s profile.Stored, set *Set) (NativeSet, ReaderOptions) {
+	t.Helper()
+	if set.Book1.RecipeHold != nil {
+		hold := set.Book1.RecipeHold
+		set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{
+			RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.",
+			Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}},
+		}}}
+	} else {
+		set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_zero_candidates", Result: models.EngineResult{
+			Steps: []models.StepResult{{Step: 13, Name: "Recipe count target", Kind: "target", CandidatesIn: 0, CandidatesOut: 0}},
+		}}}
+	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("oral fixture hold telemetry: %v", err)
+	}
+	before, err := json.Marshal(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := NativeBindings(s, *set)
+	after, err := json.Marshal(set)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("oral fixture binding changed its input: %v", err)
+	}
+	pair := n.PairedReferenceExpectation()
+	wantState := "none_selected"
+	if set.Book1.RecipeHold != nil {
+		wantState = "held"
+	}
+	if pair.State != wantState {
+		t.Fatalf("oral fixture paired state %q, want %q: %s", pair.State, wantState, pair.Reason)
+	}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, PairedReferences: &pair}
+	if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("oral fixture paired references: %v", err)
+	}
+	return n, options
+}
+
+func oralSourceFreeRequest(t *testing.T) bookdocx.Request {
+	t.Helper()
+	manifest, err := bookdocx.Bindings(1, "en", "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := bookdocx.Request{Book: 1, Language: "en", Version: "v1", Modules: map[string]bookdocx.Module{}}
+	for _, binding := range manifest.Bindings {
+		req.Modules[binding.Code] = bookdocx.Module{Gap: "No source recorded."}
+	}
+	req.Modules["B1-49"] = bookdocx.Module{Suppressed: true, Gap: "No source recorded."}
+	return req
+}
+
 func TestOralSuppliedWord(t *testing.T) {
 	path := os.Getenv("BOOK_ORAL_SOURCE_ARCHIVE")
 	if path == "" {
@@ -106,8 +160,8 @@ func TestOralFormsHeldOrdinaryNativeLegacy(t *testing.T) {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 				set = heldSet(s, set)
 			}
+			n, options := oralTestBinding(t, s, &set)
 			before, _ := json.Marshal(set)
-			n := NativeBindings(s, set)
 			for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
 				for i, b := range n.Books[0].Modules[code].Blocks {
 					if !strings.HasPrefix(b.Source, oralPrefix) || b.Paragraph == nil {
@@ -154,7 +208,6 @@ func TestOralFormsHeldOrdinaryNativeLegacy(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 			prepared, err := PrepareParentReader(d, options)
 			if err != nil {
 				t.Fatal(err)
@@ -187,8 +240,8 @@ func TestOralFormsHeldOrdinaryNativeLegacy(t *testing.T) {
 						}
 					} else {
 						var out bytes.Buffer
-						if err := RenderReaderHTML(&out, changed, options); err == nil || out.Len() != 0 {
-							t.Fatalf("raw title alteration accepted or emitted output at %s", code)
+						if err := RenderReaderHTML(&out, changed, options); err == nil || !strings.Contains(err.Error(), "oral source master title changed") || out.Len() != 0 {
+							t.Fatalf("raw title did not reach oral guard or emitted output at %s: %v", code, err)
 						}
 					}
 				}
@@ -326,10 +379,14 @@ func oralSourceRows(table *html.Node) [][]string {
 
 func TestOralSourceDriftAndPrivacy(t *testing.T) {
 	s, set := responsiveFixture(t)
-	n := NativeBindings(s, set)
+	n, options := oralTestBinding(t, s, &set)
 	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
+	}
+	var baseline bytes.Buffer
+	if err := RenderReaderHTML(&baseline, d, options); err != nil || baseline.Len() == 0 {
+		t.Fatalf("oral drift fixture did not pass the complete reader: %v", err)
 	}
 	for _, tc := range []struct {
 		name string
@@ -393,8 +450,13 @@ func TestOralSourceDriftAndPrivacy(t *testing.T) {
 				}
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, clone, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
-				t.Fatal("drift accepted or partial output emitted")
+			err := RenderReaderHTML(&out, clone, options)
+			want := "oral"
+			if tc.name == "language" {
+				want = "expected book and language"
+			}
+			if err == nil || !strings.Contains(strings.ToLower(err.Error()), want) || out.Len() != 0 {
+				t.Fatalf("drift did not reach %s guard or emitted output: %v", want, err)
 			}
 		})
 	}
@@ -456,15 +518,18 @@ func TestOralTitleStructure(t *testing.T) {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 				set = heldSet(s, set)
 			}
-			bindings := NativeBindings(s, set)
+			bindings, options := oralTestBinding(t, s, &set)
 			doc, err := bookdocx.ReadContent(context.Background(), bindings.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 			prepared, err := PrepareParentReader(doc, options)
 			if err != nil {
 				t.Fatal(err)
+			}
+			var baseline bytes.Buffer
+			if err := RenderReaderHTML(&baseline, doc, options); err != nil || baseline.Len() == 0 {
+				t.Fatalf("oral title fixture did not pass the complete reader: %v", err)
 			}
 			for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
 				for _, isPrepared := range []bool{false, true} {
@@ -498,13 +563,13 @@ func TestOralTitleStructure(t *testing.T) {
 								}
 							}
 							if isPrepared {
-								if err := validatePreparedOralCareForms(changed, options); err == nil {
-									t.Fatal("prepared title structure drift accepted")
+								if err := validatePreparedOralCareForms(changed, options); err == nil || !strings.Contains(err.Error(), "prepared oral master title changed") {
+									t.Fatalf("prepared title did not reach oral title guard: %v", err)
 								}
 							} else {
 								var output bytes.Buffer
-								if err := RenderReaderHTML(&output, changed, options); err == nil || output.Len() != 0 {
-									t.Fatal("raw title structure drift accepted or emitted bytes")
+								if err := RenderReaderHTML(&output, changed, options); err == nil || !strings.Contains(err.Error(), "oral source master title changed") || output.Len() != 0 {
+									t.Fatalf("raw title did not reach oral title guard or emitted bytes: %v", err)
 								}
 							}
 						})
@@ -523,13 +588,65 @@ func TestOralUnboundRejectsSourceClaims(t *testing.T) {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 				set = heldSet(s, set)
 			}
-			bindings := NativeBindings(s, set)
-			req := bindings.Books[0]
+			bindings, options := oralTestBinding(t, s, &set)
+			options.Book1SourceContract = Book1SourceLegacyUnbound
+			req := oralSourceFreeRequest(t)
+			old, err := bookdocx.ReadContent(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if oralSourceClaimed(old) {
+				t.Fatal("old fixture unexpectedly contains an oral source claim")
+			}
+			for _, node := range old.Nodes {
+				if node.Module == nil {
+					continue
+				}
+				if node.Module.Code == "B1-49" {
+					t.Fatal("synthetic old fixture retained the omitted planner")
+				}
+				check := func(blocks []bookdocx.Block) {
+					for _, block := range blocks {
+						if strings.HasPrefix(block.Source, "planner/") {
+							t.Fatal("synthetic old fixture contains a planner source claim")
+						}
+					}
+				}
+				check(node.Module.Content.Blocks)
+				for _, entry := range node.Module.Content.Entries {
+					check(entry.Blocks)
+				}
+			}
+			var oldHTML bytes.Buffer
+			if err := RenderReaderHTML(&oldHTML, old, options); err != nil || oldHTML.Len() == 0 {
+				t.Fatalf("source-free unbound reader: %v", err)
+			}
+			oldPrepared, err := PrepareParentReader(old, options)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := validatePreparedOralCareForms(oldPrepared, options); err != nil {
+				t.Fatalf("source-free unbound prepared document: %v", err)
+			}
+			req.Modules["B1-44"] = bindings.Books[0].Modules["B1-44"]
 			doc, err := bookdocx.ReadContent(context.Background(), req)
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
+			claimed := false
+			for _, node := range doc.Nodes {
+				if node.Module == nil || node.Module.Code != "B1-44" {
+					continue
+				}
+				for _, block := range node.Module.Content.Blocks {
+					if strings.HasPrefix(block.Source, oralPrefix) {
+						claimed = true
+					}
+				}
+			}
+			if !claimed || !oralSourceClaimed(doc) {
+				t.Fatal("injected B1-44 oral source did not survive parsing")
+			}
 			prepared, err := PrepareParentReader(doc, options)
 			if err != nil {
 				t.Fatal(err)
@@ -574,30 +691,59 @@ func TestOralUnboundRejectsSourceClaims(t *testing.T) {
 							}
 						}
 						if isPrepared {
-							if err := validatePreparedOralCareForms(changed, options); err == nil {
-								t.Fatal("unbound prepared source claim accepted")
+							if err := validatePreparedOralCareForms(changed, options); err == nil || !strings.Contains(err.Error(), "prepared oral source claim requires current source contract") {
+								t.Fatalf("unbound prepared source claim did not reach oral guard: %v", err)
 							}
 						} else {
 							var output bytes.Buffer
-							if err := RenderReaderHTML(&output, changed, options); err == nil || output.Len() != 0 {
-								t.Fatal("unbound raw source claim accepted or emitted bytes")
+							if err := RenderReaderHTML(&output, changed, options); err == nil || !strings.Contains(err.Error(), "oral source claim requires current source contract") || output.Len() != 0 {
+								t.Fatalf("unbound raw source claim did not reach oral guard or emitted bytes: %v", err)
 							}
 						}
 					}
 				})
 			}
 			result, err := RenderReader(context.Background(), req, options)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
-				t.Fatal("unbound request with source claim accepted or emitted bytes")
+			if err == nil || !strings.Contains(err.Error(), "oral source claim requires current source contract") || !reflect.DeepEqual(result, ReaderResult{}) {
+				t.Fatalf("unbound request did not reach oral guard or returned data: %v", err)
 			}
-			old := readerFixture(t, 1, "en")
 			if err := validateOralCareForms(old, options); err != nil {
 				t.Fatalf("source-free unbound raw document: %v", err)
 			}
-			if err := validatePreparedOralCareForms(old, options); err != nil {
-				t.Fatalf("source-free unbound prepared document: %v", err)
-			}
 		})
+	}
+}
+
+func TestOralLegacyHeldPlannerGap(t *testing.T) {
+	s, set := responsiveFixture(t)
+	s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
+	set = heldSet(s, set)
+	bindings, options := oralTestBinding(t, s, &set)
+	options.Book1SourceContract = Book1SourceLegacyUnbound
+	req := oralSourceFreeRequest(t)
+	req.Modules["B1-49"] = bindings.Books[0].Modules["B1-49"]
+	doc, err := bookdocx.ReadContent(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validatePlannerSource(doc, options, plannerRaw); err != nil {
+		t.Fatalf("held planner gap rejected: %v", err)
+	}
+	found := false
+	for _, node := range doc.Nodes {
+		if node.Module != nil && node.Module.Code == "B1-49" {
+			found = true
+			if node.Module.Content.Gap != plannerMissing {
+				t.Fatalf("held planner gap %q, want %q", node.Module.Content.Gap, plannerMissing)
+			}
+			node.Module.Content.Gap = "No source recorded."
+		}
+	}
+	if !found {
+		t.Fatal("held planner gap was not parsed")
+	}
+	if err := validatePlannerSource(doc, options, plannerRaw); err == nil || !strings.Contains(err.Error(), "daily planner differs from the selected Word source rows") {
+		t.Fatalf("generic held planner gap did not reach planner guard: %v", err)
 	}
 }
 
@@ -680,9 +826,16 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 				profileCopy.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 				bookSet = heldSet(profileCopy, bookSet)
 			}
-			n := NativeBindings(profileCopy, bookSet)
+			n, options := oralTestBinding(t, profileCopy, &bookSet)
 			req := n.Books[0]
-			options := ReaderOptions{Book1: &bookSet.Book1, Book2: &bookSet.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			baseline, err := bookdocx.ReadContent(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var baselineHTML bytes.Buffer
+			if err := RenderReaderHTML(&baselineHTML, baseline, options); err != nil || baselineHTML.Len() == 0 {
+				t.Fatalf("oral removal fixture did not pass the complete reader: %v", err)
+			}
 			for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
 				data, err := json.Marshal(req)
 				if err != nil {
@@ -698,12 +851,12 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 					t.Fatal(err)
 				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-					t.Fatalf("suppressed %s accepted by HTML", code)
+				if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "oral source missing") || out.Len() != 0 {
+					t.Fatalf("suppressed %s did not reach oral guard or emitted output: %v", code, err)
 				}
 				result, err := RenderReader(context.Background(), suppressed, options)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
-					t.Fatalf("suppressed %s accepted by reader", code)
+				if err == nil || !strings.Contains(err.Error(), "oral source missing") || !reflect.DeepEqual(result, ReaderResult{}) {
+					t.Fatalf("suppressed %s did not reach oral guard or returned data: %v", code, err)
 				}
 			}
 			for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
@@ -723,8 +876,8 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 				t.Fatal(err)
 			}
 			var htmlOutput bytes.Buffer
-			if err = RenderReaderHTML(&htmlOutput, d, options); err == nil || htmlOutput.Len() != 0 {
-				t.Fatal("current HTML accepted wholly removed source or forged gap")
+			if err = RenderReaderHTML(&htmlOutput, d, options); err == nil || !strings.Contains(err.Error(), "oral source missing") || htmlOutput.Len() != 0 {
+				t.Fatalf("whole removal did not reach oral guard or emitted output: %v", err)
 			}
 			for _, spoof := range []func(*bookdocx.ReaderDocument){func(d *bookdocx.ReaderDocument) { d.Book = 2 }, func(d *bookdocx.ReaderDocument) { d.Language = "bn" }} {
 				raw, _ := json.Marshal(d)
@@ -734,26 +887,32 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 				}
 				spoof(&changed)
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, changed, options); err == nil || out.Len() != 0 {
-					t.Fatal("spoofed document identity accepted")
+				if err := RenderReaderHTML(&out, changed, options); err == nil || !strings.Contains(err.Error(), "expected book and language") || out.Len() != 0 {
+					t.Fatalf("spoofed document did not reach identity guard or emitted output: %v", err)
 				}
 			}
 			result, err := RenderReader(context.Background(), req, options)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-				t.Fatal("current reader accepted wholly removed source or emitted bytes")
+			if err == nil || !strings.Contains(err.Error(), "oral source missing") || !reflect.DeepEqual(result, ReaderResult{}) {
+				t.Fatalf("whole removal did not reach oral guard or returned data: %v", err)
 			}
 			for _, spoof := range []func(*bookdocx.Request){func(r *bookdocx.Request) { r.Book = 2 }, func(r *bookdocx.Request) { r.Language = "bn" }} {
 				changed := req
 				spoof(&changed)
 				result, err := RenderReader(context.Background(), changed, options)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
-					t.Fatal("spoofed request identity accepted or emitted bytes")
+				if err == nil || !strings.Contains(err.Error(), "expected book and language") || !reflect.DeepEqual(result, ReaderResult{}) {
+					t.Fatalf("spoofed request did not reach identity guard or returned data: %v", err)
 				}
 			}
 
 		})
 	}
-	old := readerFixture(t, 1, "en")
+	old, err := bookdocx.ReadContent(context.Background(), oralSourceFreeRequest(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if oralSourceClaimed(old) {
+		t.Fatal("legacy fixture unexpectedly contains an oral source claim")
+	}
 	legacy := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "en"}}, Book1SourceContract: Book1SourceLegacyUnbound}
 	var out bytes.Buffer
 	if err := RenderReaderHTML(&out, old, legacy); err != nil {
@@ -774,28 +933,32 @@ func TestOralSourceUnavailableFailsCurrent(t *testing.T) {
 			s.LanguageID = lang
 			set.Book1.Metadata.Language = lang
 			set.Book2.Metadata.Language = lang
-			n := NativeBindings(s, set)
+			n, options := oralTestBinding(t, s, &set)
 			for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
 				if source, _ := oralParts(n.Books[0].Modules[code]); len(source) != 0 {
 					t.Fatal("untranslated source attached")
 				}
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: lang}
 			d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
+			oralError := fmt.Sprintf("Book 1 oral care forms source is unavailable in %q: no verified translation is available", lang)
+			legacyError := fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", lang)
+			if err := validateOralCareForms(d, options); err == nil || err.Error() != oralError {
+				t.Fatalf("oral translation guard was not reached: %v", err)
+			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 {
-				t.Fatal("missing translation accepted in current HTML")
+			if err := RenderReaderHTML(&out, d, options); err == nil || err.Error() != oralError || out.Len() != 0 {
+				t.Fatalf("native HTML did not reach oral translation guard or emitted output: %v", err)
 			}
 			result, err := RenderReader(context.Background(), n.Books[0], options)
-			if err == nil || len(result.PDF) != 0 || len(result.HTML) != 0 {
-				t.Fatal("missing translation accepted in current reader")
+			if err == nil || err.Error() != oralError || !reflect.DeepEqual(result, ReaderResult{}) {
+				t.Fatalf("native reader did not reach oral translation guard or returned data: %v", err)
 			}
 			out.Reset()
-			if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err == nil || out.Len() != 0 {
-				t.Fatal("missing translation accepted in current legacy output")
+			if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err == nil || err.Error() != legacyError || out.Len() != 0 {
+				t.Fatalf("legacy reader did not reach observation translation guard or emitted output: %v", err)
 			}
 		})
 	}
@@ -848,7 +1011,14 @@ func TestOralAssembledDynamicLabels(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatalf("assembled hold telemetry: %v", err)
+			}
+			pair := bindings.PairedReferenceExpectation()
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+			if err := validatePairedReferences(bindings.Books[0].RecipeReferences, options); err != nil {
+				t.Fatalf("assembled pair: %v", err)
+			}
 			prepared, err := PrepareParentReader(doc, options)
 			if err != nil {
 				t.Fatal(err)
@@ -956,38 +1126,34 @@ func TestOralReturnedReaderComponent(t *testing.T) {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 				set = heldSet(s, set)
 			}
-			n := NativeBindings(s, set)
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			n, options := oralTestBinding(t, s, &set)
 			result, err := RenderReader(context.Background(), n.Books[0], options)
 			if err != nil {
 				t.Fatal(err)
 			}
-			xmlText := nativeDocumentXML(t, result.DOCX)
+			if result.DOCXAvailability != ReaderDOCXUnavailableParentProjection || len(result.DOCX) != 0 || result.SourceDOCXSHA256 == "" || result.SourceDOCXBytes == 0 || result.RawDocument == nil || result.PreparedDocument == nil || len(result.RawDocument.DOCX) != 0 || len(result.PreparedDocument.DOCX) != 0 {
+				t.Fatal("Book 1 Word output was not withheld from the reader result")
+			}
 			path := filepath.Join(dir, fmt.Sprintf("synthetic-oral-held-%t.pdf", held))
 			pdfText, _ := parityPDFText(t, path, result.PDF)
 			parityPDFBounds(t, path)
 			for _, title := range []string{"Brushing and Fluoride", "Diet and Caries Prevention", "Oral Warning Signs"} {
-				if !strings.Contains(xmlText, title) || !strings.Contains(pdfText, strings.Join(strings.Fields(title), "")) {
-					t.Fatalf("returned format lacks title %q", title)
-				}
-			}
-			for _, raw := range []string{"B1-43 | Brushing and Fluoride", "B1-44 | Diet and Caries Prevention", "B1-46 | Oral Warning Signs"} {
-				if strings.Contains(xmlText, raw) {
-					t.Fatalf("returned Word retains source title code %q", raw)
+				if !strings.Contains(pdfText, strings.Join(strings.Fields(title), "")) {
+					t.Fatalf("returned PDF lacks title %q", title)
 				}
 			}
 			for _, text := range []string{"Seek urgent dental assessment for:", "Seek emergency medical care immediately for:", "Do not independently add fluoride supplements or drops without professional advice."} {
-				if !strings.Contains(xmlText, text) || !strings.Contains(pdfText, strings.Join(strings.Fields(text), "")) {
-					t.Fatalf("warning missing from returned formats: %s", text)
+				if !strings.Contains(pdfText, strings.Join(strings.Fields(text), "")) {
+					t.Fatalf("warning missing from returned PDF: %s", text)
 				}
 			}
-			if strings.Contains(xmlText, "&lt;text weight=") || strings.Contains(pdfText, "&lt;textweight=") {
+			if strings.Contains(pdfText, "&lt;textweight=") {
 				t.Fatal("source markup displayed")
 			}
-			if held && (!strings.Contains(xmlText, oralHeldScope) || !strings.Contains(pdfText, strings.Join(strings.Fields(oralHeldScope), ""))) {
-				t.Fatal("held scope missing in returned formats")
+			if held && !strings.Contains(pdfText, strings.Join(strings.Fields(oralHeldScope), "")) {
+				t.Fatal("held scope missing in returned PDF")
 			}
-			t.Logf("synthetic returned component held=%t docx_sha256=%x pdf_sha256=%x", held, sha256.Sum256(result.DOCX), sha256.Sum256(result.PDF))
+			t.Logf("synthetic returned component held=%t source_docx_sha256=%s source_docx_bytes=%d pdf_sha256=%x", held, result.SourceDOCXSHA256, result.SourceDOCXBytes, sha256.Sum256(result.PDF))
 		})
 	}
 }

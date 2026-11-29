@@ -3,16 +3,21 @@ package book
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 )
 
-func NativeIndices(ctx context.Context, pool *pgxpool.Pool, set Set, n *NativeSet) error {
+type nativeIndexQuerier interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+func NativeIndices(ctx context.Context, pool nativeIndexQuerier, set Set, n *NativeSet) error {
 	if n.recipeHold != nil || set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil {
-		applyNativeRecipeHold(set, n)
-		return nil
+		return applyNativeIndicesHold(set, n)
 	}
 	byID := map[string]RecipeCard{}
 	var providerIDs []string
@@ -129,6 +134,70 @@ func NativeIndices(ctx context.Context, pool *pgxpool.Pool, set Set, n *NativeSe
 		n.Books[1].Modules[key] = bookdocx.Module{Blocks: blocks}
 		n.nativeOwnIndex(key, blocks, values)
 	}
+	return nil
+}
+
+func applyNativeIndicesHold(set Set, n *NativeSet) error {
+	for i, request := range n.Books {
+		for code, module := range request.Modules {
+			for _, block := range module.Blocks {
+				if strings.Contains(block.Source, "fixed-guidance/") && (i != 0 || (code != "B1-02" && code != "B1-03" && code != "B1-11") || !strings.HasPrefix(block.Source, fixedGuidancePrefix)) {
+					return fmt.Errorf("fixed guidance source is misplaced at %s", code)
+				}
+			}
+			for _, entry := range module.Entries {
+				if strings.Contains(entry.ID, "fixed-guidance/") || strings.Contains(entry.SourceKey, "fixed-guidance/") {
+					return fmt.Errorf("fixed guidance source is misplaced inside %s", code)
+				}
+				for _, block := range entry.Blocks {
+					if strings.Contains(block.Source, "fixed-guidance/") {
+						return fmt.Errorf("fixed guidance source is misplaced inside %s", code)
+					}
+				}
+			}
+		}
+	}
+	module, ok := n.Books[0].Modules["B1-03"]
+	if !ok {
+		return fmt.Errorf("fixed guidance source coverage changed at B1-03")
+	}
+	var expected []bookdocx.Block
+	if n.Books[0].Language == "en" {
+		var err error
+		expected, err = fixedGuidanceModuleExpected("B1-03", &set.Book1, &set.Book2, true)
+		if err != nil {
+			return err
+		}
+	} else {
+		expected = []bookdocx.Block{nativeText(models.SwallowingReviewMessage)}
+	}
+	if !reflect.DeepEqual(module, bookdocx.Module{Blocks: expected}) {
+		return fmt.Errorf("fixed guidance source coverage changed at B1-03")
+	}
+	if n.fallback == nil {
+		return fmt.Errorf("fixed guidance ownership missing at B1-03")
+	}
+	base := nativeModulePath(1, "B1-03")
+	owners := NativeSet{fallback: &nativeFallbackContext{Bindings: map[string]nativeFallbackBinding{}}}
+	for _, cell := range nativeBlockCells(expected[:1], base) {
+		owners.fallback.Bindings[cell.Path] = nativeFallbackBinding{Owner: nativeFallbackOwner{Source: "builder", Revision: nativeFallbackBuilder, Field: strings.TrimPrefix(cell.Path, "/Books/0/Modules/")}}
+	}
+	for i, block := range expected {
+		if strings.HasPrefix(block.Source, fixedGuidancePrefix) {
+			owners.nativeOwnBlocks(base, []bookdocx.Block{block}, i, fixedGuidanceOwner("B1-03", block), true)
+		}
+	}
+	actual := map[string]nativeFallbackBinding{}
+	for path, binding := range n.fallback.Bindings {
+		if path == base || strings.HasPrefix(path, base+"/") {
+			actual[path] = binding
+		}
+	}
+	if !reflect.DeepEqual(actual, owners.fallback.Bindings) {
+		return fmt.Errorf("fixed guidance ownership changed at B1-03")
+	}
+	applyNativeRecipeHold(set, n)
+	n.Books[0].Modules["B1-03"] = module
 	return nil
 }
 

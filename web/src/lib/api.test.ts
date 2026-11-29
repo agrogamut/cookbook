@@ -1,5 +1,19 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { request, resolveBaseUrl } from "./api";
+import { generateBooksPrinted, request, resolveBaseUrl } from "./api";
+
+describe("generation form choices", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([undefined, "reg-123"])("sends request-only choices on the staff route for registration %s", async (registration) => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetcher);
+    const input = { date_of_birth: "2023-01-01", allergens: [], planner_rows: ["wf61e882-t81-r5"], toilet_training_selected: true, food_refusal_selected: true, bed_wetting_selected: true, recovery_selected: true };
+    await generateBooksPrinted(input, registration);
+    const [url, options] = fetcher.mock.calls[0];
+    expect(String(url)).toContain(registration ? "/api/registrations/reg-123/book-releases" : "/api/books/generate.printed");
+    expect(JSON.parse(options.body)).toEqual(input);
+  });
+});
 
 describe("request errors", () => {
   afterEach(() => vi.unstubAllGlobals());

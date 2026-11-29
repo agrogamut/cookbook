@@ -14,6 +14,7 @@ import (
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
 
@@ -44,11 +45,22 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 	second.SourceCandidateID = casesource.CandidateID(second.RecipeVersion, second.RecipeID)
 	second.SourceRevision = &casesource.Citation{ArchiveSHA256: second.RecipeVersion, MemberSHA256: strings.Repeat("b", 64), Workbook: "synthetic.xlsx", Sheet: "Recipes", Row: 5, Case: 1, RecipeID: second.RecipeID}
 	set.Book2.MealSections[0].Recipes = append(set.Book2.MealSections[0].Recipes, second)
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{
+		{RecipeID: set.Book2.MealSections[0].Recipes[0].RecipeID, RecipeName: set.Book2.MealSections[0].Recipes[0].Title, Source: set.Book2.MealSections[0].Recipes[0].Source},
+		{RecipeID: second.RecipeID, RecipeName: second.Title, Source: second.Source},
+	}}}}
 	set.RecipeReferences, _ = buildRecipeReferences(set.Book2)
 	if len(set.RecipeReferences) != 2 || set.RecipeReferences[0].Pointer.SourceKey == set.RecipeReferences[1].Pointer.SourceKey {
 		t.Fatal("same bare ID from different sources collapsed")
 	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid selected fixture: %v", err)
+	}
 	n := NativeBindings(s, set)
+	pair := n.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 2 {
+		t.Fatalf("source-qualified pair not available: %+v", pair)
+	}
 	for _, req := range n.Books {
 		doc, err := bookdocx.ReadContent(context.Background(), req)
 		if err != nil {
@@ -59,6 +71,10 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 		}
 		if req.Book == 2 && readerCover(doc, ReaderOptions{Book2: &set.Book2}).(readerBook2Cover).RecipeCount != 2 {
 			t.Fatal("cover collapsed distinct source identities")
+		}
+		options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: req.Book, ExpectedLanguage: req.Language, PairedReferences: &pair}
+		if err := validatePairedReferences(req.RecipeReferences, options); err != nil {
+			t.Fatalf("pair differs from generation snapshot: %v", err)
 		}
 		var html bytes.Buffer
 		if req.Book == 1 {
@@ -77,10 +93,45 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 				}
 			}
 		}
-		if err := RenderReaderHTML(&html, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || !strings.Contains(err.Error(), `unresolved source identity "SYNTHETIC-001"`) || html.Len() != 0 {
-			t.Fatal("ambiguous bare-ID display escaped the parent gate")
+		_, targetErr := PrepareParentReader(doc, options)
+		if targetErr == nil || !strings.Contains(targetErr.Error(), `unresolved source identity "SYNTHETIC-001"`) {
+			t.Fatalf("ambiguous bare ID did not reach the parent guard: %v", targetErr)
+		}
+		if err := RenderReaderHTML(&html, doc, options); err == nil || err.Error() != targetErr.Error() || html.Len() != 0 {
+			t.Fatalf("ambiguous bare ID was not rejected by the parent guard before output: %v", err)
 		}
 	}
+	t.Run("unambiguous-selected", func(t *testing.T) {
+		stored, selected := pairReferenceFixture(t)
+		card := selected.Book2.MealSections[0].Recipes[0]
+		selected.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+		if err := validateHeldAssembly(stored, selected.Book1, selected.Book2); err != nil {
+			t.Fatalf("invalid selected fixture: %v", err)
+		}
+		native := NativeBindings(stored, selected)
+		paired := native.PairedReferenceExpectation()
+		if paired.State != "available" || len(paired.References) != 1 {
+			t.Fatalf("selected reference unavailable: %+v", paired)
+		}
+		for _, request := range native.Books {
+			doc, err := bookdocx.ReadContent(context.Background(), request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			options := ReaderOptions{Book1: &selected.Book1, Book2: &selected.Book2, ExpectedBook: request.Book, ExpectedLanguage: request.Language, PairedReferences: &paired}
+			if err := validatePairedReferences(request.RecipeReferences, options); err != nil {
+				t.Fatalf("selected pair differs from generation snapshot: %v", err)
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, options); err != nil {
+				t.Fatalf("unambiguous book %d did not render: %v", request.Book, err)
+			}
+			visible := readerVisibleText(t, out.String())
+			if !strings.Contains(visible, card.Title) || strings.Contains(visible, card.RecipeID) {
+				t.Fatalf("book %d lost the selected title or exposed its identity", request.Book)
+			}
+		}
+	})
 }
 
 func TestPairReferencesRejectChangedOrMissingSelection(t *testing.T) {

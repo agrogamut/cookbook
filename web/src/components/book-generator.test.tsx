@@ -331,6 +331,19 @@ describe("BookGenerator", () => {
     expect(screen.queryByText(/STOP-REVIEW/)).toBeNull();
   });
 
+  it("shows a named planner source rejection without a book preview", async () => {
+    const message = "selected daily planner forms are available only in the supplied English source";
+    vi.stubGlobal("fetch", mockFetch({
+      generateStatus: 400,
+      generateBody: JSON.stringify({ error: message }),
+    }));
+    await generate();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByTitle("Book 1 preview")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Book 2 preview")).not.toBeInTheDocument();
+  });
+
   it("separates omissions that are facts about the child from omissions of one book", async () => {
     vi.stubGlobal("fetch", mockFetch({
       generateBody: setBody({

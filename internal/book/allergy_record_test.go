@@ -38,8 +38,19 @@ func TestAllergyRecordAbsenceDoesNotBecomeReportedNegative(t *testing.T) {
 			child := ChildSummary{DisplayName: s.DisplayName, DateOfBirth: s.DateOfBirth.Format("2006-01-02"), AgeMonths: cp.AgeMonths, AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens)}
 			section := compactSourceSection(t, "B1-001")
 			section.TemplateID, section.Rows = "B1-PROFILE-01", profileRows(child)
-			set := Set{AsOf: asOf, Book1: Book1{Metadata: Metadata{Language: "en"}, Child: child, Sections: []Section{section}}, Book2: Book2{Metadata: Metadata{Language: "en"}, Child: child}}
+			set := Set{AsOf: asOf, Book1: Book1{Metadata: Metadata{Language: "en"}, Child: child, Sections: []Section{section}}, Book2: Book2{Metadata: Metadata{Language: "en"}, Child: child, SelectionRuns: []SelectionRun{syntheticCompletedEmptyRun()}}}
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatalf("invalid fixture hold or selection state: %v", err)
+			}
 			native := NativeBindings(s, set)
+			pair := native.PairedReferenceExpectation()
+			if pair.State != "none_selected" || pair.Reason == "" || len(pair.References) != 0 {
+				t.Fatalf("unexpected paired selection outcome: %+v", pair)
+			}
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+			if err := validatePairedReferences(native.Books[1].RecipeReferences, options); err != nil {
+				t.Fatalf("paired references differ from binding snapshot: %v", err)
+			}
 			doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 			if err != nil {
 				t.Fatal(err)
@@ -53,9 +64,8 @@ func TestAllergyRecordAbsenceDoesNotBecomeReportedNegative(t *testing.T) {
 			if len(profileNodes) != 1 {
 				t.Fatal("actual profile module not found")
 			}
-			doc.Nodes = profileNodes
 			var nativeBody, legacy1, legacy2 bytes.Buffer
-			if err := RenderReaderHTML(&nativeBody, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+			if err := RenderReaderHTML(&nativeBody, doc, options); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy1, Kind1, set.Book1.Metadata, set.Book1); err != nil {

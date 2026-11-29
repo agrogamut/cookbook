@@ -140,7 +140,7 @@ func TestBook1SafetySourceOriginalWord(t *testing.T) {
 	}
 }
 
-func book1SafetyFixture(t *testing.T, region string, held bool) (profile.Stored, Set, bookdocx.ReaderDocument) {
+func book1SafetyFixture(t *testing.T, region string, held bool) (profile.Stored, Set, bookdocx.ReaderDocument, ReaderOptions) {
 	t.Helper()
 	s, set := pairReferenceFixture(t)
 	s.RegionCulture = region
@@ -157,6 +157,13 @@ func book1SafetyFixture(t *testing.T, region string, held bool) (profile.Stored,
 	if held {
 		s.LinkedSwallowingConcern = true
 		set = heldSet(s, set)
+		hold := set.Book1.RecipeHold
+		set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}}
+	} else {
+		set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid synthetic selection telemetry: %v", err)
 	}
 	before, err := json.Marshal([]any{s, set})
 	if err != nil {
@@ -171,16 +178,79 @@ func book1SafetyFixture(t *testing.T, region string, held bool) (profile.Stored,
 	if err != nil {
 		t.Fatal(err)
 	}
-	return s, set, document
+	options := book1SafetyReaderOptions(t, &set, native)
+	if err := validatePairedReferences(document.RecipeReferences, options); err != nil {
+		t.Fatalf("fixture document pair: %v", err)
+	}
+	return s, set, document, options
+}
+
+func book1SafetyReaderOptions(t *testing.T, set *Set, native NativeSet) ReaderOptions {
+	t.Helper()
+	paired := native.PairedReferenceExpectation()
+	want := "none_selected"
+	if set.Book1.RecipeHold != nil {
+		want = "held"
+	}
+	if paired.State != want || paired.Reason == "" || len(paired.References) != 0 {
+		t.Fatalf("unexpected safety fixture pair: %+v", paired)
+	}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, PairedReferences: &paired}
+	if err := validatePairedReferences(native.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("fixture request pair: %v", err)
+	}
+	return options
+}
+
+func book1SafetyOldRequest(t *testing.T, native NativeSet, claimed bool) bookdocx.Request {
+	t.Helper()
+	manifest, err := bookdocx.Bindings(1, "en", "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := bookdocx.Request{Book: 1, Language: "en", Version: "v1", Modules: map[string]bookdocx.Module{}}
+	for _, binding := range manifest.Bindings {
+		request.Modules[binding.Code] = bookdocx.Module{Gap: "Source content was not supplied."}
+	}
+	request.Modules["B1-49"] = bookdocx.Module{Suppressed: true, Gap: "Planner omitted from this synthetic source-free fixture."}
+	if claimed {
+		for _, code := range []string{"B1-57", "B1-58"} {
+			request.Modules[code] = native.Books[0].Modules[code]
+		}
+	}
+	document, err := bookdocx.ReadContent(context.Background(), request)
+	if err != nil {
+		t.Fatalf("synthetic source-free request: %v", err)
+	}
+	for _, node := range document.Nodes {
+		if node.Module != nil && node.Module.Code == "B1-49" {
+			t.Fatal("suppressed planner appeared in synthetic source-free document")
+		}
+	}
+	return request
+}
+
+func book1SafetyRequireError(t *testing.T, err error, expected string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), expected) {
+		t.Fatalf("expected %q error, got %v", expected, err)
+	}
+}
+
+func book1SafetyRequireEmptyResult(t *testing.T, result ReaderResult) {
+	t.Helper()
+	if !reflect.DeepEqual(result, ReaderResult{}) {
+		t.Fatalf("rejected reader returned nonzero result: %+v", result)
+	}
 }
 
 func TestBook1SafetySourceNativeLegacy(t *testing.T) {
 	for _, region := range []string{"", "West Bengal / East India", "Bangladesh"} {
 		for _, held := range []bool{false, true} {
 			t.Run(fmt.Sprintf("region=%s/held=%t", region, held), func(t *testing.T) {
-				_, set, document := book1SafetyFixture(t, region, held)
+				_, set, document, options := book1SafetyFixture(t, region, held)
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, document, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+				if err := RenderReaderHTML(&native, document, options); err != nil {
 					t.Fatal(err)
 				}
 				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
@@ -348,7 +418,7 @@ func checkSafetyBlankForms(t *testing.T, route, output string) {
 func TestBook1SafetySourceRejectsDrift(t *testing.T) {
 	for _, change := range []string{"paragraph", "form answer", "provenance", "destination", "language", "missing block", "missing source"} {
 		t.Run(change, func(t *testing.T) {
-			_, set, doc := book1SafetyFixture(t, "", false)
+			_, _, doc, options := book1SafetyFixture(t, "", false)
 			for _, node := range doc.Nodes {
 				if node.Module == nil || node.Module.Code != "B1-58" {
 					continue
@@ -384,20 +454,39 @@ func TestBook1SafetySourceRejectsDrift(t *testing.T) {
 				break
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
-				t.Fatal("changed source produced output")
+			expected := "Book 1 safety reference differs"
+			if change == "provenance" {
+				expected = "Book 1 safety reference has an unknown source identity"
+			} else if change == "missing source" {
+				expected = "Book 1 safety references must remain together"
+			} else if change == "language" {
+				expected = "Book 1 safety source context does not match document identity"
+			}
+			book1SafetyRequireError(t, validateBook1SafetySource(doc, options), expected)
+			if change == "language" {
+				expected = "reader output does not match its expected book and language"
+			}
+			book1SafetyRequireError(t, RenderReaderHTML(&out, doc, options), expected)
+			if out.Len() != 0 {
+				t.Fatal("changed source produced output bytes")
 			}
 		})
 	}
 }
 
 func TestBook1SafetySourceLanguageAndIdempotence(t *testing.T) {
-	_, set, _ := book1SafetyFixture(t, "", false)
+	s, set, _, _ := book1SafetyFixture(t, "", false)
 	for _, language := range []string{"bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
 			localized := set
 			localized.Book1.Metadata.Language = language
-			n := NativeBindings(profile.Stored{}, localized)
+			localized.Book2.Metadata.Language = language
+			localizedProfile := s
+			localizedProfile.LanguageID = language
+			if err := validateHeldAssembly(localizedProfile, localized.Book1, localized.Book2); err != nil {
+				t.Fatalf("invalid localized fixture telemetry: %v", err)
+			}
+			n := NativeBindings(localizedProfile, localized)
 			for _, code := range []string{"B1-57", "B1-58"} {
 				if blocks, _ := book1SafetyParts(n.Books[0].Modules[code]); len(blocks) != 0 {
 					t.Fatalf("%s included untranslated source", code)
@@ -406,21 +495,29 @@ func TestBook1SafetySourceLanguageAndIdempotence(t *testing.T) {
 			if !strings.Contains(strings.Join(n.Omissions[0], " "), book1SafetyLanguageGap) {
 				t.Fatal("missing source-language audit gap")
 			}
-			options := ReaderOptions{Book1: &localized.Book1, Book2: &localized.Book2, ExpectedBook: 1, ExpectedLanguage: language}
+			options := book1SafetyReaderOptions(t, &localized, n)
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), book1SafetyLanguageGap) || out.Len() != 0 {
-				t.Fatalf("unavailable language HTML: %v", err)
+			safetyError := "B1-57/B1-58: " + book1SafetyLanguageGap
+			if err := validateBook1SafetySource(doc, options); err == nil || err.Error() != safetyError {
+				t.Fatalf("expected safety language error %q, got %v", safetyError, err)
+			}
+			oralError := fmt.Sprintf("Book 1 oral care forms source is unavailable in %q: no verified translation is available", language)
+			if err := RenderReaderHTML(&out, doc, options); err == nil || err.Error() != oralError || out.Len() != 0 {
+				t.Fatalf("unavailable language HTML: %v, bytes: %d", err, out.Len())
 			}
 			result, err := RenderReader(context.Background(), n.Books[0], options)
-			if err == nil || !strings.Contains(err.Error(), book1SafetyLanguageGap) || len(result.HTML)+len(result.PDF)+len(result.DOCX) != 0 {
+			if err == nil || err.Error() != oralError {
 				t.Fatalf("unavailable language reader: %v", err)
 			}
-			if err := RenderHTML(&out, Kind1, localized.Book1.Metadata, localized.Book1); err == nil || !strings.Contains(err.Error(), book1SafetyLanguageGap) || out.Len() != 0 {
-				t.Fatalf("unavailable language legacy: %v", err)
+			book1SafetyRequireEmptyResult(t, result)
+			out.Reset()
+			observationError := fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", language)
+			if err := RenderHTML(&out, Kind1, localized.Book1.Metadata, localized.Book1); err == nil || err.Error() != observationError || out.Len() != 0 {
+				t.Fatalf("unavailable language legacy: %v, bytes: %d", err, out.Len())
 			}
 			options.Book1SourceContract = Book1SourceLegacyUnbound
 			if err := validateBook1SafetySource(doc, options); err != nil {
@@ -429,7 +526,7 @@ func TestBook1SafetySourceLanguageAndIdempotence(t *testing.T) {
 		})
 	}
 	set.Book1.Metadata.Language = "en"
-	n := NativeBindings(profile.Stored{}, set)
+	n := NativeBindings(s, set)
 	before := nativeObjectHash(n.Books)
 	omissions := append([]string(nil), n.Omissions[0]...)
 	n.nativeBook1SafetySource()
@@ -439,7 +536,7 @@ func TestBook1SafetySourceLanguageAndIdempotence(t *testing.T) {
 }
 
 func TestBook1SafetySourceOwnership(t *testing.T) {
-	s, set, _ := book1SafetyFixture(t, "", false)
+	s, set, _, _ := book1SafetyFixture(t, "", false)
 	n := NativeBindings(s, set)
 	for _, code := range []string{"B1-57", "B1-58"} {
 		prefix := nativeModulePath(1, code)
@@ -467,7 +564,7 @@ func TestBook1SafetySourceOwnership(t *testing.T) {
 func TestBook1SafetySourceMixedOwnershipAfterHold(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
-			s, set, _ := book1SafetyFixture(t, "", held)
+			s, set, _, _ := book1SafetyFixture(t, "", held)
 			set.Book2.SafetySOP = []SafetyGuideline{{SOPID: "SOP-TEST", Area: "Synthetic area", Rule: "Synthetic provider rule"}}
 			n := NativeBindings(s, set)
 			for _, target := range []struct {
@@ -509,7 +606,7 @@ func TestBook1SafetySourceNativeWordScope(t *testing.T) {
 	for _, region := range []string{"", "West Bengal / East India", "Bangladesh"} {
 		for _, held := range []bool{false, true} {
 			t.Run(fmt.Sprintf("region=%s/held=%t", region, held), func(t *testing.T) {
-				_, _, doc := book1SafetyFixture(t, region, held)
+				_, _, doc, _ := book1SafetyFixture(t, region, held)
 				z, err := zip.NewReader(bytes.NewReader(doc.DOCX), int64(len(doc.DOCX)))
 				if err != nil {
 					t.Fatal(err)
@@ -560,7 +657,7 @@ func TestBook1SafetySourceNativeWordScope(t *testing.T) {
 func TestBook1SafetySourceRequiredAndLegacy(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
-			s, set, _ := book1SafetyFixture(t, "", held)
+			s, set, _, _ := book1SafetyFixture(t, "", held)
 			n := NativeBindings(s, set)
 			request := n.Books[0]
 			for _, code := range []string{"B1-57", "B1-58"} {
@@ -568,14 +665,16 @@ func TestBook1SafetySourceRequiredAndLegacy(t *testing.T) {
 				_, module.Blocks = book1SafetyParts(module)
 				request.Modules[code] = module
 			}
-			contextOptions := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			contextOptions := book1SafetyReaderOptions(t, &set, n)
 			doc, err := bookdocx.ReadContent(context.Background(), request)
 			if err != nil {
 				t.Fatal(err)
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, contextOptions); err == nil || out.Len() != 0 {
-				t.Fatal("current HTML accepted removal of both complete references")
+			book1SafetyRequireError(t, validateBook1SafetySource(doc, contextOptions), "Book 1 safety references are required")
+			book1SafetyRequireError(t, RenderReaderHTML(&out, doc, contextOptions), "Book 1 safety references are required")
+			if out.Len() != 0 {
+				t.Fatal("current HTML produced bytes after removing both references")
 			}
 			for _, change := range []string{"book", "language"} {
 				altered := doc
@@ -590,9 +689,8 @@ func TestBook1SafetySourceRequiredAndLegacy(t *testing.T) {
 				}
 			}
 			result, err := RenderReader(context.Background(), request, contextOptions)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
-				t.Fatal("current reader accepted removal of both complete references")
-			}
+			book1SafetyRequireError(t, err, "Book 1 safety references are required")
+			book1SafetyRequireEmptyResult(t, result)
 			for _, change := range []string{"book", "language"} {
 				altered := request
 				if change == "book" {
@@ -601,11 +699,15 @@ func TestBook1SafetySourceRequiredAndLegacy(t *testing.T) {
 					altered.Language = "bn"
 				}
 				result, err := RenderReader(context.Background(), altered, contextOptions)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
-					t.Fatalf("current reader accepted spoofed %s with both references removed", change)
-				}
+				book1SafetyRequireError(t, err, "reader output does not match its expected book and language")
+				book1SafetyRequireEmptyResult(t, result)
 			}
 			contextOptions.Book1SourceContract = Book1SourceLegacyUnbound
+			oldRequest := book1SafetyOldRequest(t, n, false)
+			doc, err = bookdocx.ReadContent(context.Background(), oldRequest)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if err := validateBook1SafetyProjection(doc, contextOptions, false); err != nil {
 				t.Fatalf("explicit legacy source-free raw document: %v", err)
 			}
@@ -635,7 +737,7 @@ func TestBook1SafetySourceRequiredAndLegacy(t *testing.T) {
 }
 
 func TestBook1SafetySourceLegacyRejectsInjectedSections(t *testing.T) {
-	_, set, _ := book1SafetyFixture(t, "", false)
+	_, set, _, _ := book1SafetyFixture(t, "", false)
 	legacy, err := parentLegacyBook1SafetySource(set.Book1, "en", false)
 	if err != nil || !reflect.DeepEqual(legacy, set.Book1) {
 		t.Fatal("explicit older source-free model did not remain unchanged")
@@ -664,7 +766,7 @@ func TestBook1SafetySourceLegacyRejectsInjectedSections(t *testing.T) {
 }
 
 func TestBook1SafetySourceDuplicateModuleRejected(t *testing.T) {
-	_, set, doc := book1SafetyFixture(t, "", false)
+	_, _, doc, options := book1SafetyFixture(t, "", false)
 	for _, node := range doc.Nodes {
 		if node.Module == nil || node.Module.Code != "B1-58" {
 			continue
@@ -675,9 +777,10 @@ func TestBook1SafetySourceDuplicateModuleRejected(t *testing.T) {
 		break
 	}
 	var out bytes.Buffer
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
-	if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-		t.Fatal("duplicate provider-only module was accepted")
+	book1SafetyRequireError(t, validateBook1SafetySource(doc, options), "Book 1 safety module is duplicated")
+	book1SafetyRequireError(t, RenderReaderHTML(&out, doc, options), "Book 1 safety module is duplicated")
+	if out.Len() != 0 {
+		t.Fatal("duplicate provider-only module produced bytes")
 	}
 }
 
@@ -688,7 +791,7 @@ func TestBook1SafetySourceRecordedAllergyStates(t *testing.T) {
 			confirmed, suspected bool
 		}{{"none", false, false}, {"confirmed", true, false}, {"suspected", false, true}, {"both", true, true}} {
 			t.Run(fmt.Sprintf("%s/held=%t", state.name, held), func(t *testing.T) {
-				s, set, _ := book1SafetyFixture(t, "", held)
+				s, set, _, _ := book1SafetyFixture(t, "", held)
 				s.Allergens = nil
 				card := &SafetyCard{}
 				if state.confirmed {
@@ -709,7 +812,7 @@ func TestBook1SafetySourceRecordedAllergyStates(t *testing.T) {
 					t.Fatal(err)
 				}
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+				if err := RenderReaderHTML(&native, doc, book1SafetyReaderOptions(t, &set, n)); err != nil {
 					t.Fatal(err)
 				}
 				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
@@ -727,8 +830,7 @@ func TestBook1SafetySourceRecordedAllergyStates(t *testing.T) {
 }
 
 func TestBook1SafetySourceAudit(t *testing.T) {
-	_, set, doc := book1SafetyFixture(t, "", false)
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+	_, _, doc, options := book1SafetyFixture(t, "", false)
 	prepared, err := PrepareParentReader(doc, options)
 	if err != nil {
 		t.Fatal(err)
@@ -770,8 +872,9 @@ func TestBook1SafetySourceProviderAndMasterDrift(t *testing.T) {
 		for _, code := range []string{"B1-57", "B1-58"} {
 			for _, change := range []string{"insert", "alter", "remove", "duplicate"} {
 				t.Run(fmt.Sprintf("held=%t/%s/%s", held, code, change), func(t *testing.T) {
-					s, set, _ := book1SafetyFixture(t, "", held)
-					request := NativeBindings(s, set).Books[0]
+					s, set, _, _ := book1SafetyFixture(t, "", held)
+					n := NativeBindings(s, set)
+					request := n.Books[0]
 					module := request.Modules[code]
 					switch change {
 					case "insert":
@@ -784,26 +887,27 @@ func TestBook1SafetySourceProviderAndMasterDrift(t *testing.T) {
 						module.Blocks = append([]bookdocx.Block{module.Blocks[0]}, module.Blocks...)
 					}
 					request.Modules[code] = module
-					options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+					options := book1SafetyReaderOptions(t, &set, n)
 					doc, err := bookdocx.ReadContent(context.Background(), request)
 					if err != nil {
 						t.Fatal(err)
 					}
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-						t.Fatal("HTML accepted changed provider content")
+					const expected = "Book 1 safety provider content or master title changed"
+					book1SafetyRequireError(t, validateBook1SafetySource(doc, options), expected)
+					book1SafetyRequireError(t, RenderReaderHTML(&out, doc, options), expected)
+					if out.Len() != 0 {
+						t.Fatal("changed provider content produced HTML bytes")
 					}
 					result, err := RenderReader(context.Background(), request, options)
-					if err == nil || len(result.HTML)+len(result.PDF)+len(result.DOCX) != 0 {
-						t.Fatal("reader accepted changed provider content")
-					}
+					book1SafetyRequireError(t, err, expected)
+					book1SafetyRequireEmptyResult(t, result)
 				})
 			}
 		}
 		for _, change := range []string{"title", "master", "version", "prepared provider", "prepared title"} {
 			t.Run(fmt.Sprintf("held=%t/%s", held, change), func(t *testing.T) {
-				_, set, doc := book1SafetyFixture(t, "", held)
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				_, _, doc, options := book1SafetyFixture(t, "", held)
 				if strings.HasPrefix(change, "prepared ") {
 					var err error
 					doc, err = PrepareParentReader(doc, options)
@@ -829,13 +933,22 @@ func TestBook1SafetySourceProviderAndMasterDrift(t *testing.T) {
 					}
 				}
 				if strings.HasPrefix(change, "prepared ") {
-					if audit, err := PreparedSafetySource(doc, options); err == nil || !reflect.DeepEqual(audit, SafetySourceAudit{}) {
+					audit, err := PreparedSafetySource(doc, options)
+					book1SafetyRequireError(t, err, "Book 1 safety provider content or master title changed")
+					if !reflect.DeepEqual(audit, SafetySourceAudit{}) {
 						t.Fatal("changed prepared content received a success audit")
 					}
 				} else {
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-						t.Fatal("changed master identity or title produced output")
+					expected := "Book 1 safety provider content or master title changed"
+					if change == "master" {
+						expected = "reader Book 1 source master does not match"
+					} else if change == "version" {
+						expected = "reader Book 1 source version is unavailable"
+					}
+					book1SafetyRequireError(t, RenderReaderHTML(&out, doc, options), expected)
+					if out.Len() != 0 {
+						t.Fatal("changed master identity or title produced output bytes")
 					}
 				}
 			})
@@ -847,17 +960,32 @@ func TestBook1SafetySourceNeighborLabels(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		for _, change := range []string{"unchanged", "changed", "missing"} {
 			t.Run(fmt.Sprintf("held=%t/%s", held, change), func(t *testing.T) {
-				s, set, _ := book1SafetyFixture(t, "", held)
-				set.Book1.Sections[0].Prose = append(set.Book1.Sections[0].Prose, "See B1-56 and B2-01.")
-				request := NativeBindings(s, set).Books[0]
+				s, set, _, _ := book1SafetyFixture(t, "", held)
+				set.Book1.Sections[0].Prose = append(set.Book1.Sections[0].Prose, "Labels: B1-56 and B2-01.")
+				n := NativeBindings(s, set)
+				options := book1SafetyReaderOptions(t, &set, n)
+				request := n.Books[0]
 				doc, err := bookdocx.ReadContent(context.Background(), request)
 				if err != nil {
 					t.Fatal(err)
 				}
+				baseline, err := PrepareParentReader(doc, options)
+				if err != nil {
+					t.Fatalf("canonical prepared safety view: %v", err)
+				}
+				if _, err := PreparedSafetySource(baseline, options); err != nil {
+					t.Fatalf("canonical prepared safety audit: %v", err)
+				}
+				var baselineHTML bytes.Buffer
+				if err := RenderReaderHTML(&baselineHTML, doc, options); err != nil {
+					t.Fatalf("canonical safety output: %v", err)
+				}
+				found := false
 				for i, node := range doc.Nodes {
 					if node.Module == nil || node.Module.Code != "B1-56" {
 						continue
 					}
+					found = true
 					if change == "changed" {
 						node.Module.Title[0].Runs[0].Text = "Incorrect neighboring label"
 					} else if change == "missing" {
@@ -865,18 +993,125 @@ func TestBook1SafetySourceNeighborLabels(t *testing.T) {
 					}
 					break
 				}
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				if !found {
+					t.Fatal("canonical neighboring module missing from fixture")
+				}
 				var out bytes.Buffer
 				err = RenderReaderHTML(&out, doc, options)
-				if change == "unchanged" {
-					if err != nil || out.Len() == 0 {
-						t.Fatalf("canonical dynamic labels rejected: %v", err)
+				if change == "changed" {
+					book1SafetyRequireError(t, err, "unresolved code")
+					if out.Len() != 0 {
+						t.Fatal("changed neighboring label produced output bytes")
 					}
-				} else if err == nil || out.Len() != 0 {
-					t.Fatalf("%s neighboring label changed safety output", change)
+					return
+				}
+				if err != nil || out.Len() == 0 {
+					t.Fatalf("%s neighboring label rejected: %v", change, err)
+				}
+				if err := validateBook1SafetySource(doc, options); err != nil {
+					t.Fatalf("raw safety validation: %v", err)
+				}
+				prepared, err := PrepareParentReader(doc, options)
+				if err != nil {
+					t.Fatalf("prepared safety view: %v", err)
+				}
+				if _, err := PreparedSafetySource(prepared, options); err != nil {
+					t.Fatalf("prepared safety audit: %v", err)
+				}
+				safetyModules := func(document bookdocx.ReaderDocument) map[string]bookdocx.ReaderModule {
+					modules := map[string]bookdocx.ReaderModule{}
+					for _, node := range document.Nodes {
+						if node.Module != nil && (node.Module.Code == "B1-57" || node.Module.Code == "B1-58") {
+							modules[node.Module.Code] = *node.Module
+						}
+					}
+					return modules
+				}
+				want, got := safetyModules(baseline), safetyModules(prepared)
+				if len(want) != 2 || !reflect.DeepEqual(got, want) {
+					t.Fatal("neighboring module changed prepared safety content")
+				}
+				safetyHTML := func(output string) []string {
+					var rendered []string
+					for _, node := range compactHTMLNodes(t, output, func(n *html.Node) bool { return compactAttr(n, "data-safety-source") != "" }) {
+						var unit strings.Builder
+						if err := html.Render(&unit, node); err != nil {
+							t.Fatal(err)
+						}
+						rendered = append(rendered, unit.String())
+					}
+					return rendered
+				}
+				wantHTML, gotHTML := safetyHTML(baselineHTML.String()), safetyHTML(out.String())
+				if len(wantHTML) != 2 || !reflect.DeepEqual(gotHTML, wantHTML) {
+					t.Fatal("neighboring module changed rendered safety content")
 				}
 			})
 		}
+	}
+}
+
+func TestBook1SafetySourceContextAlias(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
+			s, set, _, _ := book1SafetyFixture(t, "", held)
+			set.Book1.Sections[0].Prose = append(set.Book1.Sections[0].Prose, "Label: B1-CONTEXT-TEST.")
+			set.Book1.Sections = append(set.Book1.Sections, Section{BlockID: "B1-CONTEXT-TEST", Title: "Synthetic context label"})
+			n := NativeBindings(s, set)
+			options := book1SafetyReaderOptions(t, &set, n)
+			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			prepared, err := PrepareParentReader(doc, options)
+			if err != nil {
+				t.Fatalf("context alias preparation: %v", err)
+			}
+			if _, err := PreparedSafetySource(prepared, options); err != nil {
+				t.Fatalf("context alias safety audit: %v", err)
+			}
+			foundLabel := false
+			for _, node := range prepared.Nodes {
+				if node.Module == nil || node.Module.Code != "B1-58" {
+					continue
+				}
+				for _, block := range node.Module.Content.Blocks {
+					if block.Paragraph == nil {
+						continue
+					}
+					for _, run := range block.Paragraph.Runs {
+						if strings.Contains(run.Text, "Synthetic context label") {
+							foundLabel = true
+						}
+					}
+				}
+			}
+			if !foundLabel {
+				t.Fatal("context-derived label missing from prepared safety content")
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, options); err != nil || !strings.Contains(out.String(), "Synthetic context label") {
+				t.Fatalf("context alias output: %v", err)
+			}
+
+			withoutContext := set.Book1
+			withoutContext.Sections = append([]Section(nil), set.Book1.Sections[:1]...)
+			missingOptions := options
+			missingOptions.Book1 = &withoutContext
+			audit, err := PreparedSafetySource(prepared, missingOptions)
+			book1SafetyRequireError(t, err, "unresolved code")
+			if !reflect.DeepEqual(audit, SafetySourceAudit{}) {
+				t.Fatal("missing context alias received a success audit")
+			}
+			out.Reset()
+			book1SafetyRequireError(t, RenderReaderHTML(&out, doc, missingOptions), "unresolved code")
+			if out.Len() != 0 {
+				t.Fatal("missing context alias produced HTML bytes")
+			}
+			result, err := RenderReader(context.Background(), n.Books[0], missingOptions)
+			book1SafetyRequireError(t, err, "unresolved code")
+			book1SafetyRequireEmptyResult(t, result)
+		})
 	}
 }
 
@@ -887,8 +1122,7 @@ func TestBook1SafetySourceTitleStructure(t *testing.T) {
 			for _, prepared := range []bool{false, true} {
 				for _, change := range changes {
 					t.Run(fmt.Sprintf("held=%t/%s/prepared=%t/%s", held, code, prepared, change), func(t *testing.T) {
-						_, set, doc := book1SafetyFixture(t, "", held)
-						options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+						_, _, doc, options := book1SafetyFixture(t, "", held)
 						if prepared {
 							var err error
 							doc, err = PrepareParentReader(doc, options)
@@ -933,13 +1167,18 @@ func TestBook1SafetySourceTitleStructure(t *testing.T) {
 							t.Fatal("safety title missing")
 						}
 						if prepared {
-							if audit, err := PreparedSafetySource(doc, options); err == nil || !reflect.DeepEqual(audit, SafetySourceAudit{}) {
+							audit, err := PreparedSafetySource(doc, options)
+							book1SafetyRequireError(t, err, "Book 1 safety provider content or master title changed")
+							if !reflect.DeepEqual(audit, SafetySourceAudit{}) {
 								t.Fatal("changed prepared title received a success audit")
 							}
 						} else {
 							var out bytes.Buffer
-							if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-								t.Fatal("changed title produced HTML")
+							const expected = "Book 1 safety provider content or master title changed"
+							book1SafetyRequireError(t, validateBook1SafetySource(doc, options), expected)
+							book1SafetyRequireError(t, RenderReaderHTML(&out, doc, options), expected)
+							if out.Len() != 0 {
+								t.Fatal("changed title produced HTML bytes")
 							}
 						}
 					})
@@ -953,8 +1192,13 @@ func TestBook1SafetySourceLegacyRejectsClaimedSource(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		for _, change := range []string{"unchanged", "provider injection", "title structure", "partial source", "altered source"} {
 			t.Run(fmt.Sprintf("held=%t/%s", held, change), func(t *testing.T) {
-				s, set, doc := book1SafetyFixture(t, "", held)
-				request := NativeBindings(s, set).Books[0]
+				s, set, doc, _ := book1SafetyFixture(t, "", held)
+				n := NativeBindings(s, set)
+				request := book1SafetyOldRequest(t, n, true)
+				doc, err := bookdocx.ReadContent(context.Background(), request)
+				if err != nil {
+					t.Fatal(err)
+				}
 				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
 				mutate := func(module *bookdocx.Module) {
 					if change == "provider injection" {
@@ -986,18 +1230,22 @@ func TestBook1SafetySourceLegacyRejectsClaimedSource(t *testing.T) {
 					break
 				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
-					t.Fatal("legacy reader accepted a claimed safety source")
+				const expected = "Book 1 safety source cannot be claimed under the legacy-unbound contract"
+				book1SafetyRequireError(t, validateBook1SafetySource(doc, options), expected)
+				book1SafetyRequireError(t, RenderReaderHTML(&out, doc, options), expected)
+				if out.Len() != 0 {
+					t.Fatal("legacy reader emitted bytes for a claimed safety source")
 				}
 				result, err := RenderReader(context.Background(), request, options)
-				if err == nil || len(result.HTML)+len(result.PDF)+len(result.DOCX) != 0 {
-					t.Fatal("legacy request accepted a claimed safety source")
-				}
+				book1SafetyRequireError(t, err, expected)
+				book1SafetyRequireEmptyResult(t, result)
 				prepared, err := PrepareParentReader(doc, options)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if audit, err := PreparedSafetySource(prepared, options); err == nil || !reflect.DeepEqual(audit, SafetySourceAudit{}) {
+				audit, err := PreparedSafetySource(prepared, options)
+				book1SafetyRequireError(t, err, expected)
+				if !reflect.DeepEqual(audit, SafetySourceAudit{}) {
 					t.Fatal("legacy audit accepted a claimed safety source")
 				}
 			})
@@ -1033,12 +1281,20 @@ func TestBook1SafetySourceFreshAssembly(t *testing.T) {
 			if (set.Book1.RecipeHold != nil) != held {
 				t.Fatal("fresh assembly did not preserve the requested hold state")
 			}
-			request := NativeBindings(s, set).Books[0]
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatalf("fresh assembly telemetry: %v", err)
+			}
+			n := NativeBindings(s, set)
+			request := n.Books[0]
 			doc, err := bookdocx.ReadContent(ctx, request)
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			paired := n.PairedReferenceExpectation()
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &paired}
+			if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
+				t.Fatalf("fresh assembly pair: %v", err)
+			}
 			if err := validateBook1SafetySource(doc, options); err != nil {
 				t.Fatal(err)
 			}

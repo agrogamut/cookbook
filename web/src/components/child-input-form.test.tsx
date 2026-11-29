@@ -16,6 +16,10 @@ vi.mock("@/lib/api", () => ({
   getSpecialCareConditions: vi.fn(() => Promise.resolve([])),
   getClinicalMarkers: vi.fn(() => Promise.resolve([])),
   getNutritionMarkers: vi.fn(() => Promise.resolve([])),
+  getPlannerRows: vi.fn(() => Promise.resolve([{
+    title: "2. Daily Schedule", header: ["Time", "Activity", "Planned details", "Completed / Actual details"], instructions: [],
+    rows: [{ id: "wf61e882-t81-r5", cells: ["Breakfast", "Meal", "", ""], suppressed_under_hold: true }],
+  }])),
   matchProfiles: vi.fn(),
   getProfile: vi.fn(),
 }));
@@ -65,6 +69,52 @@ function deferredReaders() {
 }
 
 describe("ChildInputForm", () => {
+  it("uses only explicit per-generation form choices and clears them after a successful record change", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate both books" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ planner_rows: undefined, toilet_training_selected: undefined, food_refusal_selected: undefined, bed_wetting_selected: undefined, recovery_selected: undefined }));
+    await userEvent.click(screen.getByRole("button", { name: /Optional blank forms/ }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Breakfast \/ Meal/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Include toilet-training guidance/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Include picky-eating/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Include the bed-wetting topic/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Include recovery information/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ planner_rows: ["wf61e882-t81-r5"], toilet_training_selected: true, food_refusal_selected: true, bed_wetting_selected: true, recovery_selected: true }));
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    vi.mocked(getProfile).mockRejectedValueOnce(new Error("unavailable"));
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    expect(await screen.findByText("Could not load this record. Try again.")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Breakfast \/ Meal/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include the bed-wetting topic/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include recovery information/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Load this record" }));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(storedProfile.display_name));
+    expect(screen.getByRole("checkbox", { name: /Breakfast \/ Meal/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include toilet-training guidance/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include picky-eating/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include the bed-wetting topic/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include recovery information/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ planner_rows: undefined, toilet_training_selected: undefined, food_refusal_selected: undefined, bed_wetting_selected: undefined, recovery_selected: undefined }));
+  });
+
+  it("clears generation choices when staff explicitly start a different child", async () => {
+    const generate = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
+    await userEvent.click(screen.getByRole("button", { name: /Optional blank forms/ }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Breakfast \/ Meal/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Include picky-eating/ }));
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "This is a different child" }));
+    expect(screen.getByRole("checkbox", { name: /Breakfast \/ Meal/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Include picky-eating/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].planner_rows).toBeUndefined();
+    expect(generate.mock.lastCall?.[0].food_refusal_selected).toBeUndefined();
+  });
   it.each([["Bengali", "bn", "{End}{ArrowUp}{Enter}"], ["Hindi", "hi", "{End}{Enter}"]])("submits the %s code from the supplied-master languages", async (label, code, keys) => {
     const onGenerate = vi.fn();
     const originalScroll = HTMLElement.prototype.scrollIntoView;

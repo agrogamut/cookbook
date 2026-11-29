@@ -13,20 +13,75 @@ import (
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
-	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/engine"
 	"github.com/madamgy/recipie/internal/profile"
 	"golang.org/x/net/html"
 )
+
+func plannerBinding(t *testing.T, stored *profile.Stored, set *Set, held bool) (NativeSet, ReaderOptions) {
+	t.Helper()
+	if held {
+		stored.LinkedSwallowingConcern = true
+		*set = heldSet(*stored, *set)
+		cp, _, err := stored.ToChildProfile(set.AsOf)
+		if err != nil || len(cp.Allergens) != 0 || len(cp.ClinicalFlags) != 0 || cp.DietType != "" || !cp.RecordedSwallowingConcern || cp.ClinicalMarker != "" || cp.SpecialCareCondition != "" || cp.RegionCulture != "" || cp.CuisineCode != "" {
+			t.Fatalf("held fictional profile does not use the no-database path: %+v %v", cp, err)
+		}
+		result, err := engine.Run(context.Background(), nil, cp)
+		if err != nil {
+			t.Fatalf("held fictional selection: %v", err)
+		}
+		set.Book2.SelectionRuns = []SelectionRun{selectionRun("", result)}
+	} else {
+		set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	}
+	if err := validateHeldAssembly(*stored, set.Book1, set.Book2); err != nil {
+		t.Fatalf("fictional assembly telemetry: %v", err)
+	}
+	n := NativeBindings(*stored, *set)
+	pair := n.PairedReferenceExpectation()
+	wantState := "none_selected"
+	if held {
+		wantState = "held"
+	}
+	if pair.State != wantState || pair.Reason == "" || len(pair.References) != 0 {
+		t.Fatalf("fictional same-binding pair outcome: %+v", pair)
+	}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+	if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("fictional same-binding pair: %v", err)
+	}
+	return n, options
+}
+
+func plannerFullFixture(t *testing.T, ids []string, held bool) (profile.Stored, *Set, NativeSet, bookdocx.ReaderDocument, ReaderOptions) {
+	t.Helper()
+	stored, set := responsiveFixture(t)
+	set.Book1.PlannerRows = ids
+	n, options := plannerBinding(t, &stored, &set, held)
+	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+	if err != nil {
+		t.Fatalf("read fictional binding: %v", err)
+	}
+	return stored, &set, n, d, options
+}
+
+func plannerModule(t *testing.T, d *bookdocx.ReaderDocument) *bookdocx.ReaderModule {
+	t.Helper()
+	for _, node := range d.Nodes {
+		if node.Module != nil && node.Module.Code == "B1-49" {
+			return node.Module
+		}
+	}
+	t.Fatal("fictional document lacks planner module")
+	return nil
+}
 
 func plannerFixture(t *testing.T, ids []string, held bool) (Book1, bookdocx.ReaderDocument) {
 	t.Helper()
 	s, set := responsiveFixture(t)
 	set.Book1.PlannerRows = ids
-	if held {
-		s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-		set = heldSet(s, set)
-	}
-	n := NativeBindings(s, set)
+	n, _ := plannerBinding(t, &s, &set, held)
 	d := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en", Version: "v1", TemplateSHA256: parentBook1MasterSHA}, Nodes: []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: "B1-49", Title: plannerTestTitle(), Content: n.Books[0].Modules["B1-49"]}}}}
 	return set.Book1, d
 }
@@ -101,13 +156,14 @@ func TestPlannerSelectedRowsNativeLegacyAndHold(t *testing.T) {
 	ids := []string{"wf61e882-t86-r3", "wf61e882-t81-r5", "wf61e882-t82-r2", "wf61e882-t81-r4"}
 	for _, held := range []bool{false, true} {
 		t.Run(fmt.Sprint(held), func(t *testing.T) {
-			b, d := plannerFixture(t, ids, held)
+			_, set, _, d, options := plannerFullFixture(t, ids, held)
+			b := &set.Book1
 			before, _ := json.Marshal(b)
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+			if err := RenderReaderHTML(&native, d, options); err != nil {
 				t.Fatal(err)
 			}
-			if err := RenderHTML(&legacy, Kind1, b.Metadata, b); err != nil {
+			if err := RenderHTML(&legacy, Kind1, b.Metadata, *b); err != nil {
 				t.Fatal(err)
 			}
 			for _, output := range []string{native.String(), legacy.String()} {
@@ -156,11 +212,11 @@ func TestPlannerSelectedRowsNativeLegacyAndHold(t *testing.T) {
 			if !bytes.Equal(before, after) {
 				t.Fatal("model mutated")
 			}
-			prepared, err := PrepareParentReader(d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"})
+			prepared, err := PrepareParentReader(d, options)
 			if err != nil {
 				t.Fatal(err)
 			}
-			a, err := PreparedPlannerSelection(prepared, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"})
+			a, err := PreparedPlannerSelection(prepared, options)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -189,14 +245,15 @@ func TestPlannerAbsentAllWithheldAndInvalid(t *testing.T) {
 		{"all withheld", []string{"wf61e882-t81-r5", "wf61e882-t81-r6", "wf61e882-t81-r8", "wf61e882-t81-r10", "wf61e882-t81-r13"}, true, plannerHeldEmpty},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			b, d := plannerFixture(t, tc.rows, tc.held)
+			_, set, _, d, options := plannerFullFixture(t, tc.rows, tc.held)
+			b := &set.Book1
 			for _, native := range []bool{true, false} {
 				var out bytes.Buffer
 				var err error
 				if native {
-					err = RenderReaderHTML(&out, d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"})
+					err = RenderReaderHTML(&out, d, options)
 				} else {
-					err = RenderHTML(&out, Kind1, b.Metadata, b)
+					err = RenderHTML(&out, Kind1, b.Metadata, *b)
 				}
 				if err != nil {
 					t.Fatal(err)
@@ -209,12 +266,16 @@ func TestPlannerAbsentAllWithheldAndInvalid(t *testing.T) {
 	}
 	for _, ids := range [][]string{{"unknown"}, {"wf61e882-t81-r1"}, {"wf61e882-t81-r5", "wf61e882-t81-r5"}, {"wf61e882-t81-r5", "unknown"}} {
 		for _, held := range []bool{false, true} {
-			b, d := plannerFixture(t, ids, held)
+			_, set, _, d, options := plannerFullFixture(t, ids, held)
+			b := &set.Book1
+			if err := validatePlannerSource(d, options, plannerRaw); err == nil {
+				t.Fatal("invalid selected rows passed the planner guard")
+			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 {
 				t.Fatal("invalid selected row accepted")
 			}
-			if err := RenderHTML(&out, Kind1, b.Metadata, b); err == nil || out.Len() != 0 {
+			if err := RenderHTML(&out, Kind1, b.Metadata, *b); err == nil || out.Len() != 0 {
 				t.Fatal("legacy invalid selection accepted")
 			}
 		}
@@ -224,8 +285,9 @@ func TestPlannerAbsentAllWithheldAndInvalid(t *testing.T) {
 func TestPlannerSourceTamperingBlocksBeforeOutput(t *testing.T) {
 	for _, mutation := range []string{"value", "label", "qualifier", "identity", "missing", "module", "language", "unselected"} {
 		t.Run(mutation, func(t *testing.T) {
-			b, d := plannerFixture(t, []string{"wf61e882-t86-r2"}, false)
-			m := d.Nodes[0].Module
+			_, set, _, d, options := plannerFullFixture(t, []string{"wf61e882-t86-r2"}, false)
+			b := &set.Book1
+			m := plannerModule(t, &d)
 			switch mutation {
 			case "value", "label", "identity":
 				for i := range m.Content.Blocks {
@@ -263,11 +325,14 @@ func TestPlannerSourceTamperingBlocksBeforeOutput(t *testing.T) {
 			case "unselected":
 				b.PlannerRows = nil
 			}
+			if err := validatePlannerSource(d, options, plannerRaw); err == nil {
+				t.Fatal("changed source passed the planner guard")
+			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 {
 				t.Fatal("changed source printed")
 			}
-			if _, err := PreparedPlannerSelection(d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil {
+			if _, err := PreparedPlannerSelection(d, options); err == nil {
 				t.Fatal("changed source audited as effective")
 			}
 		})
@@ -318,9 +383,11 @@ func TestPlannerPreservesOtherSourceAndBlocksUnscopedHeldContent(t *testing.T) {
 			s, set := responsiveFixture(t)
 			set.Book1.PlannerRows = rows
 			set.Book1.Sections = []Section{{BlockID: "B1-032", TemplateID: "B1-DAILY-01", Title: "Recorded provider section", Purpose: "Exact provider purpose remains visible."}}
-			n := NativeBindings(s, set)
-			d := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en", Version: "v1", TemplateSHA256: parentBook1MasterSHA}, Nodes: []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: "B1-49", Title: plannerTestTitle(), Content: n.Books[0].Modules["B1-49"]}}}}
-			options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+			n, options := plannerBinding(t, &s, &set, false)
+			d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+			if err != nil {
+				t.Fatal(err)
+			}
 			prepared, err := PrepareParentReader(d, options)
 			if err != nil {
 				t.Fatal(err)
@@ -332,7 +399,7 @@ func TestPlannerPreservesOtherSourceAndBlocksUnscopedHeldContent(t *testing.T) {
 				var out bytes.Buffer
 				var err error
 				if native {
-					err = RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"})
+					err = RenderReaderHTML(&out, d, options)
 				} else {
 					err = RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1)
 				}
@@ -350,15 +417,19 @@ func TestPlannerPreservesOtherSourceAndBlocksUnscopedHeldContent(t *testing.T) {
 					t.Fatal("selected planner source mismatch")
 				}
 			}
-			s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-			set = heldSet(s, set)
-			n = NativeBindings(s, set)
-			d.Nodes[0].Module.Content = n.Books[0].Modules["B1-49"]
+			n, options = plannerBinding(t, &s, &set, true)
+			d, err = bookdocx.ReadContent(context.Background(), n.Books[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := validatePlannerSource(d, options, plannerRaw); err == nil || !strings.Contains(err.Error(), "unscoped daily planner content") {
+				t.Fatalf("held provider source passed the planner guard: %v", err)
+			}
 			for _, native := range []bool{true, false} {
 				var out bytes.Buffer
 				var err error
 				if native {
-					err = RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"})
+					err = RenderReaderHTML(&out, d, options)
 				} else {
 					err = RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1)
 				}
@@ -379,7 +450,7 @@ func TestPlannerProviderBindingRejectsTampering(t *testing.T) {
 				if selected {
 					set.Book1.PlannerRows = []string{"wf61e882-t87-r2"}
 				}
-				n := NativeBindings(s, set)
+				n, options := plannerBinding(t, &s, &set, false)
 				module := n.Books[0].Modules["B1-49"]
 				switch mutation {
 				case "extra":
@@ -392,10 +463,12 @@ func TestPlannerProviderBindingRejectsTampering(t *testing.T) {
 					module.Blocks = append(module.Blocks, nativeText(plannerScheduleGap))
 				}
 				n.Books[0].Modules["B1-49"] = module
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 				d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
+				}
+				if err := validatePlannerSource(d, options, plannerRaw); err == nil {
+					t.Fatal("altered provider source passed the planner guard")
 				}
 				var out bytes.Buffer
 				if err := RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 {
@@ -404,8 +477,9 @@ func TestPlannerProviderBindingRejectsTampering(t *testing.T) {
 				if _, err := PreparedPlannerSelection(d, options); err == nil {
 					t.Fatal("altered provider source was audited")
 				}
-				if _, err := RenderReader(context.Background(), n.Books[0], options); err == nil {
-					t.Fatal("altered provider source reached PDF output")
+				result, err := RenderReader(context.Background(), n.Books[0], options)
+				if err == nil || !reflect.DeepEqual(result, ReaderResult{}) {
+					t.Fatal("altered provider source reached reader output")
 				}
 			})
 		}
@@ -416,15 +490,18 @@ func TestPlannerRejectsExtraBlocksWithoutProvider(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		for _, rows := range [][]string{nil, {"wf61e882-t87-r2"}, {"wf61e882-t81-r5"}} {
 			t.Run(fmt.Sprintf("held=%t/rows=%v", held, rows), func(t *testing.T) {
-				b, d := plannerFixture(t, rows, held)
-				m := &d.Nodes[0].Module.Content
+				_, _, _, d, options := plannerFullFixture(t, rows, held)
+				m := &plannerModule(t, &d).Content
 				m.Blocks = append(m.Blocks, nativeText(plannerMissing))
 				if m.Gap != "" {
 					m.Blocks = append([]bookdocx.Block{nativeText(m.Gap)}, m.Blocks...)
 					m.Gap = ""
 				}
+				if err := validatePlannerSource(d, options, plannerRaw); err == nil {
+					t.Fatal("extra or duplicated gap passed the planner guard")
+				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+				if err := RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 {
 					t.Fatal("extra or duplicated gap reached output")
 				}
 			})
@@ -436,7 +513,7 @@ func TestPlannerPreparedAuditRejectsForgedOtherModuleTitle(t *testing.T) {
 	s, set := responsiveFixture(t)
 	set.Book1.PlannerRows = []string{"wf61e882-t87-r2"}
 	set.Book1.Sections = []Section{{BlockID: "B1-032", Title: "Provider section", Purpose: "Review B1-04."}}
-	n := NativeBindings(s, set)
+	n, options := plannerBinding(t, &s, &set, false)
 	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
@@ -447,7 +524,6 @@ func TestPlannerPreparedAuditRejectsForgedOtherModuleTitle(t *testing.T) {
 		}
 	}
 	before, _ := json.Marshal(d)
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 	prepared, err := PrepareParentReader(d, options)
 	if err == nil {
 		if _, err := PreparedPlannerSelection(prepared, options); err == nil {
@@ -468,12 +544,11 @@ func TestPlannerPreparedAuditRejectsForgedProviderAlias(t *testing.T) {
 	s, set := responsiveFixture(t)
 	set.Book1.PlannerRows = []string{"wf61e882-t87-r2"}
 	set.Book1.Sections = []Section{{BlockID: "B1-032", Title: "Provider section", Purpose: "Review B1-04."}}
-	n := NativeBindings(s, set)
+	n, options := plannerBinding(t, &s, &set, false)
 	raw, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 	prepared, err := PrepareParentReader(raw, options)
 	if err != nil {
 		t.Fatal(err)
@@ -532,11 +607,7 @@ func TestPlannerLegacyRejectsPartialClaimsWithoutContext(t *testing.T) {
 			for _, withContext := range []bool{false, true} {
 				t.Run(fmt.Sprintf("held=%t/entry=%t/context=%t", held, inEntry, withContext), func(t *testing.T) {
 					s, set := responsiveFixture(t)
-					if held {
-						s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-						set = heldSet(s, set)
-					}
-					n := NativeBindings(s, set)
+					n, _ := plannerBinding(t, &s, &set, held)
 					block := nativeText("unverified content")
 					block.Source = "planner/unverified-source"
 					module := bookdocx.Module{Blocks: []bookdocx.Block{block}}
@@ -573,18 +644,14 @@ func TestPlannerRawAndPreparedProjectionsAndTitle(t *testing.T) {
 				if selected {
 					set.Book1.PlannerRows = []string{"wf61e882-t87-r2"}
 				}
-				if held {
-					s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-					set = heldSet(s, set)
-				} else {
+				if !held {
 					set.Book1.Sections = []Section{{BlockID: "B1-032", Title: "Provider section", Purpose: "Review B1-04."}}
 				}
-				n := NativeBindings(s, set)
+				n, options := plannerBinding(t, &s, &set, held)
 				raw, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 				original, _ := json.Marshal(raw)
 				if err := validatePlannerSource(raw, options, plannerRaw); err != nil {
 					t.Fatalf("valid raw source: %v", err)
@@ -646,16 +713,11 @@ func TestPlannerCurrentMasterIdentity(t *testing.T) {
 			t.Run(fmt.Sprintf("held=%t/rows=%v", held, rows), func(t *testing.T) {
 				s, set := responsiveFixture(t)
 				set.Book1.PlannerRows = rows
-				if held {
-					s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-					set = heldSet(s, set)
-				}
-				n := NativeBindings(s, set)
+				n, options := plannerBinding(t, &s, &set, held)
 				d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
 				before, _ := json.Marshal(d)
 				if err := validatePlannerSource(d, options, plannerRaw); err != nil {
 					t.Fatalf("raw source rejected: %v", err)
@@ -708,13 +770,13 @@ func TestPlannerCurrentMasterIdentity(t *testing.T) {
 func TestPlannerNativeMasterAndUnavailableLanguage(t *testing.T) {
 	s, set := responsiveFixture(t)
 	set.Book1.PlannerRows = []string{"wf61e882-t87-r2"}
-	n := NativeBindings(s, set)
+	n, options := plannerBinding(t, &s, &set, false)
 	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+	if err := RenderReaderHTML(&out, d, options); err != nil {
 		t.Fatal(err)
 	}
 	if len(plannerHTMLTables(t, out.String())) != 1 {
@@ -722,14 +784,19 @@ func TestPlannerNativeMasterAndUnavailableLanguage(t *testing.T) {
 	}
 	for _, language := range []string{"bn", "hi"} {
 		set.Book1.Metadata.Language = language
-		n = NativeBindings(s, set)
+		set.Book2.Metadata.Language = language
+		n, options = plannerBinding(t, &s, &set, false)
+		options.ExpectedLanguage = language
 		d, err = bookdocx.ReadContent(context.Background(), n.Books[0])
 		if err != nil {
 			t.Fatal(err)
 		}
+		if err = validatePlannerSource(d, options, plannerRaw); err == nil || err.Error() != "selected daily planner forms are available only in the supplied English source" {
+			t.Fatalf("unverified translation passed the planner guard: %v", err)
+		}
 		out.Reset()
-		if err = RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
-			t.Fatal("unverified translation printed")
+		if err = RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 || !strings.Contains(err.Error(), "Book 1 oral care forms source is unavailable") {
+			t.Fatalf("unverified translation passed the earlier source guard: %v", err)
 		}
 	}
 }
@@ -737,7 +804,15 @@ func TestPlannerNativeMasterAndUnavailableLanguage(t *testing.T) {
 func TestPlannerRenderReaderRejectsChangedSourceBeforePrinting(t *testing.T) {
 	s, set := responsiveFixture(t)
 	set.Book1.PlannerRows = []string{"wf61e882-t86-r2"}
-	n := NativeBindings(s, set)
+	n, options := plannerBinding(t, &s, &set, false)
+	valid, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before bytes.Buffer
+	if err := RenderReaderHTML(&before, valid, options); err != nil || before.Len() == 0 {
+		t.Fatalf("valid planner did not render before mutation: %v", err)
+	}
 	m := n.Books[0].Modules["B1-49"]
 	for _, block := range m.Blocks {
 		if block.Table != nil {
@@ -746,8 +821,15 @@ func TestPlannerRenderReaderRejectsChangedSourceBeforePrinting(t *testing.T) {
 		}
 	}
 	n.Books[0].Modules["B1-49"] = m
-	_, err := RenderReader(context.Background(), n.Books[0], ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"})
-	if err == nil || !strings.Contains(err.Error(), "daily planner differs") {
+	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validatePlannerSource(d, options, plannerRaw); err == nil || !strings.Contains(err.Error(), "daily planner differs") {
+		t.Fatalf("changed source passed planner guard: %v", err)
+	}
+	result, err := RenderReader(context.Background(), n.Books[0], options)
+	if err == nil || !reflect.DeepEqual(result, ReaderResult{}) || !strings.Contains(err.Error(), "daily planner differs") {
 		t.Fatalf("changed source did not stop before printing: %v", err)
 	}
 }
@@ -756,37 +838,49 @@ func TestPlannerWholeBindingAbsence(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		for _, rows := range [][]string{{"wf61e882-t87-r2"}, {"wf61e882-t81-r5"}} {
 			t.Run(fmt.Sprintf("held=%t/rows=%s", held, rows[0]), func(t *testing.T) {
-				b, d := plannerFixture(t, rows, held)
-				d.Nodes = nil
+				_, _, n, d, options := plannerFullFixture(t, rows, held)
+				var before bytes.Buffer
+				if err := RenderReaderHTML(&before, d, options); err != nil || before.Len() == 0 {
+					t.Fatalf("valid planner did not render before removal: %v", err)
+				}
+				var kept []bookdocx.ReaderNode
+				for _, node := range d.Nodes {
+					if node.Module == nil || node.Module.Code != "B1-49" {
+						kept = append(kept, node)
+					}
+				}
+				d.Nodes = kept
+				if err := validatePlannerSource(d, options, plannerRaw); err == nil || !strings.Contains(err.Error(), "daily planner") {
+					t.Fatalf("missing module passed the planner guard: %v", err)
+				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+				if err := RenderReaderHTML(&out, d, options); err == nil || out.Len() != 0 {
 					t.Fatal("missing selected module reached output")
 				}
-				if _, err := PreparedPlannerSelection(d, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil {
-					t.Fatal("missing selected module was audited")
+				if _, err := PreparedPlannerSelection(d, options); err == nil || !strings.Contains(err.Error(), "daily planner") {
+					t.Fatalf("missing selected module was audited: %v", err)
 				}
-				s, set := responsiveFixture(t)
-				set.Book1 = b
-				n := NativeBindings(s, set)
 				n.Books[0].Modules["B1-49"] = bookdocx.Module{Suppressed: true, Gap: "Synthetic removed source"}
-				if _, err := RenderReader(context.Background(), n.Books[0], ReaderOptions{Book1: &b, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || !strings.Contains(err.Error(), "daily planner") {
+				result, err := RenderReader(context.Background(), n.Books[0], options)
+				if err == nil || !reflect.DeepEqual(result, ReaderResult{}) || !strings.Contains(err.Error(), "daily planner") {
 					t.Fatalf("missing selected module reached print path: %v", err)
 				}
 			})
 		}
 	}
-	b, _ := plannerFixture(t, nil, false)
+	_, set, _, _, options := plannerFullFixture(t, nil, false)
+	b := &set.Book1
 	older := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en"}}
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, older, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+	if err := RenderReaderHTML(&out, older, options); err == nil || out.Len() != 0 {
 		t.Fatal("current unselected document lacks required source gap")
 	}
-	if err := RenderReaderHTML(&out, older, ReaderOptions{Book1: &b, Book1SourceContract: Book1SourceLegacyUnbound}); err != nil {
+	if err := RenderReaderHTML(&out, older, ReaderOptions{Book1: b, Book1SourceContract: Book1SourceLegacyUnbound}); err != nil {
 		t.Fatalf("unselected compatible unbound document rejected: %v", err)
 	}
 	for _, wrong := range []bookdocx.Document{{Book: 2, Language: "en"}, {Book: 1, Language: "bn"}, {Book: 0, Language: ""}} {
 		var bad bytes.Buffer
-		if err := RenderReaderHTML(&bad, bookdocx.ReaderDocument{Document: wrong}, ReaderOptions{Book1: &b, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || bad.Len() != 0 {
+		if err := RenderReaderHTML(&bad, bookdocx.ReaderDocument{Document: wrong}, options); err == nil || bad.Len() != 0 {
 			t.Fatal("document-local identity or source deletion bypassed the current contract")
 		}
 	}

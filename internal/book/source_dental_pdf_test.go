@@ -29,22 +29,14 @@ func TestDentalPrivatePDF(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		s, set := responsiveFixture(t)
 		s.LinkedSwallowingConcern = held
-		set = heldSet(s, set)
+		set = dentalCompletedFixture(t, s, set)
 		n := NativeBindings(s, set)
 		doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 		if err != nil {
 			t.Fatal(err)
 		}
-		// This fixture isolates the two source modules; it is not a full-book acceptance run.
-		var nodes []bookdocx.ReaderNode
-		for _, node := range doc.Nodes {
-			if m := node.Module; m != nil && (dentalTitle(m.Code) != "" || held && m.Code == "B1-03") {
-				nodes = append(nodes, node)
-			}
-		}
-		doc.Nodes = nodes
 		var native, legacy bytes.Buffer
-		if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language}); err != nil {
+		if err := RenderReaderHTML(&native, doc, dentalReaderOptions(t, set, n)); err != nil {
 			t.Fatal(err)
 		}
 		if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {

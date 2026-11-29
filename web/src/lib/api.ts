@@ -170,6 +170,17 @@ export function getNutritionMarkers(): Promise<string[]> {
   return request<string[]>("/api/reference/nutrition-markers");
 }
 
+export interface PlannerTableChoice {
+  title: string;
+  header: string[];
+  instructions: string[] | null;
+  rows: { id: string; cells: string[]; blank_row?: number; suppressed_under_hold: boolean }[];
+}
+
+export function getPlannerRows(): Promise<PlannerTableChoice[]> {
+  return request<PlannerTableChoice[]>("/api/reference/planner-rows");
+}
+
 export function getEnums(): Promise<ReferenceEnums> {
   return request<ReferenceEnums>("/api/reference/enums");
 }
@@ -312,6 +323,11 @@ export async function getBookSet(childID: string): Promise<BookSet> {
  *  No child id: generation does not require a saved profile, so an operator fills the form
  *  once and gets the books, and nothing about the child is written down. */
 export interface GenerateInput {
+  planner_rows?: string[];
+  toilet_training_selected?: boolean;
+  food_refusal_selected?: boolean;
+  bed_wetting_selected?: boolean;
+  recovery_selected?: boolean;
   child_id?: string;
   clinical_marker?: string;
   display_name?: string;

@@ -206,6 +206,13 @@ func fixedGuidanceModuleExpected(code string, book1 *Book1, book2 *Book2, held b
 	return append(blocks, fixedGuidanceExpectedFor(code, held)...), nil
 }
 
+func fixedGuidanceOwner(code string, block bookdocx.Block) nativeFallbackOwner {
+	if strings.HasPrefix(block.Source, fixedGuidancePrefix+"display/") {
+		return nativeFallbackOwner{Source: "presentation/book1-fixed-guidance", Revision: fixedGuidanceAssetSHA, Field: block.Source}
+	}
+	return nativeFallbackOwner{Source: "supplied-word/" + code, Revision: fixedGuidanceWordSHA, ArchiveSHA256: fixedGuidanceArchiveSHA, MemberSHA256: fixedGuidanceWordSHA, Field: block.Source}
+}
+
 func (n *NativeSet) nativeFixedGuidance(set Set) {
 	if n.Books[0].Language != "en" {
 		n.Omissions[0] = append(n.Omissions[0], "B1-02/03/11/17: fixed guidance has an English source only; no translated source is bound.")
@@ -235,11 +242,7 @@ func (n *NativeSet) nativeFixedGuidance(set Set) {
 			m.Gap = ""
 		}
 		for _, b := range fixedGuidanceExpectedFor(code, held) {
-			owner := nativeFallbackOwner{Source: "supplied-word/" + code, Revision: fixedGuidanceWordSHA, ArchiveSHA256: fixedGuidanceArchiveSHA, MemberSHA256: fixedGuidanceWordSHA, Field: b.Source}
-			if strings.HasPrefix(b.Source, fixedGuidancePrefix+"display/") {
-				owner = nativeFallbackOwner{Source: "presentation/book1-fixed-guidance", Revision: fixedGuidanceAssetSHA, Field: b.Source}
-			}
-			n.nativeOwnBlocks(nativeModulePath(1, code), []bookdocx.Block{b}, len(m.Blocks), owner, true)
+			n.nativeOwnBlocks(nativeModulePath(1, code), []bookdocx.Block{b}, len(m.Blocks), fixedGuidanceOwner(code, b), true)
 			m.Blocks = append(m.Blocks, b)
 		}
 		n.Books[0].Modules[code] = m

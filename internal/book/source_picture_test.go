@@ -137,12 +137,34 @@ func TestResponsiveSourceAgeAndPreservation(t *testing.T) {
 
 func TestResponsiveSourceReaderBinding(t *testing.T) {
 	s, set := responsiveFixture(t)
+	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	optionsFor := func(n NativeSet) ReaderOptions {
+		t.Helper()
+		if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+			t.Fatalf("invalid fixture hold or selection state: %v", err)
+		}
+		pair := n.PairedReferenceExpectation()
+		if pair.State != "none_selected" || pair.Reason == "" || len(pair.References) != 0 {
+			t.Fatalf("unexpected paired selection outcome: %+v", pair)
+		}
+		options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+		if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+			t.Fatalf("paired references differ from binding snapshot: %v", err)
+		}
+		return options
+	}
 	n := NativeBindings(s, set)
+	opts := optionsFor(n)
 	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}
+	beforeDoc, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	beforeSet, _ := json.Marshal(set)
+	beforeBinding, _ := json.Marshal(n.Books)
 	var output bytes.Buffer
 	if err := RenderReaderHTML(&output, d, opts); err != nil {
 		t.Fatal(err)
@@ -153,17 +175,21 @@ func TestResponsiveSourceReaderBinding(t *testing.T) {
 		t.Fatal("production reader lost source block metadata")
 	}
 	end := strings.Index(body[start:], `</section>`)
+	if end < 0 {
+		t.Fatal("source section has no closing tag")
+	}
 	section := body[start : start+end]
 	if strings.Count(section, `<img `) != 2 || strings.Count(section, `class="reader-source-page"`) != 2 || strings.Contains(section, `>B1-28`) || strings.Contains(section, "data:image/png") {
 		t.Fatal("source section images, pages or visible heading changed")
 	}
 	for _, change := range []string{"age", "text", "pixels", "locator", "identity", "book"} {
 		t.Run(change, func(t *testing.T) {
-			fresh, err := bookdocx.ReadContent(context.Background(), n.Books[0])
-			if err != nil {
+			var fresh bookdocx.ReaderDocument
+			if err := json.Unmarshal(beforeDoc, &fresh); err != nil {
 				t.Fatal(err)
 			}
 			book := set.Book1
+			changed := false
 			for i := range fresh.Nodes {
 				m := fresh.Nodes[i].Module
 				if m == nil || m.Code != "B1-28" {
@@ -171,26 +197,70 @@ func TestResponsiveSourceReaderBinding(t *testing.T) {
 				}
 				switch change {
 				case "age":
-					book.Child.AgeMonths = 48
-				case "text":
-					m.Content.Blocks[3].Paragraph.Runs[0].Text += " altered"
-				case "pixels":
-					m.Content.Blocks[1].Image.Data[100] ^= 1
-				case "locator":
-					m.Content.Blocks[3].Source += "x"
-				case "identity":
-					m.Content.Blocks[3].Source = strings.Repeat("0", 64) + "/word/document.xml/D363"
+					book.Child.AgeMonths, changed = 48, true
 				case "book":
-					fresh.Book = 2
+					fresh.Book, changed = 2, true
+				default:
+					for j := range m.Content.Blocks {
+						block := &m.Content.Blocks[j]
+						if change == "pixels" && block.Image != nil && strings.HasPrefix(block.Source, responsiveDriveSHA+"/") {
+							block.Image.Data[100] ^= 1
+							changed = true
+							break
+						}
+						if !strings.HasSuffix(block.Source, "/D363") {
+							continue
+						}
+						switch change {
+						case "text":
+							block.Paragraph.Runs[0].Text += " altered"
+						case "locator":
+							block.Source += "x"
+						case "identity":
+							block.Source = strings.Repeat("0", 64) + "/word/document.xml/D363"
+						}
+						changed = true
+						break
+					}
 				}
 			}
-			if err := validateResponsiveSource(fresh, ReaderOptions{Book1: &book}); err == nil {
-				t.Fatal("changed source binding accepted")
+			if !changed {
+				t.Fatalf("fixture did not exercise %s", change)
+			}
+			caseOptions := opts
+			caseOptions.Book1 = &book
+			want := "responsive feeding source text, picture or age binding changed"
+			if change == "identity" {
+				want = "responsive feeding source identity is unknown"
+			} else if change == "book" {
+				want = "responsive feeding source requires its English Book1 binding"
+			}
+			if err := validateResponsiveSource(fresh, caseOptions); err == nil || err.Error() != want {
+				t.Fatalf("source guard rejected %s incorrectly: %v", change, err)
+			}
+			if change == "book" {
+				want = "reader output does not match its expected book and language"
+			}
+			var rejected bytes.Buffer
+			if err := RenderReaderHTML(&rejected, fresh, caseOptions); err == nil || err.Error() != want || rejected.Len() != 0 {
+				t.Fatalf("reader did not reject %s before output: %v", change, err)
 			}
 		})
 	}
-	set.Book1.Child.AgeMonths = 48
+	afterDoc, _ := json.Marshal(d)
+	afterSet, _ := json.Marshal(set)
+	afterBinding, _ := json.Marshal(n.Books)
+	if !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeSet, afterSet) || !bytes.Equal(beforeBinding, afterBinding) {
+		t.Fatal("source document, fixture or binding was mutated")
+	}
+	s.DateOfBirth = set.AsOf.AddDate(0, -48, 0)
+	for _, child := range []*ChildSummary{&set.Book1.Child, &set.Book2.Child} {
+		child.DateOfBirth = s.DateOfBirth.Format("2006-01-02")
+		child.AgeMonths = 48
+		child.AgeLabel = "48 months"
+	}
 	n = NativeBindings(s, set)
+	opts = optionsFor(n)
 	d, err = bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
@@ -199,8 +269,8 @@ func TestResponsiveSourceReaderBinding(t *testing.T) {
 	if err := RenderReaderHTML(&output, d, opts); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(output.String(), `<div class="reader-source-picture-band">`) {
-		t.Fatal("inapplicable pictures left an empty band")
+	if !strings.Contains(output.String(), `<section class="reader-responsive"`) || strings.Contains(output.String(), `<div class="reader-source-picture-band">`) {
+		t.Fatal("inapplicable pictures or responsive source changed")
 	}
 }
 

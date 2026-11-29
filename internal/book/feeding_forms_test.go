@@ -15,16 +15,82 @@ import (
 	"golang.org/x/net/html"
 )
 
-func feedingAuditOptions(options ReaderOptions, doc bookdocx.ReaderDocument) ReaderOptions {
-	pair := PairedReferenceExpectation{State: "none_selected", Reason: "Fixture has no paired references."}
-	if options.Book1 != nil && options.Book1.RecipeHold != nil || options.Book2 != nil && options.Book2.RecipeHold != nil {
-		pair.State, pair.Reason = "held", "Fixture has a recorded hold."
-	} else if len(doc.RecipeReferences) > 0 {
-		pair.State = "available"
-		pair.References = append([]bookdocx.RecipeReference(nil), doc.RecipeReferences...)
+func feedingBindingOptions(t *testing.T, n NativeSet, s profile.Stored, view Set) ReaderOptions {
+	t.Helper()
+	if err := validateHeldAssembly(s, view.Book1, view.Book2); err != nil {
+		t.Fatalf("fixture held or ordinary telemetry: %v", err)
 	}
-	options.PairedReferences = &pair
+	pair := n.PairedReferenceExpectation()
+	options := ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: view.Book1.Metadata.Language, PairedReferences: &pair}
+	if pair.State == "unavailable" {
+		t.Fatalf("fixture lacks a completed paired outcome: %+v", pair)
+	}
+	if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("fixture paired outcome differs from binding: %v", err)
+	}
 	return options
+}
+
+func feedingTestSet() Set {
+	set := swallowingSet()
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_zero_candidates", Result: models.EngineResult{Steps: []models.StepResult{{Step: 13, Name: "Recipe count target", Kind: "target", CandidatesIn: 0, CandidatesOut: 0}}}}}
+	return set
+}
+
+func feedingTestHold(s profile.Stored, set *Set) {
+	hold := (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+	set.Book1.RecipeHold = hold
+	*set = heldSet(s, *set)
+	set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{
+		RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.",
+		Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}},
+	}}}
+}
+
+func feedingTestView(t *testing.T, s profile.Stored, set Set) Set {
+	t.Helper()
+	view := heldSet(s, set)
+	if view.Book1.RecipeHold != nil {
+		feedingTestHold(s, &view)
+	}
+	if err := validateHeldAssembly(s, view.Book1, view.Book2); err != nil {
+		t.Fatalf("fixture held or ordinary telemetry: %v", err)
+	}
+	return view
+}
+
+func feedingLegacyRequest(req bookdocx.Request) bookdocx.Request {
+	modules := make(map[string]bookdocx.Module, len(req.Modules))
+	for code, module := range req.Modules {
+		if code == "B1-49" {
+			module = bookdocx.Module{Suppressed: true, Gap: "Absent from this older source-free document."}
+		} else if code != "B1-15" && code != "B1-29" && code != "B1-30" {
+			module = bookdocx.Module{Gap: "Source unavailable."}
+		}
+		modules[code] = module
+	}
+	req.Modules = modules
+	req.RecipeReferences = nil
+	return req
+}
+
+func feedingValidReader(t *testing.T, n NativeSet, options ReaderOptions) {
+	t.Helper()
+	doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	if err := RenderReaderHTML(&output, doc, options); err != nil || output.Len() == 0 {
+		t.Fatalf("valid feeding fixture did not render: %v", err)
+	}
+}
+
+func feedingReaderRejected(t *testing.T, result ReaderResult, err error, want string) {
+	t.Helper()
+	if err == nil || !strings.Contains(err.Error(), want) || !reflect.DeepEqual(result, ReaderResult{}) {
+		t.Fatalf("reader did not reject at %q with an empty result: %+v, %v", want, result, err)
+	}
 }
 
 func TestFeedingFormsRoutesAndSelection(t *testing.T) {
@@ -50,9 +116,9 @@ func TestFeedingFormsRoutesAndSelection(t *testing.T) {
 					}
 					before := nativeObjectHash([]any{s, set, fixedMealtimeSource})
 					held := cause != "general"
-					view := heldSet(s, set)
+					view := feedingTestView(t, s, set)
 					viewBefore := nativeObjectHash(view)
-					n := NativeBindings(s, set)
+					n := NativeBindings(s, view)
 					omissions := strings.Join(n.Omissions[0], "\n")
 					if held && (!strings.Contains(omissions, "D491-D492/T25") || !strings.Contains(omissions, "structured prescribed-plan input is unavailable") || strings.Contains(omissions, "no specialist plan is recorded")) {
 						t.Fatal("held omission lacks the supported plan-input gap")
@@ -84,8 +150,7 @@ func TestFeedingFormsRoutesAndSelection(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					options := ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: view.Book1.Metadata.Language}
-					options = feedingAuditOptions(options, doc)
+					options := feedingBindingOptions(t, n, s, view)
 					prepared, err := PrepareParentReader(doc, options)
 					if err != nil {
 						t.Fatal(err)
@@ -190,12 +255,15 @@ func checkFeedingFormsHTML(t *testing.T, body string, held, selected bool) {
 func TestFeedingFormsRejectSourceDrift(t *testing.T) {
 	for _, change := range []string{"text", "blank", "row removed", "source", "duplicate", "missing block", "destination", "language", "held plan", "selection"} {
 		t.Run(change, func(t *testing.T) {
-			set := swallowingSet()
+			s := profile.Stored{}
+			set := feedingTestSet()
 			set.Book1.FoodRefusalSelected = true
 			if change == "held plan" {
-				set.Book1.RecipeHold = (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+				s.LinkedSwallowingConcern = true
+				feedingTestHold(s, &set)
 			}
-			n := NativeBindings(profile.Stored{}, set)
+			n := NativeBindings(s, set)
+			feedingValidReader(t, n, feedingBindingOptions(t, n, s, set))
 			req := n.Books[0]
 			m := req.Modules["B1-29"]
 			for i := range m.Blocks {
@@ -239,13 +307,16 @@ func TestFeedingFormsRejectSourceDrift(t *testing.T) {
 			if change == "selection" {
 				set.Book1.FoodRefusalSelected = false
 			}
-			options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language}
-			if err := RenderReaderHTML(&out, doc, options); err == nil || (change != "language" && !strings.Contains(err.Error(), "fixed mealtime")) || out.Len() != 0 {
+			options := feedingBindingOptions(t, n, s, set)
+			want := "fixed mealtime"
+			if change == "language" {
+				want = "reader output does not match its expected book and language"
+			}
+			if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
 				t.Fatalf("HTML accepted source drift: %v", err)
 			}
-			if _, err := RenderReader(context.Background(), req, options); err == nil || (change != "language" && !strings.Contains(err.Error(), "fixed mealtime")) {
-				t.Fatalf("PDF entrypoint accepted source drift: %v", err)
-			}
+			result, err := RenderReader(context.Background(), req, options)
+			feedingReaderRejected(t, result, err, want)
 		})
 	}
 }
@@ -262,9 +333,10 @@ func TestFeedingFormsSourceCopiesAndOwnership(t *testing.T) {
 	if before != nativeObjectHash(fixedMealtimeSource) {
 		t.Fatal("projection shares mutable source data")
 	}
-	set := swallowingSet()
+	s := profile.Stored{}
+	set := feedingTestSet()
 	set.Book1.FoodRefusalSelected = true
-	n := NativeBindings(profile.Stored{}, set)
+	n := NativeBindings(s, set)
 	for _, code := range []string{"B1-29", "B1-30"} {
 		for i, b := range n.Books[0].Modules[code].Blocks {
 			if !strings.HasPrefix(b.Source, fixedMealtimePrefix) {
@@ -289,13 +361,16 @@ func TestFeedingFormsLocalesAndLegacyAnchors(t *testing.T) {
 		for _, selected := range []bool{false, true} {
 			for _, held := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/selected-%t/held-%t", language, selected, held), func(t *testing.T) {
-					set := swallowingSet()
+					s := profile.Stored{}
+					set := feedingTestSet()
 					set.Book1.Metadata.Language = language
+					set.Book2.Metadata.Language = language
 					set.Book1.FoodRefusalSelected = selected
 					if held {
-						set.Book1.RecipeHold = (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+						s.LinkedSwallowingConcern = true
+						feedingTestHold(s, &set)
 					}
-					n := NativeBindings(profile.Stored{}, set)
+					n := NativeBindings(s, set)
 					for _, code := range []string{"B1-29", "B1-30"} {
 						if source, _ := fixedMealtimeParts(n.Books[0].Modules[code]); len(source) != 0 {
 							t.Fatal("English source used as a translation")
@@ -309,16 +384,20 @@ func TestFeedingFormsLocalesAndLegacyAnchors(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: language}
-					if err := RenderReaderHTML(&native, doc, options); err == nil || native.Len() != 0 || !strings.Contains(err.Error(), "source unavailable") {
+					options := feedingBindingOptions(t, n, s, set)
+					if err := validateFixedMealtimeSource(doc, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime source unavailable") {
+						t.Fatalf("feeding source language guard did not reject: %v", err)
+					}
+					if err := RenderReaderHTML(&native, doc, options); err == nil || native.Len() != 0 || !strings.Contains(err.Error(), "oral care forms source is unavailable") {
 						t.Fatalf("unsupported native locale accepted: %v", err)
 					}
 					result, err := RenderReader(context.Background(), n.Books[0], options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-						t.Fatal("unsupported native locale accepted by reader")
+					feedingReaderRejected(t, result, err, "oral care forms source is unavailable")
+					if projected, err := parentLegacyFixedMealtime(set.Book1, set.Book1.Metadata, true); err == nil || projected != nil || err.Error() != fmt.Sprintf("fixed mealtime source unavailable: supplied English source has no translation for %s", language) {
+						t.Fatalf("direct legacy feeding language guard did not reject: %v", err)
 					}
-					if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || legacy.Len() != 0 || !strings.Contains(err.Error(), "source unavailable") {
-						t.Fatalf("unsupported legacy locale accepted: %v", err)
+					if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || legacy.Len() != 0 || err.Error() != fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", language) {
+						t.Fatalf("public legacy locale guard did not reject: %v", err)
 					}
 					projected, err := parentLegacyFixedMealtime(set.Book1, set.Book1.Metadata, false)
 					if err != nil || !reflect.DeepEqual(projected, set.Book1) {
@@ -329,7 +408,7 @@ func TestFeedingFormsLocalesAndLegacyAnchors(t *testing.T) {
 		}
 	}
 	for _, anchor := range []bool{false, true} {
-		b := swallowingSet().Book1
+		b := feedingTestSet().Book1
 		b.FoodRefusalSelected = true
 		b.Sections = []Section{{BlockID: "B1-005", BookOrder: 5}, {BlockID: "B1-008", BookOrder: 8}}
 		if anchor {
@@ -356,7 +435,7 @@ func TestFeedingFormsLocalesAndLegacyAnchors(t *testing.T) {
 }
 
 func TestFeedingFormsUnavailableSelectionAudit(t *testing.T) {
-	b := swallowingSet().Book1
+	b := feedingTestSet().Book1
 	b.FoodRefusalSelected = true
 	b.Metadata.Language = "bn"
 	b2 := Book2{Metadata: Metadata{Language: "bn"}}
@@ -373,7 +452,7 @@ func TestFeedingFormsUnavailableSelectionAudit(t *testing.T) {
 }
 
 func TestFeedingFormsLegacyLanguageMismatch(t *testing.T) {
-	b := swallowingSet().Book1
+	b := feedingTestSet().Book1
 	meta := b.Metadata
 	meta.Language = "bn"
 	var out bytes.Buffer
@@ -396,14 +475,14 @@ func TestFeedingFormsProviderTrackerSelection(t *testing.T) {
 					s.LinkedSwallowingConcern = true
 				}
 				before := nativeObjectHash([]any{s, set})
-				view := heldSet(s, set)
-				n := NativeBindings(s, set)
+				view := feedingTestView(t, s, set)
+				n := NativeBindings(s, view)
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: view.Book1.Metadata.Language}); err != nil {
+				if err := RenderReaderHTML(&native, doc, feedingBindingOptions(t, n, s, view)); err != nil {
 					t.Fatal(err)
 				}
 				if err := RenderHTML(&legacy, Kind1, view.Book1.Metadata, view.Book1); err != nil {
@@ -434,12 +513,15 @@ func TestFeedingFormsWholeSourceAbsence(t *testing.T) {
 					continue
 				}
 				t.Run(fmt.Sprintf("selected-%t/held-%t/%s", selected, held, removed), func(t *testing.T) {
-					set := swallowingSet()
+					s := profile.Stored{}
+					set := feedingTestSet()
 					set.Book1.FoodRefusalSelected = selected
 					if held {
-						set.Book1.RecipeHold = (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+						s.LinkedSwallowingConcern = true
+						feedingTestHold(s, &set)
 					}
-					n := NativeBindings(profile.Stored{}, set)
+					n := NativeBindings(s, set)
+					feedingValidReader(t, n, feedingBindingOptions(t, n, s, set))
 					req := n.Books[0]
 					for _, code := range []string{"B1-29", "B1-30"} {
 						if code != removed && removed != "both" {
@@ -458,17 +540,24 @@ func TestFeedingFormsWholeSourceAbsence(t *testing.T) {
 						t.Fatal(err)
 					}
 					var out bytes.Buffer
-					options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language}
-					if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+					options := feedingBindingOptions(t, n, s, set)
+					if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime source missing from") || out.Len() != 0 {
 						t.Fatalf("HTML accepted absent source: %v", err)
 					}
 					result, err := RenderReader(context.Background(), req, options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-						t.Fatalf("reader accepted absent source: %v", err)
-					}
+					feedingReaderRejected(t, result, err, "fixed mealtime source missing from")
 					if removed == "both" {
 						options.Book1SourceContract = Book1SourceLegacyUnbound
-						if err := RenderReaderHTML(&out, doc, options); err != nil {
+						old, err := bookdocx.ReadContent(context.Background(), feedingLegacyRequest(req))
+						if err != nil {
+							t.Fatal(err)
+						}
+						for _, node := range old.Nodes {
+							if node.Module != nil && node.Module.Code == "B1-49" {
+								t.Fatal("source-free older fixture includes the unrelated planner")
+							}
+						}
+						if err := RenderReaderHTML(&out, old, options); err != nil {
 							t.Fatalf("explicit older document rejected: %v", err)
 						}
 					}
@@ -479,9 +568,10 @@ func TestFeedingFormsWholeSourceAbsence(t *testing.T) {
 }
 
 func TestFeedingFormsMissingModuleAndUnknownContract(t *testing.T) {
-	set := swallowingSet()
+	s := profile.Stored{}
+	set := feedingTestSet()
 	set.Book1.FoodRefusalSelected = true
-	n := NativeBindings(profile.Stored{}, set)
+	n := NativeBindings(s, set)
 	req := n.Books[0]
 	req.Modules["B1-30"] = bookdocx.Module{Suppressed: true, Gap: "Source unavailable."}
 	doc, err := bookdocx.ReadContent(context.Background(), req)
@@ -489,14 +579,12 @@ func TestFeedingFormsMissingModuleAndUnknownContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language}
-	if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+	options := feedingBindingOptions(t, n, s, set)
+	if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime source missing from B1-30") || out.Len() != 0 {
 		t.Fatalf("HTML accepted missing module: %v", err)
 	}
 	result, err := RenderReader(context.Background(), req, options)
-	if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-		t.Fatalf("reader accepted missing module: %v", err)
-	}
+	feedingReaderRejected(t, result, err, "fixed mealtime source missing from B1-30")
 	options.Book1SourceContract = Book1SourceContract(255)
 	if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
 		t.Fatal("unknown source contract accepted")
@@ -504,8 +592,9 @@ func TestFeedingFormsMissingModuleAndUnknownContract(t *testing.T) {
 }
 
 func TestFeedingFormsRejectSpoofedDocumentIdentity(t *testing.T) {
-	set := swallowingSet()
-	n := NativeBindings(profile.Stored{}, set)
+	s := profile.Stored{}
+	set := feedingTestSet()
+	n := NativeBindings(s, set)
 	original := n.Books[0]
 	for _, part := range []string{"book", "language"} {
 		t.Run(part, func(t *testing.T) {
@@ -528,21 +617,19 @@ func TestFeedingFormsRejectSpoofedDocumentIdentity(t *testing.T) {
 				doc.Language = "bn"
 				req.Language = "bn"
 			}
-			options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := feedingBindingOptions(t, n, s, set)
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "reader output does not match its expected book and language") || out.Len() != 0 {
 				t.Fatal("spoofed identity accepted")
 			}
 			result, err := RenderReader(context.Background(), req, options)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-				t.Fatal("spoofed request accepted")
-			}
+			feedingReaderRejected(t, result, err, "reader output does not match its expected book and language")
 		})
 	}
 }
 
 func TestFeedingFormsLegacyUnboundProjection(t *testing.T) {
-	b := swallowingSet().Book1
+	b := feedingTestSet().Book1
 	b.Sections = []Section{{BlockID: "B1-019", Title: "Food Acceptance Tracker"}}
 	before := nativeObjectHash(b)
 	projected, err := parentLegacyFixedMealtime(b, b.Metadata, false)
@@ -563,8 +650,8 @@ func TestFeedingFormsLegacyClaimRequiresContext(t *testing.T) {
 				if held {
 					s.LinkedSwallowingConcern = true
 				}
-				view := heldSet(s, set)
-				req := NativeBindings(s, set).Books[0]
+				view := feedingTestView(t, s, set)
+				req := feedingLegacyRequest(NativeBindings(s, view).Books[0])
 				if forged {
 					m := req.Modules["B1-30"]
 					m.Blocks = append(m.Blocks, nativeText("Unexpected provider content"))
@@ -593,22 +680,18 @@ func TestFeedingFormsLegacyClaimRequiresContext(t *testing.T) {
 					}
 				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, withoutContext); err == nil || out.Len() != 0 {
+				if err := RenderReaderHTML(&out, doc, withoutContext); err == nil || !strings.Contains(err.Error(), "fixed mealtime claimed source requires matching Book 1 generation context") || out.Len() != 0 {
 					t.Fatalf("HTML accepted claimed source without context: %v", err)
 				}
 				result, err := RenderReader(context.Background(), req, withoutContext)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
-					t.Fatalf("reader accepted claimed source without context: %v", err)
-				}
+				feedingReaderRejected(t, result, err, "fixed mealtime claimed source requires matching Book 1 generation context")
 				if forged {
 					out.Reset()
-					if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+					if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime provider context differs") || out.Len() != 0 {
 						t.Fatalf("HTML accepted forged provider: %v", err)
 					}
 					result, err := RenderReader(context.Background(), req, options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
-						t.Fatalf("reader accepted forged provider: %v", err)
-					}
+					feedingReaderRejected(t, result, err, "fixed mealtime provider context differs")
 				}
 				m := req.Modules["B1-30"]
 				_, m.Blocks = fixedMealtimeParts(m)
@@ -639,8 +722,8 @@ func TestFeedingFormsLegacyMisplacedAndRemovedClaims(t *testing.T) {
 			if held {
 				s.LinkedSwallowingConcern = true
 			}
-			view := heldSet(s, set)
-			req := NativeBindings(s, set).Books[0]
+			view := feedingTestView(t, s, set)
+			req := feedingLegacyRequest(NativeBindings(s, view).Books[0])
 			options := ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
 			for _, code := range []string{"B1-30", "B1-15"} {
 				for _, claim := range []bookdocx.Block{{Source: fixedMealtimePrefix + "D475", Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "unexpected"}}}}, {Role: "fixed-mealtime", Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "unexpected"}}}}, {Source: "supplied-word/fixed-mealtime/wrong", Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "unexpected"}}}}} {
@@ -650,6 +733,7 @@ func TestFeedingFormsLegacyMisplacedAndRemovedClaims(t *testing.T) {
 						altered.Modules[key] = module
 					}
 					module := altered.Modules[code]
+					module.Gap = ""
 					module.Entries = append(append([]bookdocx.Entry(nil), module.Entries...), bookdocx.Entry{ID: "unexpected", Blocks: []bookdocx.Block{claim}})
 					altered.Modules[code] = module
 					doc, err := bookdocx.ReadContent(context.Background(), req)
@@ -674,9 +758,11 @@ func TestFeedingFormsLegacyMisplacedAndRemovedClaims(t *testing.T) {
 						t.Fatalf("HTML did not reject the entry at the intended guard: %v", err)
 					}
 					result, err := RenderReader(context.Background(), altered, options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
-						t.Fatalf("reader accepted entry source claim: %v", err)
+					want := "fixed mealtime source claim is misplaced in an entry"
+					if claim.Role != "" {
+						want = "unknown block presentation role"
 					}
+					feedingReaderRejected(t, result, err, want)
 				}
 			}
 			doc, err := bookdocx.ReadContent(context.Background(), req)
@@ -707,9 +793,10 @@ func TestFeedingFormsLegacyMisplacedAndRemovedClaims(t *testing.T) {
 }
 
 func TestFeedingFormsRejectForgedHoldNotice(t *testing.T) {
-	set := swallowingSet()
+	s := profile.Stored{}
+	set := feedingTestSet()
 	set.Book1.FoodRefusalSelected = true
-	n := NativeBindings(profile.Stored{}, set)
+	n := NativeBindings(s, set)
 	req := n.Books[0]
 	req.Modules["B1-03"] = bookdocx.Module{Blocks: []bookdocx.Block{nativeText(models.SwallowingReviewMessage)}}
 	for _, code := range []string{"B1-29", "B1-30"} {
@@ -722,15 +809,13 @@ func TestFeedingFormsRejectForgedHoldNotice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+	options := feedingBindingOptions(t, n, s, set)
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+	if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime hold notice differs from generation context") || out.Len() != 0 {
 		t.Fatalf("forged hold notice accepted: %v", err)
 	}
 	result, err := RenderReader(context.Background(), req, options)
-	if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-		t.Fatalf("forged hold request accepted: %v", err)
-	}
+	feedingReaderRejected(t, result, err, "fixed mealtime hold notice differs from generation context")
 }
 
 func TestFeedingFormsRejectProviderDrift(t *testing.T) {
@@ -746,8 +831,9 @@ func TestFeedingFormsRejectProviderDrift(t *testing.T) {
 					if held {
 						s.LinkedSwallowingConcern = true
 					}
-					view := heldSet(s, set)
-					n := NativeBindings(s, set)
+					view := feedingTestView(t, s, set)
+					n := NativeBindings(s, view)
+					feedingValidReader(t, n, feedingBindingOptions(t, n, s, view))
 					req := n.Books[0]
 					if change == "unselected module" {
 						req.Modules["B1-29"] = bookdocx.Module{Blocks: []bookdocx.Block{nativeText("Unexpected provider content")}}
@@ -769,15 +855,17 @@ func TestFeedingFormsRejectProviderDrift(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					options := ReaderOptions{Book1: &view.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+					options := feedingBindingOptions(t, n, s, view)
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+					want := "fixed mealtime provider context differs from Book 1"
+					if change == "unselected module" {
+						want = "fixed mealtime unselected B1-29 was present"
+					}
+					if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
 						t.Fatalf("provider drift accepted: %v", err)
 					}
 					result, err := RenderReader(context.Background(), req, options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-						t.Fatalf("provider drift accepted by reader: %v", err)
-					}
+					feedingReaderRejected(t, result, err, want)
 				})
 			}
 		}
@@ -803,14 +891,13 @@ func TestFeedingFormsPreparedProviderAudit(t *testing.T) {
 			if held {
 				s.LinkedSwallowingConcern = true
 			}
-			view := heldSet(s, set)
-			n := NativeBindings(s, set)
+			view := feedingTestView(t, s, set)
+			n := NativeBindings(s, view)
 			raw, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
-			options = feedingAuditOptions(options, raw)
+			options := feedingBindingOptions(t, n, s, view)
 			prepared, err := PrepareParentReader(raw, options)
 			if err != nil {
 				t.Fatal(err)
@@ -905,12 +992,13 @@ func TestFeedingFormsPreparedAuditRequiresPairedContext(t *testing.T) {
 			if held {
 				s.LinkedSwallowingConcern = true
 			}
-			view := heldSet(s, set)
-			doc, err := bookdocx.ReadContent(context.Background(), NativeBindings(s, set).Books[0])
+			view := feedingTestView(t, s, set)
+			n := NativeBindings(s, view)
+			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := feedingAuditOptions(ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}, doc)
+			options := feedingBindingOptions(t, n, s, view)
 			prepared, err := PrepareParentReader(doc, options)
 			if err != nil {
 				t.Fatal(err)
@@ -950,20 +1038,19 @@ func TestFeedingFormsRejectSourceFreeDuplicateDestination(t *testing.T) {
 				if held {
 					s.LinkedSwallowingConcern = true
 				}
-				view := heldSet(s, set)
-				n := NativeBindings(s, set)
+				view := feedingTestView(t, s, set)
+				n := NativeBindings(s, view)
 				req := n.Books[0]
 				doc, err := bookdocx.ReadContent(context.Background(), req)
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
-				options = feedingAuditOptions(options, doc)
+				options := feedingBindingOptions(t, n, s, view)
 				for _, duplicate := range []bookdocx.Module{{Blocks: []bookdocx.Block{nativeText("Unexpected provider content")}}, {Gap: "Source unavailable."}} {
 					altered := doc
 					altered.Nodes = append(append([]bookdocx.ReaderNode(nil), doc.Nodes...), bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: code, Content: duplicate}})
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, altered, options); err == nil || out.Len() != 0 {
+					if err := RenderReaderHTML(&out, altered, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime destination is duplicated") || out.Len() != 0 {
 						t.Fatalf("source-free duplicate node accepted: %v", err)
 					}
 					if _, err := PreparedFeedingFormsSource(altered, options); err == nil {
@@ -974,9 +1061,7 @@ func TestFeedingFormsRejectSourceFreeDuplicateDestination(t *testing.T) {
 				m.Blocks = append(m.Blocks, nativeText("Unexpected provider content"))
 				req.Modules[code] = m
 				result, err := RenderReader(context.Background(), req, options)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-					t.Fatalf("source-free duplicate content accepted: %v", err)
-				}
+				feedingReaderRejected(t, result, err, "fixed mealtime provider context differs")
 			})
 		}
 	}
@@ -991,14 +1076,13 @@ func TestFeedingFormsRejectTitleAndPreparedDrift(t *testing.T) {
 				if held {
 					s.LinkedSwallowingConcern = true
 				}
-				view := heldSet(s, set)
-				n := NativeBindings(s, set)
+				view := feedingTestView(t, s, set)
+				n := NativeBindings(s, view)
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
-				options = feedingAuditOptions(options, doc)
+				options := feedingBindingOptions(t, n, s, view)
 				prepared, err := PrepareParentReader(doc, options)
 				if err != nil {
 					t.Fatal(err)
@@ -1020,7 +1104,7 @@ func TestFeedingFormsRejectTitleAndPreparedDrift(t *testing.T) {
 					}
 				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+				if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "fixed mealtime title differs from pinned master") || out.Len() != 0 {
 					t.Fatalf("changed title accepted: %v", err)
 				}
 				if _, err := PreparedFeedingFormsSource(doc, options); err == nil {
@@ -1030,9 +1114,7 @@ func TestFeedingFormsRejectTitleAndPreparedDrift(t *testing.T) {
 				m.Blocks = append(m.Blocks, nativeText("Unexpected provider content"))
 				n.Books[0].Modules[code] = m
 				result, err := RenderReader(context.Background(), n.Books[0], options)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 {
-					t.Fatalf("changed request content accepted: %v", err)
-				}
+				feedingReaderRejected(t, result, err, "fixed mealtime provider context differs")
 			})
 		}
 	}
@@ -1046,12 +1128,13 @@ func TestFeedingFormsRejectUntrustedPreparedLabel(t *testing.T) {
 			set.Book1.Sections[i].Prose = append(set.Book1.Sections[i].Prose, "B1-15")
 		}
 	}
-	n := NativeBindings(s, set)
+	view := feedingTestView(t, s, set)
+	n := NativeBindings(s, view)
 	doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+	options := feedingBindingOptions(t, n, s, view)
 	var valid bytes.Buffer
 	if err := RenderReaderHTML(&valid, doc, options); err != nil {
 		t.Fatalf("trusted master label rejected: %v", err)
@@ -1068,8 +1151,9 @@ func TestFeedingFormsRejectUntrustedPreparedLabel(t *testing.T) {
 }
 
 func TestFeedingFormsRejectMasterIdentityDrift(t *testing.T) {
-	set := swallowingSet()
-	n := NativeBindings(profile.Stored{}, set)
+	s := profile.Stored{}
+	set := feedingTestSet()
+	n := NativeBindings(s, set)
 	for _, change := range []string{"version", "hash"} {
 		t.Run(change, func(t *testing.T) {
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
@@ -1081,10 +1165,13 @@ func TestFeedingFormsRejectMasterIdentityDrift(t *testing.T) {
 			} else {
 				doc.TemplateSHA256 = "wrong"
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
-			options = feedingAuditOptions(options, doc)
+			options := feedingBindingOptions(t, n, s, set)
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, options); err == nil || out.Len() != 0 {
+			want := "reader Book 1 source master does not match"
+			if change == "version" {
+				want = "reader Book 1 source version is unavailable"
+			}
+			if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
 				t.Fatalf("changed master identity accepted: %v", err)
 			}
 			if _, err := PreparedFeedingFormsSource(doc, options); err == nil {

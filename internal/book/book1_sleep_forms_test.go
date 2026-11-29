@@ -30,7 +30,51 @@ func sleepFixture(age int, held bool) (profile.Stored, Set) {
 	set := Set{AsOf: asOf, Book1: Book1{Metadata: Metadata{Language: "en"}, Child: ChildSummary{AgeMonths: age}, Sections: []Section{
 		{BlockID: "B1-025", TemplateID: "B1-DAILY-01", Title: "Sleep & Routine", Part: "K", Domains: []DailyDomain{{Domain: "Sleep routine", Reference: "Existing provider sleep reference.", RedFlag: "Existing provider sleep warning.", AgeContext: "Provider age context retained."}}},
 	}}, Book2: Book2{Metadata: Metadata{Language: "en"}}}
-	return s, heldSet(s, set)
+	set = heldSet(s, set)
+	if held {
+		hold := set.Book1.RecipeHold
+		set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}}
+	} else {
+		set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	}
+	return s, set
+}
+
+func sleepReaderOptions(set Set, n NativeSet) ReaderOptions {
+	pair := n.PairedReferenceExpectation()
+	return ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+}
+
+func sleepOlderSubset(document bookdocx.ReaderDocument) bookdocx.ReaderDocument {
+	var nodes []bookdocx.ReaderNode
+	for _, node := range document.Nodes {
+		if node.Module != nil && (node.Module.Code == "B1-47" || node.Module.Code == "B1-48") {
+			nodes = append(nodes, node)
+		}
+	}
+	document.Nodes = nodes
+	return document
+}
+
+func TestBook1SleepFixturePair(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		s, set := sleepFixture(36, held)
+		if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+			t.Fatalf("held=%t: invalid fixture telemetry: %v", held, err)
+		}
+		n := NativeBindings(s, set)
+		options := sleepReaderOptions(set, n)
+		want := "none_selected"
+		if held {
+			want = "held"
+		}
+		if options.PairedReferences.State != want || options.PairedReferences.Reason == "" {
+			t.Fatalf("held=%t: invalid paired outcome: %+v", held, options.PairedReferences)
+		}
+		if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+			t.Fatalf("held=%t: invalid paired binding: %v", held, err)
+		}
+	}
 }
 
 func sleepTable(blocks []bookdocx.Block, d int) *bookdocx.Table {
@@ -313,7 +357,7 @@ func TestBook1SleepNativeAndLegacy(t *testing.T) {
 				t.Fatal(err)
 			}
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, d, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+			if err := RenderReaderHTML(&native, d, sleepReaderOptions(set, n)); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, &set.Book1); err != nil {
@@ -508,7 +552,9 @@ func TestBook1SleepReaderRejectsDrift(t *testing.T) {
 					}
 				}
 			case "module":
-				request.Modules["B1-46"] = bookdocx.Module{Blocks: source}
+				other := request.Modules["B1-01"]
+				other.Blocks = append(other.Blocks, source...)
+				request.Modules["B1-01"] = other
 				source = nil
 			case "duplicate":
 				source = append(source, source...)
@@ -529,13 +575,27 @@ func TestBook1SleepReaderRejectsDrift(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := sleepReaderOptions(set, n)
+			want := validateSleepSource(document, options)
+			if change == "language" {
+				want = validateReaderIdentity(document.Book, document.Language, options)
+			}
+			if want == nil {
+				t.Fatal("fixture did not violate its intended guard")
+			}
+			if change == "forged hold notice" {
+				want = validateFixedMealtimeSource(document, options)
+				if want == nil || !strings.Contains(want.Error(), "hold notice differs") {
+					t.Fatalf("forged hold notice did not violate its earlier guard: %v", want)
+				}
+			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, document, options); err == nil || err.Error() != want.Error() || out.Len() != 0 {
 				t.Fatalf("HTML accepted sleep drift or wrote partial output: %v", err)
 			}
-			if _, err := RenderReader(context.Background(), request, options); err == nil {
-				t.Fatalf("PDF entry accepted sleep drift: %v", err)
+			result, err := RenderReader(context.Background(), request, options)
+			if err == nil || err.Error() != want.Error() || !reflect.DeepEqual(result, ReaderResult{}) {
+				t.Fatalf("reader did not reject the intended drift before output: %v", err)
 			}
 		})
 	}
@@ -552,6 +612,7 @@ func TestBook1SleepExplicitLegacyGap(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		document = sleepOlderSubset(document)
 		var out bytes.Buffer
 		options := ReaderOptions{Book1: &set.Book1, Book1SourceContract: Book1SourceLegacyUnbound, ExpectedBook: 1, ExpectedLanguage: "en"}
 		if err := RenderReaderHTML(&out, document, options); err != nil {
@@ -584,6 +645,7 @@ func TestBook1SleepExplicitLegacyOlderDocument(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		document = sleepOlderSubset(document)
 		options := ReaderOptions{Book1: &set.Book1, Book1SourceContract: Book1SourceLegacyUnbound, ExpectedBook: 1, ExpectedLanguage: "en"}
 		var out bytes.Buffer
 		if err := RenderReaderHTML(&out, document, options); err != nil {
@@ -628,13 +690,17 @@ func TestBook1SleepCurrentContractRejectsMissingBindings(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+					options := sleepReaderOptions(set, n)
+					want := validateSleepSource(document, options)
+					if want == nil {
+						t.Fatal("missing binding did not violate the sleep guard")
+					}
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
+					if err := RenderReaderHTML(&out, document, options); err == nil || err.Error() != want.Error() || out.Len() != 0 {
 						t.Fatalf("HTML accepted missing source or wrote bytes: %v", err)
 					}
 					result, err := RenderReader(context.Background(), n.Books[0], options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
+					if err == nil || err.Error() != want.Error() || !reflect.DeepEqual(result, ReaderResult{}) {
 						t.Fatalf("reader accepted missing source or returned bytes: %v", err)
 					}
 				})
@@ -665,7 +731,7 @@ func TestBook1SleepCurrentMasterIdentity(t *testing.T) {
 				if metadata.hash != "original" {
 					document.TemplateSHA256 = metadata.hash
 				}
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				options := sleepReaderOptions(set, n)
 				var out bytes.Buffer
 				if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
 					t.Fatalf("HTML accepted changed master metadata or wrote bytes: %v", err)
@@ -676,7 +742,7 @@ func TestBook1SleepCurrentMasterIdentity(t *testing.T) {
 				if metadata.version != "v1" {
 					n.Books[0].Version = metadata.version
 					result, err := RenderReader(context.Background(), n.Books[0], options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
+					if err == nil || !reflect.DeepEqual(result, ReaderResult{}) {
 						t.Fatalf("reader accepted changed master version or returned bytes: %v", err)
 					}
 				}
@@ -703,6 +769,7 @@ func TestBook1SleepLegacyBoundMasterIdentity(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				document = sleepOlderSubset(document)
 				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
 				if err := validateSleepSource(document, options); err != nil {
 					t.Fatalf("bound legacy source rejected: %v", err)
@@ -720,11 +787,15 @@ func TestBook1SleepLegacyBoundMasterIdentity(t *testing.T) {
 						d.TemplateSHA256 = metadata.hash
 					}
 				}
+				want := validateSleepSource(document, options)
+				if want == nil {
+					t.Fatal("changed master did not violate the sleep guard")
+				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
+				if err := RenderReaderHTML(&out, document, options); err == nil || err.Error() != want.Error() || out.Len() != 0 {
 					t.Fatalf("HTML accepted changed bound legacy master or wrote bytes: %v", err)
 				}
-				if err := renderPreparedParentHTML(&out, prepared, options, sleepSourceBindings(document)); err == nil || out.Len() != 0 {
+				if err := renderPreparedParentHTML(&out, prepared, options, sleepSourceBindings(document)); err == nil || err.Error() != want.Error() || out.Len() != 0 {
 					t.Fatalf("prepared reader accepted changed bound legacy master or wrote bytes: %v", err)
 				}
 				if _, err := PreparedSleepSource(prepared, options); err == nil {
@@ -733,7 +804,7 @@ func TestBook1SleepLegacyBoundMasterIdentity(t *testing.T) {
 				if metadata.version != "v1" {
 					n.Books[0].Version = metadata.version
 					result, err := RenderReader(context.Background(), n.Books[0], options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
+					if err == nil || !reflect.DeepEqual(result, ReaderResult{}) {
 						t.Fatalf("reader accepted changed bound legacy version or returned bytes: %v", err)
 					}
 				}
@@ -795,7 +866,7 @@ func TestBook1SleepPreparedProviderUsesPinnedTitles(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := sleepReaderOptions(set, n)
 			prepared, err := PrepareParentReader(document, options)
 			if err != nil {
 				t.Fatal(err)
@@ -812,12 +883,31 @@ func TestBook1SleepPreparedProviderUsesPinnedTitles(t *testing.T) {
 					m.Title[0].Runs = []bookdocx.Run{{Text: "Altered sleep heading"}}
 				}
 			}
-			forged, err := PrepareParentReader(document, options)
-			if err != nil {
-				t.Fatalf("prepare altered heading: %v", err)
+			if err := validateSleepSource(document, options); err == nil || !strings.Contains(err.Error(), "sleep module title differs") {
+				t.Fatalf("altered title was not rejected by sleep validation: %v", err)
 			}
-			if _, err := PreparedSleepSource(forged, options); err == nil {
-				t.Fatal("accepted provider content normalized with an altered document heading")
+			if _, err := PrepareParentReader(document, options); err == nil || !strings.Contains(err.Error(), `unresolved code "B1-47"`) {
+				t.Fatalf("altered title did not conflict with its source alias: %v", err)
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, document, options); err == nil || !strings.Contains(err.Error(), "sleep module title differs") || out.Len() != 0 {
+				t.Fatalf("altered title reached reader output: %v", err)
+			}
+			changed := false
+			for _, node := range prepared.Nodes {
+				if m := node.Module; m != nil && m.Code == "B1-47" {
+					m.Title[0].Runs = []bookdocx.Run{{Text: "Altered prepared heading"}}
+					changed = true
+				}
+			}
+			if !changed {
+				t.Fatal("prepared sleep title missing")
+			}
+			if _, err := PreparedSleepSource(prepared, options); err == nil || !strings.Contains(err.Error(), "sleep module title differs") {
+				t.Fatalf("prepared title was not rejected by the sleep audit: %v", err)
+			}
+			if err := renderPreparedParentHTML(&out, prepared, options, sleepSourceBindings(document)); err == nil || !strings.Contains(err.Error(), "sleep module title differs") || out.Len() != 0 {
+				t.Fatalf("altered prepared title reached reader output: %v", err)
 			}
 		})
 	}
@@ -834,7 +924,7 @@ func TestBook1SleepReaderRejectsChangedTitles(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+					options := sleepReaderOptions(set, n)
 					prepared, err := PrepareParentReader(document, options)
 					if err != nil {
 						t.Fatal(err)
@@ -873,11 +963,11 @@ func TestBook1SleepReaderRejectsChangedTitles(t *testing.T) {
 					}
 					alter(&document)
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
+					if err := RenderReaderHTML(&out, document, options); err == nil || !strings.Contains(err.Error(), "sleep module title differs") || out.Len() != 0 {
 						t.Fatalf("reader accepted changed raw title or wrote bytes: %v", err)
 					}
 					alter(&prepared)
-					if err := renderPreparedParentHTML(&out, prepared, options, sleepSourceBindings(document)); err == nil || out.Len() != 0 {
+					if err := renderPreparedParentHTML(&out, prepared, options, sleepSourceBindings(document)); err == nil || !strings.Contains(err.Error(), "sleep module title differs") || out.Len() != 0 {
 						t.Fatalf("reader accepted changed prepared title or wrote bytes: %v", err)
 					}
 				})
@@ -896,23 +986,33 @@ func TestBook1SleepRejectsPreparationTitleDrift(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := sleepReaderOptions(set, n)
 			if err := validateSleepSource(document, options); err != nil {
 				t.Fatalf("original title rejected: %v", err)
 			}
 			prepared, err := PrepareParentReader(document, options)
-			if err != nil {
-				t.Fatalf("prepare title-drift fixture: %v", err)
+			if !held {
+				if err == nil || !strings.Contains(err.Error(), `B1-17/block/16: unresolved source identity "requirement"`) {
+					t.Fatalf("ordinary source identity collision was not detected: %v", err)
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("prepare held title-drift fixture: %v", err)
+				}
+				if err := validatePreparedSleepSource(prepared, options); err == nil || !strings.Contains(err.Error(), "sleep module title differs") {
+					t.Fatalf("prepared title drift was not detected: %v", err)
+				}
 			}
-			if err := validatePreparedSleepSource(prepared, options); err == nil {
-				t.Fatal("prepared title drift was not detected")
+			want := `B1-17/block/16: unresolved source identity "requirement"`
+			if held {
+				want = "sleep module title differs"
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, document, options); err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
 				t.Fatalf("HTML accepted preparation title drift or wrote bytes: %v", err)
 			}
 			result, err := RenderReader(context.Background(), n.Books[0], options)
-			if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
+			if err == nil || !strings.Contains(err.Error(), want) || !reflect.DeepEqual(result, ReaderResult{}) {
 				t.Fatalf("reader accepted preparation title drift or returned bytes: %v", err)
 			}
 		})
@@ -930,7 +1030,7 @@ func TestBook1SleepPreparedRejectsRawProvider(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				options := sleepReaderOptions(set, n)
 				if err := validateSleepSource(raw, options); err != nil {
 					t.Fatalf("raw source rejected: %v", err)
 				}
@@ -981,6 +1081,7 @@ func TestBook1SleepLegacyPreparedBindingContinuity(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				raw = sleepOlderSubset(raw)
 				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
 				if err := validateSleepSource(raw, options); err != nil {
 					t.Fatal(err)
@@ -1018,7 +1119,7 @@ func TestBook1SleepLegacyPreparedBindingContinuity(t *testing.T) {
 					t.Fatalf("standalone audit misstates continuity: %+v, %v", audit, err)
 				}
 				var out bytes.Buffer
-				if err := renderPreparedParentHTML(&out, prepared, options, bindings); err == nil || out.Len() != 0 {
+				if err := renderPreparedParentHTML(&out, prepared, options, bindings); err == nil || !strings.Contains(err.Error(), "sleep source bindings changed during preparation") || out.Len() != 0 {
 					t.Fatalf("prepared reader accepted removed source or wrote bytes: %v", err)
 				}
 			})
@@ -1047,7 +1148,7 @@ func TestBook1SleepPreparedAuditAssembled(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := sleepReaderOptions(set, n)
 			prepared, err := PrepareParentReader(document, options)
 			if err != nil {
 				t.Fatal(err)
@@ -1073,7 +1174,7 @@ func TestBook1SleepUnknownContractRejectsBeforeOutput(t *testing.T) {
 		t.Fatalf("HTML accepted unknown contract or wrote bytes: %v", err)
 	}
 	result, err := RenderReader(context.Background(), n.Books[0], options)
-	if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
+	if err == nil || !reflect.DeepEqual(result, ReaderResult{}) {
 		t.Fatalf("reader accepted unknown contract or returned bytes: %v", err)
 	}
 }
@@ -1095,14 +1196,14 @@ func TestBook1SleepSpoofedIdentityRejectsBeforeOutput(t *testing.T) {
 					t.Fatal(err)
 				}
 				document.Book, document.Language = identity.book, identity.language
-				options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+				options := sleepReaderOptions(set, n)
 				var out bytes.Buffer
 				if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
 					t.Fatalf("HTML accepted changed identity or wrote bytes: %v", err)
 				}
 				n.Books[0].Book, n.Books[0].Language = identity.book, identity.language
 				result, err := RenderReader(context.Background(), n.Books[0], options)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
+				if err == nil || !reflect.DeepEqual(result, ReaderResult{}) {
 					t.Fatalf("reader accepted changed identity or returned bytes: %v", err)
 				}
 			})
@@ -1131,27 +1232,45 @@ func TestBook1SleepRetainedHoldAndIsolation(t *testing.T) {
 		t.Fatalf("recorded hold was rejected when bound in trusted context: %v", err)
 	}
 	for _, language := range []string{"bn", "hi"} {
-		_, set := sleepFixture(36, false)
+		s, set := sleepFixture(36, false)
+		s.LanguageID = language
 		set.Book1.Metadata.Language = language
-		n := NativeBindings(profile.Stored{}, set)
+		set.Book2.Metadata.Language = language
+		if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+			t.Fatalf("%s fixture telemetry: %v", language, err)
+		}
+		n := NativeBindings(s, set)
 		if source, _ := sleepParts(n.Books[0].Modules["B1-47"]); len(source) != 0 {
 			t.Fatal("English sleep content bound to a different language")
 		}
 		var out bytes.Buffer
-		if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err == nil || out.Len() != 0 {
-			t.Fatal("legacy output accepted a missing translation")
+		legacyError := fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", language)
+		if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err == nil || err.Error() != legacyError || out.Len() != 0 {
+			t.Fatalf("legacy output did not reject at the expected source guard: %v", err)
 		}
 		document, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 		if err != nil {
 			t.Fatal(err)
 		}
-		options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: language}
-		if err := RenderReaderHTML(&out, document, options); err == nil || out.Len() != 0 {
-			t.Fatal("native output accepted a missing translation")
+		options := sleepReaderOptions(set, n)
+		options.ExpectedLanguage = language
+		if options.PairedReferences.State != "none_selected" || options.PairedReferences.Reason == "" {
+			t.Fatalf("%s paired outcome is incoherent: %+v", language, options.PairedReferences)
+		}
+		if err := validatePairedReferences(document.RecipeReferences, options); err != nil {
+			t.Fatalf("%s paired binding rejected: %v", language, err)
+		}
+		sleepError := fmt.Sprintf("sleep source has no verified translation for %q", language)
+		if err := validateSleepSource(document, options); err == nil || err.Error() != sleepError {
+			t.Fatalf("%s sleep language guard: %v", language, err)
+		}
+		publicError := fmt.Sprintf("Book 1 oral care forms source is unavailable in %q: no verified translation is available", language)
+		if err := RenderReaderHTML(&out, document, options); err == nil || err.Error() != publicError || out.Len() != 0 {
+			t.Fatalf("native output did not reject at the expected source guard: %v", err)
 		}
 		result, err := RenderReader(context.Background(), n.Books[0], options)
-		if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 {
-			t.Fatal("reader returned output without a verified translation")
+		if err == nil || err.Error() != publicError || !reflect.DeepEqual(result, ReaderResult{}) {
+			t.Fatalf("reader did not reject at the expected source guard: %v", err)
 		}
 	}
 	n = NativeBindings(profile.Stored{}, set)
@@ -1202,7 +1321,7 @@ func TestBook1SleepTrustedHoldSources(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
+			options := sleepReaderOptions(set, n)
 			if err := validateSleepSource(d, options); err != nil {
 				t.Fatal(err)
 			}
@@ -1233,7 +1352,7 @@ func TestBook1SleepSourcePagination(t *testing.T) {
 					t.Fatal(err)
 				}
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+				if err := RenderReaderHTML(&native, doc, sleepReaderOptions(set, n)); err != nil {
 					t.Fatal(err)
 				}
 				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, &set.Book1); err != nil {

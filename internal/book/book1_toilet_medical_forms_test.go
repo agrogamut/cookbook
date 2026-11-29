@@ -14,7 +14,60 @@ import (
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/profile"
 )
+
+func toiletMedicalFixture(t *testing.T) (profile.Stored, Set) {
+	t.Helper()
+	s, set := responsiveFixture(t)
+	_, pair := pairReferenceFixture(t)
+	set.Book2.MealSections = pair.Book2.MealSections
+	set.RecipeReferences = pair.RecipeReferences
+	return s, set
+}
+
+func toiletMedicalHold(t *testing.T, s *profile.Stored, set *Set) {
+	t.Helper()
+	s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
+	*set = heldSet(*s, *set)
+	hold := set.Book1.RecipeHold
+	set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}}
+}
+
+func toiletMedicalLanguage(set *Set, language string) {
+	set.Book2.Metadata.Language = language
+	set.Book2.MealSections = nil
+	set.RecipeReferences = nil
+	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+}
+
+func toiletMedicalBindings(t *testing.T, s profile.Stored, set Set) NativeSet {
+	t.Helper()
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("fixture hold telemetry: %v", err)
+	}
+	n := NativeBindings(s, set)
+	pair := n.PairedReferenceExpectation()
+	want := "available"
+	if set.Book1.RecipeHold != nil {
+		want = "held"
+	} else if set.Book1.Metadata.Language != "en" {
+		want = "none_selected"
+	}
+	if pair.State != want || want == "available" && len(pair.References) == 0 {
+		t.Fatalf("fixture paired outcome = %+v, want %s", pair, want)
+	}
+	options := toiletMedicalReaderOptions(set, n)
+	if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("fixture paired reference mismatch: %v", err)
+	}
+	return n
+}
+
+func toiletMedicalReaderOptions(set Set, n NativeSet) ReaderOptions {
+	pair := n.PairedReferenceExpectation()
+	return ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, PairedReferences: &pair}
+}
 
 func TestToiletMedicalOriginalSource(t *testing.T) {
 	path := os.Getenv("BOOK_TOILET_MEDICAL_SOURCE_ARCHIVE")
@@ -120,7 +173,7 @@ func TestToiletMedicalFormsAndBranches(t *testing.T) {
 	for _, tc := range tests {
 		for _, held := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/held=%t", tc.name, held), func(t *testing.T) {
-				s, set := responsiveFixture(t)
+				s, set := toiletMedicalFixture(t)
 				set.Book1.ToiletTrainingSelected, set.Book1.ConstipationSelected, set.Book1.BedWettingSelected = tc.selection.Training, tc.selection.Constipation, tc.selection.BedWetting
 				set.Book1.Sections = []Section{
 					{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training", Domains: []DailyDomain{{ID: "DL-TOIL-01", Domain: "Readiness", RedFlag: "TRAINING WARNING"}}, Trackers: []TrackerSpec{{Title: "Existing tracker", Columns: []string{"duplicate tracker"}, Alarm: "TRACKER WARNING", Review: "TRACKER REVIEW", Rows: 1}}},
@@ -128,10 +181,10 @@ func TestToiletMedicalFormsAndBranches(t *testing.T) {
 					{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Bowel record"},
 				}
 				if held {
-					set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+					toiletMedicalHold(t, &s, &set)
 				}
 				before, _ := json.Marshal(set)
-				n := NativeBindings(s, set)
+				n := toiletMedicalBindings(t, s, set)
 				for _, code := range []string{"B1-37", "B1-38", "B1-40", "B1-41"} {
 					m := n.Books[0].Modules[code]
 					if m.Suppressed == tc.selection.includes(code) {
@@ -246,16 +299,17 @@ func TestToiletMedicalUntranslatedAndSelectionGuard(t *testing.T) {
 	if err := RenderReaderHTML(&missingSelection, bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en"}}, ReaderOptions{ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || missingSelection.Len() != 0 {
 		t.Fatal("current Book 1 accepted a missing selection context")
 	}
-	s, set := responsiveFixture(t)
+	s, set := toiletMedicalFixture(t)
 	result, err := RenderReader(context.Background(), NativeBindings(s, set).Books[0], ReaderOptions{ExpectedBook: 1, ExpectedLanguage: "en"})
-	if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
+	if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" {
 		t.Fatal("current Book 1 reader accepted a missing selection context")
 	}
 	for _, language := range []string{"bn", "hi"} {
-		s, set := responsiveFixture(t)
+		s, set := toiletMedicalFixture(t)
 		set.Book1.Metadata.Language, s.LanguageID = language, language
+		toiletMedicalLanguage(&set, language)
 		set.Book1.ToiletTrainingSelected, set.Book1.BedWettingSelected = true, true
-		n := NativeBindings(s, set)
+		n := toiletMedicalBindings(t, s, set)
 		for _, code := range []string{"B1-37", "B1-38", "B1-40", "B1-41"} {
 			if hasToiletSource(n.Books[0].Modules[code].Blocks, toiletMedicalSourceFamily) {
 				t.Fatalf("%s inserted English source in %s", code, language)
@@ -390,16 +444,19 @@ func TestToiletMedicalConstipationProviderEligibility(t *testing.T) {
 		for _, active := range []bool{false, true} {
 			for _, held := range []bool{false, true} {
 				t.Run(fmt.Sprintf("age=%d/active=%t/held=%t", age, active, held), func(t *testing.T) {
-					s, set := responsiveFixture(t)
+					s, set := toiletMedicalFixture(t)
+					s.DateOfBirth = set.AsOf.AddDate(0, -age, 0)
 					set.Book1.Child.AgeMonths = age
+					set.Book1.Child.DateOfBirth = s.DateOfBirth.Format("2006-01-02")
+					set.Book2.Child = set.Book1.Child
 					set.Book1.ConstipationSelected = active
 					set.Book1.BedWettingSelected = true
 					set.Book1.Sections = []Section{{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Constipation provider detail"}}
 					if held {
-						set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+						toiletMedicalHold(t, &s, &set)
 					}
 					want := active && age >= 12 && age <= 216
-					n := NativeBindings(s, set)
+					n := toiletMedicalBindings(t, s, set)
 					module, err := json.Marshal(n.Books[0].Modules["B1-40"])
 					if err != nil || strings.Contains(string(module), "Constipation provider detail") != want {
 						t.Fatalf("native provider eligibility differs: %s %v", module, err)
@@ -419,7 +476,7 @@ func TestToiletMedicalConstipationProviderEligibility(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					audit, err := toiletMedicalPreparedAudit(t, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"})
+					audit, err := toiletMedicalPreparedAudit(t, doc, toiletMedicalReaderOptions(set, n))
 					if err != nil || audit.ConstipationSelected != active || audit.ConstipationEffective != want || !audit.BedWettingEffective || !audit.MedicalReviewPrinted {
 						t.Fatalf("medical selection audit differs: %+v %v", audit, err)
 					}
@@ -428,7 +485,7 @@ func TestToiletMedicalConstipationProviderEligibility(t *testing.T) {
 						t.Fatalf("source age gap = %t", hasAgeGap)
 					}
 					var native, renderedLegacy bytes.Buffer
-					if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+					if err := RenderReaderHTML(&native, doc, toiletMedicalReaderOptions(set, n)); err != nil {
 						t.Fatal(err)
 					}
 					if err := RenderHTML(&renderedLegacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
@@ -450,10 +507,13 @@ func TestToiletMedicalConstipationProviderEligibility(t *testing.T) {
 
 func TestToiletMedicalOutOfAgeConstipationDoesNotSelectReview(t *testing.T) {
 	for _, bed := range []bool{false, true} {
-		s, set := responsiveFixture(t)
+		s, set := toiletMedicalFixture(t)
+		s.DateOfBirth = set.AsOf.AddDate(0, -11, 0)
 		set.Book1.Child.AgeMonths = 11
+		set.Book1.Child.DateOfBirth = s.DateOfBirth.Format("2006-01-02")
+		set.Book2.Child = set.Book1.Child
 		set.Book1.ConstipationSelected, set.Book1.BedWettingSelected = true, bed
-		n := NativeBindings(s, set)
+		n := toiletMedicalBindings(t, s, set)
 		if !strings.Contains(strings.Join(n.Omissions[0], " "), toiletMedicalConstipationAgeGap) {
 			t.Fatal("out-of-range concern lacks a named source gap")
 		}
@@ -465,12 +525,12 @@ func TestToiletMedicalOutOfAgeConstipationDoesNotSelectReview(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		audit, err := toiletMedicalPreparedAudit(t, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"})
+		audit, err := toiletMedicalPreparedAudit(t, doc, toiletMedicalReaderOptions(set, n))
 		if err != nil || audit.ConstipationEffective || audit.MedicalReviewPrinted != bed || !strings.Contains(strings.Join(audit.Gaps, " "), toiletMedicalConstipationAgeGap) {
 			t.Fatalf("out-of-range audit differs: %+v %v", audit, err)
 		}
 		var native, legacy bytes.Buffer
-		if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil || !strings.Contains(native.String(), toiletMedicalConstipationAgeGap) {
+		if err := RenderReaderHTML(&native, doc, toiletMedicalReaderOptions(set, n)); err != nil || !strings.Contains(native.String(), toiletMedicalConstipationAgeGap) {
 			t.Fatalf("native age gap missing: %v", err)
 		}
 		if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil || !strings.Contains(legacy.String(), toiletMedicalConstipationAgeGap) {
@@ -487,7 +547,7 @@ func TestToiletMedicalOutOfAgeConstipationDoesNotSelectReview(t *testing.T) {
 			}
 		}
 		native.Reset()
-		if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || native.Len() != 0 {
+		if err := RenderReaderHTML(&native, doc, toiletMedicalReaderOptions(set, n)); err == nil || native.Len() != 0 {
 			t.Fatal("missing age gap accepted")
 		}
 	}
@@ -495,29 +555,44 @@ func TestToiletMedicalOutOfAgeConstipationDoesNotSelectReview(t *testing.T) {
 
 func TestToiletMedicalOutOfAgeLanguageUnavailable(t *testing.T) {
 	for _, language := range []string{"bn", "hi"} {
-		s, set := responsiveFixture(t)
+		s, set := toiletMedicalFixture(t)
 		set.Book1.Metadata.Language, s.LanguageID = language, language
+		toiletMedicalLanguage(&set, language)
+		s.DateOfBirth = set.AsOf.AddDate(0, -11, 0)
 		set.Book1.Child.AgeMonths = 11
+		set.Book1.Child.DateOfBirth = s.DateOfBirth.Format("2006-01-02")
+		set.Book2.Child = set.Book1.Child
 		set.Book1.ConstipationSelected = true
-		n := NativeBindings(s, set)
+		n := toiletMedicalBindings(t, s, set)
 		doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 		if err != nil {
 			t.Fatal(err)
 		}
+		options := toiletMedicalReaderOptions(set, n)
+		if err := validateToiletMedicalSource(doc, options); err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" {
+			t.Fatalf("toilet age source language guard: %v", err)
+		}
 		var native, legacy bytes.Buffer
-		if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: language}); err == nil || native.Len() != 0 || !strings.Contains(err.Error(), "unavailable in this language") {
+		if err := RenderReaderHTML(&native, doc, options); err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" || native.Len() != 0 {
 			t.Fatalf("native did not report unavailable language: %v", err)
 		}
-		if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || legacy.Len() != 0 || !strings.Contains(err.Error(), "unavailable in this language") {
-			t.Fatalf("legacy did not report unavailable language: %v", err)
+		result, err := RenderReader(context.Background(), n.Books[0], options)
+		if err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" {
+			t.Fatalf("reader did not report unavailable toilet source: %v", err)
+		}
+		if _, err := parentLegacyToiletMedicalForms(set.Book1, true); err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" {
+			t.Fatalf("legacy toilet age language guard: %v", err)
+		}
+		if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || err.Error() != fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", language) || legacy.Len() != 0 {
+			t.Fatalf("legacy did not reject unavailable language: %v", err)
 		}
 	}
 }
 
 func TestToiletMedicalMedicalProjectionRejectsExtraText(t *testing.T) {
-	s, set := responsiveFixture(t)
+	s, set := toiletMedicalFixture(t)
 	set.Book1.ConstipationSelected = true
-	n := NativeBindings(s, set)
+	n := toiletMedicalBindings(t, s, set)
 	doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
@@ -528,7 +603,7 @@ func TestToiletMedicalMedicalProjectionRejectsExtraText(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+	if err := RenderReaderHTML(&out, doc, toiletMedicalReaderOptions(set, n)); err == nil || out.Len() != 0 {
 		t.Fatal("medical module accepted extra source-free text")
 	}
 }
@@ -538,14 +613,14 @@ func TestToiletMedicalTrainingProjectionRejectsDrift(t *testing.T) {
 		for _, code := range []string{"B1-37", "B1-38", "B1-41"} {
 			for _, mutation := range []string{"extra", "changed", "duplicate", "missing"} {
 				t.Run(fmt.Sprintf("held=%t/%s/%s", held, code, mutation), func(t *testing.T) {
-					s, set := responsiveFixture(t)
+					s, set := toiletMedicalFixture(t)
 					set.Book1.ToiletTrainingSelected = true
 					set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training", Purpose: "Provider context", Trackers: []TrackerSpec{{Title: "Tracker", Columns: []string{"Date"}, Alarm: "Provider warning", Review: "Review"}}}}
 					if held {
-						set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+						toiletMedicalHold(t, &s, &set)
 					}
-					options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
-					n := NativeBindings(s, set)
+					n := toiletMedicalBindings(t, s, set)
+					options := toiletMedicalReaderOptions(set, n)
 					doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 					if err != nil {
 						t.Fatal(err)
@@ -577,6 +652,9 @@ func TestToiletMedicalTrainingProjectionRejectsDrift(t *testing.T) {
 							node.Module.Content.Blocks = mutate(node.Module.Content.Blocks)
 						}
 					}
+					if err := validateToiletMedicalProjection(doc, options, false); err == nil {
+						t.Fatal("raw toilet guard accepted changed provider projection")
+					}
 					var html bytes.Buffer
 					if err := RenderReaderHTML(&html, doc, options); err == nil || html.Len() != 0 {
 						t.Fatal("raw reader accepted changed provider projection")
@@ -591,7 +669,7 @@ func TestToiletMedicalTrainingProjectionRejectsDrift(t *testing.T) {
 					module.Blocks = mutate(module.Blocks)
 					n.Books[0].Modules[code] = module
 					result, err := RenderReader(context.Background(), n.Books[0], options)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
+					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" {
 						t.Fatal("reader accepted changed provider projection")
 					}
 				})
@@ -605,7 +683,7 @@ func TestToiletMedicalLegacyUnboundRejectsSourceClaims(t *testing.T) {
 		for _, code := range []string{"B1-37", "B1-38", "B1-40", "B1-41"} {
 			for _, mutation := range []string{"intact", "extra", "provider", "incomplete", "title"} {
 				t.Run(fmt.Sprintf("held=%t/%s/%s", held, code, mutation), func(t *testing.T) {
-					s, set := responsiveFixture(t)
+					s, set := toiletMedicalFixture(t)
 					set.Book1.ToiletTrainingSelected = true
 					set.Book1.ConstipationSelected = true
 					set.Book1.Sections = []Section{
@@ -613,9 +691,9 @@ func TestToiletMedicalLegacyUnboundRejectsSourceClaims(t *testing.T) {
 						{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Constipation", Purpose: "Provider context"},
 					}
 					if held {
-						set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+						toiletMedicalHold(t, &s, &set)
 					}
-					n := NativeBindings(s, set)
+					n := toiletMedicalBindings(t, s, set)
 					for _, other := range []string{"B1-37", "B1-38", "B1-40", "B1-41"} {
 						if other == code {
 							continue
@@ -640,7 +718,7 @@ func TestToiletMedicalLegacyUnboundRejectsSourceClaims(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					current := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+					current := toiletMedicalReaderOptions(set, n)
 					prepared, err := PrepareParentReader(doc, current)
 					if err != nil {
 						t.Fatal(err)
@@ -686,7 +764,7 @@ func TestToiletMedicalLegacyUnboundRejectsSourceClaims(t *testing.T) {
 						t.Fatalf("legacy audit source guard did not reject the claim: %v", err)
 					}
 					result, err := RenderReader(context.Background(), n.Books[0], legacy)
-					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || !strings.Contains(err.Error(), "unbound legacy document cannot claim") {
+					if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" || !strings.Contains(err.Error(), "unbound legacy document cannot claim") {
 						t.Fatalf("legacy reader source guard did not reject the claim: %v", err)
 					}
 				})
@@ -697,50 +775,83 @@ func TestToiletMedicalLegacyUnboundRejectsSourceClaims(t *testing.T) {
 
 func TestToiletMedicalSourceFreeLegacyCompatibility(t *testing.T) {
 	for _, held := range []bool{false, true} {
-		s, set := responsiveFixture(t)
-		set.Book1.ToiletTrainingSelected = true
-		if held {
-			set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
-		}
-		n := NativeBindings(s, set)
-		for _, code := range []string{"B1-37", "B1-38", "B1-41"} {
-			module := n.Books[0].Modules[code]
-			var blocks []bookdocx.Block
-			for _, block := range module.Blocks {
-				if !strings.HasPrefix(block.Source, toiletMedicalSourceFamily) {
-					blocks = append(blocks, block)
+		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
+			s, set := toiletMedicalFixture(t)
+			set.Book1.ToiletTrainingSelected = true
+			if held {
+				toiletMedicalHold(t, &s, &set)
+			}
+			_ = toiletMedicalBindings(t, s, set)
+			doc := readerFixture(t, 1, "en")
+			var nodes []bookdocx.ReaderNode
+			for _, node := range doc.Nodes {
+				if node.Module == nil || node.Module.Code != "B1-49" {
+					nodes = append(nodes, node)
 				}
 			}
-			module.Blocks = blocks
-			n.Books[0].Modules[code] = module
+			doc.Nodes = nodes
+			legacy := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
+			if err := validateToiletMedicalSource(doc, legacy); err != nil {
+				t.Fatalf("source-free legacy toilet guard: %v", err)
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, legacy); err != nil || out.Len() == 0 {
+				t.Fatalf("source-free legacy reader failed: %v", err)
+			}
+			prepared, err := PrepareParentReader(doc, legacy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := validateToiletMedicalProjection(prepared, legacy, true); err != nil {
+				t.Fatalf("source-free legacy prepared toilet guard: %v", err)
+			}
+			audit, err := PreparedToiletSelection(prepared, legacy)
+			if err != nil || audit.State != "legacy_unbound" || audit.Effective {
+				t.Fatalf("source-free legacy audit differs: %+v %v", audit, err)
+			}
+		})
+	}
+}
+
+func TestToiletMedicalLegacyHeldPlannerGap(t *testing.T) {
+	s, set := toiletMedicalFixture(t)
+	toiletMedicalHold(t, &s, &set)
+	n := toiletMedicalBindings(t, s, set)
+	legacy := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, Book1SourceContract: Book1SourceLegacyUnbound}
+	doc := readerFixture(t, 1, "en")
+	if err := validatePlannerSource(doc, legacy, plannerRaw); err == nil || err.Error() != "daily planner differs from the selected Word source rows" {
+		t.Fatalf("generic legacy planner gap accepted under hold: %v", err)
+	}
+	planner := n.Books[0].Modules["B1-49"]
+	if len(planner.Blocks) != 0 || len(planner.Entries) != 0 || planner.Gap == "" {
+		t.Fatal("held legacy planner gap must not claim planner rows")
+	}
+	found := false
+	for _, node := range doc.Nodes {
+		if node.Module != nil && node.Module.Code == "B1-49" {
+			node.Module.Content = planner
+			found = true
 		}
-		doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
-		if err != nil {
-			t.Fatal(err)
-		}
-		legacy := ReaderOptions{Book1: &set.Book1, Book1SourceContract: Book1SourceLegacyUnbound}
-		var out bytes.Buffer
-		if err := RenderReaderHTML(&out, doc, legacy); err != nil || out.Len() == 0 {
-			t.Fatalf("source-free legacy reader failed: %v", err)
-		}
-		prepared, err := PrepareParentReader(doc, legacy)
-		if err != nil {
-			t.Fatal(err)
-		}
-		audit, err := PreparedToiletSelection(prepared, legacy)
-		if err != nil || audit.State != "legacy_unbound" || audit.Effective {
-			t.Fatalf("source-free legacy audit differs: %+v %v", audit, err)
-		}
+	}
+	if !found {
+		t.Fatal("legacy planner destination missing")
+	}
+	if err := validatePlannerSource(doc, legacy, plannerRaw); err != nil {
+		t.Fatalf("same-generation held planner gap rejected: %v", err)
+	}
+	var out bytes.Buffer
+	if err := RenderReaderHTML(&out, doc, legacy); err != nil || out.Len() == 0 {
+		t.Fatalf("held legacy planner gap reader failed: %v", err)
 	}
 }
 
 func TestToiletMedicalLegacyRejectsEntryClaim(t *testing.T) {
 	for _, held := range []bool{false, true} {
-		s, set := responsiveFixture(t)
+		s, set := toiletMedicalFixture(t)
 		if held {
-			set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+			toiletMedicalHold(t, &s, &set)
 		}
-		n := NativeBindings(s, set)
+		n := toiletMedicalBindings(t, s, set)
 		module := n.Books[0].Modules["B1-01"]
 		module.Entries = append(module.Entries, bookdocx.Entry{ID: "claimed-source", Blocks: []bookdocx.Block{toiletMedicalBlocks("B1-37", toiletMedicalSelection{Training: true})[0]}})
 		n.Books[0].Modules["B1-01"] = module
@@ -764,7 +875,7 @@ func TestToiletMedicalLegacyRejectsEntryClaim(t *testing.T) {
 			t.Fatalf("legacy HTML entry guard did not reject the claim: %v", err)
 		}
 		result, err := RenderReader(context.Background(), n.Books[0], legacy)
-		if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || !strings.Contains(err.Error(), "cannot bind to an entry") {
+		if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" || !strings.Contains(err.Error(), "cannot bind to an entry") {
 			t.Fatalf("legacy reader entry guard did not reject the claim: %v", err)
 		}
 	}
@@ -772,14 +883,14 @@ func TestToiletMedicalLegacyRejectsEntryClaim(t *testing.T) {
 
 func TestToiletMedicalDynamicProviderLabels(t *testing.T) {
 	for _, held := range []bool{false, true} {
-		s, set := responsiveFixture(t)
+		s, set := toiletMedicalFixture(t)
 		set.Book1.ToiletTrainingSelected = true
 		set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Caregiver choice", Purpose: "See B2-01 for context", Domains: []DailyDomain{{ID: "DL-TOIL-01", Domain: "Readiness"}}}}
 		if held {
-			set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+			toiletMedicalHold(t, &s, &set)
 		}
-		options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en"}
-		n := NativeBindings(s, set)
+		n := toiletMedicalBindings(t, s, set)
+		options := toiletMedicalReaderOptions(set, n)
 		doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 		if err != nil {
 			t.Fatal(err)
@@ -802,26 +913,33 @@ func TestToiletMedicalSelectedTranslationUnavailable(t *testing.T) {
 	for _, language := range []string{"bn", "hi"} {
 		for _, topic := range []string{"training", "constipation", "bedwetting"} {
 			t.Run(language+"/"+topic, func(t *testing.T) {
-				s, set := responsiveFixture(t)
+				s, set := toiletMedicalFixture(t)
 				set.Book1.Metadata.Language, s.LanguageID = language, language
+				toiletMedicalLanguage(&set, language)
 				set.Book1.ToiletTrainingSelected = topic == "training"
 				set.Book1.ConstipationSelected = topic == "constipation"
 				set.Book1.BedWettingSelected = topic == "bedwetting"
-				n := NativeBindings(s, set)
+				n := toiletMedicalBindings(t, s, set)
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: language}
+				options := toiletMedicalReaderOptions(set, n)
+				if err := validateToiletMedicalSource(doc, options); err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" {
+					t.Fatalf("toilet source language guard: %v", err)
+				}
+				if _, err := parentLegacyToiletMedicalForms(set.Book1, true); err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" {
+					t.Fatalf("legacy toilet source language guard: %v", err)
+				}
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, doc, options); err == nil || native.Len() != 0 || !strings.Contains(err.Error(), "unavailable in this language") {
+				if err := RenderReaderHTML(&native, doc, options); err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" || native.Len() != 0 {
 					t.Fatalf("native source language accepted: %v", err)
 				}
 				result, err := RenderReader(context.Background(), n.Books[0], options)
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
+				if err == nil || err.Error() != "selected toilet or medical source is unavailable in this language" || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" {
 					t.Fatal("reader accepted unavailable source language")
 				}
-				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || legacy.Len() != 0 || !strings.Contains(err.Error(), "unavailable in this language") {
+				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || err.Error() != fmt.Sprintf("fixed observation source and its gap have no approved translation for %s", language) || legacy.Len() != 0 {
 					t.Fatalf("legacy source language accepted: %v", err)
 				}
 				if _, err := parentLegacyToiletMedicalForms(set.Book1, false); err != nil {
@@ -835,16 +953,19 @@ func TestToiletMedicalSelectedTranslationUnavailable(t *testing.T) {
 func TestToiletMedicalExcludedRecordedTracker(t *testing.T) {
 	for _, block := range []string{"B1-017", "B1-023", "B1-024"} {
 		t.Run(block, func(t *testing.T) {
-			s, set := responsiveFixture(t)
+			s, set := toiletMedicalFixture(t)
 			set.Book1.Sections = []Section{{BlockID: block, Trackers: []TrackerSpec{{Columns: []string{"Observation"}, Prefilled: [][]string{{"recorded observation"}}}}}}
 			before, _ := json.Marshal(set)
-			n := NativeBindings(s, set)
+			n := toiletMedicalBindings(t, s, set)
 			doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 			if err != nil {
 				t.Fatal(err)
 			}
+			if err := validateToiletMedicalSource(doc, toiletMedicalReaderOptions(set, n)); err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") {
+				t.Fatalf("recorded tracker guard: %v", err)
+			}
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || native.Len() != 0 {
+			if err := RenderReaderHTML(&native, doc, toiletMedicalReaderOptions(set, n)); err == nil || native.Len() != 0 {
 				t.Fatal("native accepted an excluded recorded tracker")
 			}
 			if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || legacy.Len() != 0 {
@@ -859,11 +980,11 @@ func TestToiletMedicalExcludedRecordedTracker(t *testing.T) {
 }
 
 func TestToiletMedicalRecordedTrackerDoesNotDisappear(t *testing.T) {
-	s, set := responsiveFixture(t)
+	s, set := toiletMedicalFixture(t)
 	set.Book1.ToiletTrainingSelected = true
 	set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training", Trackers: []TrackerSpec{{Title: "Recorded tracker", Columns: []string{"Date", "Observation"}, Prefilled: [][]string{{"2026-01-02", "recorded observation"}}}}}}
 	before, _ := json.Marshal(set)
-	n := NativeBindings(s, set)
+	n := toiletMedicalBindings(t, s, set)
 	if !strings.Contains(strings.Join(n.Omissions[0], " "), "Recorded tracker values") {
 		t.Fatal("record mapping gap missing")
 	}
@@ -871,8 +992,11 @@ func TestToiletMedicalRecordedTrackerDoesNotDisappear(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := validateToiletMedicalSource(doc, toiletMedicalReaderOptions(set, n)); err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") {
+		t.Fatalf("recorded tracker guard: %v", err)
+	}
 	var native, legacy bytes.Buffer
-	if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || native.Len() != 0 {
+	if err := RenderReaderHTML(&native, doc, toiletMedicalReaderOptions(set, n)); err == nil || native.Len() != 0 {
 		t.Fatal("native accepted unmapped recorded tracker")
 	}
 	if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err == nil || legacy.Len() != 0 {
@@ -896,18 +1020,18 @@ func TestToiletMedicalBranchPreparedHeadings(t *testing.T) {
 	} {
 		for _, held := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/held=%t", tc.name, held), func(t *testing.T) {
-				s, set := responsiveFixture(t)
+				s, set := toiletMedicalFixture(t)
 				set.Book1.ConstipationSelected, set.Book1.BedWettingSelected = tc.bowel, tc.urinary
 				if held {
-					set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+					toiletMedicalHold(t, &s, &set)
 				}
-				n := NativeBindings(s, set)
+				n := toiletMedicalBindings(t, s, set)
 				before, _ := json.Marshal(n.Books[0])
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
-				opts := ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}
+				opts := toiletMedicalReaderOptions(set, n)
 				if err := validateToiletMedicalSource(doc, opts); err != nil {
 					t.Fatal(err)
 				}
@@ -994,18 +1118,18 @@ func TestToiletMedicalEntireSourceRequired(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		for _, mode := range []string{"whole-module", "whole-source", "source-and-marker", "wrong-book", "wrong-language"} {
 			t.Run(fmt.Sprintf("held=%t/%s", held, mode), func(t *testing.T) {
-				s, set := responsiveFixture(t)
+				s, set := toiletMedicalFixture(t)
 				set.Book1.ToiletTrainingSelected = true
 				if held {
-					set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+					toiletMedicalHold(t, &s, &set)
 				}
-				n := NativeBindings(s, set)
+				n := toiletMedicalBindings(t, s, set)
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
 				var out bytes.Buffer
-				if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+				if err := RenderReaderHTML(&out, doc, toiletMedicalReaderOptions(set, n)); err != nil {
 					t.Fatalf("positive control: %v", err)
 				}
 				req := n.Books[0]
@@ -1052,12 +1176,15 @@ func TestToiletMedicalEntireSourceRequired(t *testing.T) {
 						req.Version = ""
 					}
 				}
+				if err := validateToiletMedicalSource(doc, toiletMedicalReaderOptions(set, n)); err == nil {
+					t.Fatal("toilet guard accepted missing source")
+				}
 				out.Reset()
-				if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+				if err := RenderReaderHTML(&out, doc, toiletMedicalReaderOptions(set, n)); err == nil || out.Len() != 0 {
 					t.Fatal("HTML accepted missing source")
 				}
-				result, err := RenderReader(context.Background(), req, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"})
-				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil {
+				result, err := RenderReader(context.Background(), req, toiletMedicalReaderOptions(set, n))
+				if err == nil || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.PreparedDocument != nil || result.RawDocument != nil || result.LayoutVersion != "" {
 					t.Fatal("reader accepted missing source")
 				}
 			})
@@ -1069,18 +1196,18 @@ func TestToiletMedicalNativeLegacyAndDrift(t *testing.T) {
 	for _, selected := range []bool{false, true} {
 		for _, held := range []bool{false, true} {
 			t.Run(fmt.Sprintf("selected=%t/held=%t", selected, held), func(t *testing.T) {
-				s, set := responsiveFixture(t)
+				s, set := toiletMedicalFixture(t)
 				set.Book1.ToiletTrainingSelected, set.Book1.ConstipationSelected = selected, true
 				set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training"}, {BlockID: "B1-024", TemplateID: "B1-DAILY-01", Title: "Night dryness"}, {BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Bowel record"}}
 				if held {
-					set.Book1.RecipeHold = &models.RecipeHold{Message: "HELD CONTEXT"}
+					toiletMedicalHold(t, &s, &set)
 				}
-				n := NativeBindings(s, set)
+				n := toiletMedicalBindings(t, s, set)
 				doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 				if err != nil {
 					t.Fatal(err)
 				}
-				audit, err := toiletMedicalPreparedAudit(t, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"})
+				audit, err := toiletMedicalPreparedAudit(t, doc, toiletMedicalReaderOptions(set, n))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1088,7 +1215,7 @@ func TestToiletMedicalNativeLegacyAndDrift(t *testing.T) {
 					t.Fatalf("audit=%+v", audit)
 				}
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err != nil {
+				if err := RenderReaderHTML(&native, doc, toiletMedicalReaderOptions(set, n)); err != nil {
 					t.Fatal(err)
 				}
 				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
@@ -1150,8 +1277,11 @@ func TestToiletMedicalNativeLegacyAndDrift(t *testing.T) {
 					case "filled":
 						target.Content.Blocks[idx].Table.Rows[1][0] = "invented value"
 					}
+					if err := validateToiletMedicalSource(changed, toiletMedicalReaderOptions(set, n)); err == nil {
+						t.Errorf("%s drift escaped toilet guard", mutation)
+					}
 					var out bytes.Buffer
-					if err := RenderReaderHTML(&out, changed, ReaderOptions{Book1: &set.Book1, ExpectedBook: 1, ExpectedLanguage: "en"}); err == nil || out.Len() != 0 {
+					if err := RenderReaderHTML(&out, changed, toiletMedicalReaderOptions(set, n)); err == nil || out.Len() != 0 {
 						t.Errorf("%s drift was not rejected atomically", mutation)
 					}
 				}

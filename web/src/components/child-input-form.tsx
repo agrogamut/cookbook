@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBookPhoto } from "@/hooks/use-book-photo";
 import { useInputReferences } from "@/hooks/use-input-references";
 import { ConditionDetails, emptyTiming, type ConditionTiming } from "@/components/condition-details";
+import { PlannerRowSelector } from "@/components/planner-row-selector";
 import { ChoiceField } from "@/components/choice-field";
 import { AllergenDetails } from "@/components/allergen-details";
 import { SuspectedAllergenFieldset } from "@/components/suspected-allergen-fieldset";
@@ -201,6 +202,11 @@ export function ChildInputForm({
   const [openSections, setOpenSections] = useState(["child", "practice", "allergies"]);
   const [specialCare, setSpecialCare] = useState("");
   const [clinicalMarker, setClinicalMarker] = useState("");
+  const [plannerRows, setPlannerRows] = useState<string[]>([]);
+  const [toiletTrainingSelected, setToiletTrainingSelected] = useState(false);
+  const [foodRefusalSelected, setFoodRefusalSelected] = useState(false);
+  const [bedWettingSelected, setBedWettingSelected] = useState(false);
+  const [recoverySelected, setRecoverySelected] = useState(false);
   const [clinicalFlags, setClinicalFlags] = useState<Record<string, string>>({});
   const [growth, setGrowth] = useState<GrowthRow[]>([]);
   const frontPhoto = useBookPhoto();
@@ -211,7 +217,7 @@ export function ChildInputForm({
 
   useEffect(() => { onDraftChange?.(); }, [onDraftChange, name, dob, caseId, motherName,
     sex, language, region, cuisine, diet, vegan, religiousRestriction, budget, maxPrep,
-    maxCook, confirmed, suspected, loadedAllergens, loadedConditions, conditionTiming, specialCare, clinicalMarker,
+    maxCook, confirmed, suspected, loadedAllergens, loadedConditions, conditionTiming, specialCare, clinicalMarker, plannerRows, toiletTrainingSelected, foodRefusalSelected, bedWettingSelected, recoverySelected,
     clinicalFlags, growth, frontPhoto.photo, frontPhoto.caption, backPhoto.photo,
     backPhoto.caption, prescription.photo, prescription.caption]);
 
@@ -297,6 +303,11 @@ export function ChildInputForm({
       ) as GrowthRow));
       setAttachmentNotice("Attachments and captions were cleared for the selected saved child. Select documents for this child.");
     }
+    setPlannerRows([]);
+    setToiletTrainingSelected(false);
+    setFoodRefusalSelected(false);
+    setBedWettingSelected(false);
+    setRecoverySelected(false);
     setLoadedChildID(childID);
     justLoadedRef.current = true;
     setName(p.display_name ?? "");
@@ -323,6 +334,11 @@ export function ChildInputForm({
   }
 
   function differentChild() {
+    setPlannerRows([]);
+    setToiletTrainingSelected(false);
+    setFoodRefusalSelected(false);
+    setBedWettingSelected(false);
+    setRecoverySelected(false);
     onChildReplacement?.();
     setClinicalMarker("");
     loadSequence.current++;
@@ -436,6 +452,11 @@ export function ChildInputForm({
     const input: GenerateInput = {
       child_id: loadedChildID || undefined,
       clinical_marker: clinicalMarker || undefined,
+      planner_rows: plannerRows.length ? plannerRows : undefined,
+      toilet_training_selected: toiletTrainingSelected || undefined,
+      food_refusal_selected: foodRefusalSelected || undefined,
+      bed_wetting_selected: bedWettingSelected || undefined,
+      recovery_selected: recoverySelected || undefined,
       date_of_birth: dob,
       display_name: name || undefined,
       case_id: caseId || undefined,
@@ -688,6 +709,31 @@ export function ChildInputForm({
                 <ConditionDetails key={field} field={field} value={value} timing={conditionTiming[field] ?? emptyTiming}
                   onChange={(timing) => setConditionTiming((current) => ({ ...current, [field]: timing }))} />
               ))}
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="forms">
+            <SectionTrigger label="Optional blank forms" summary={plannerRows.length || toiletTrainingSelected || foodRefusalSelected || bedWettingSelected || recoverySelected ? `${plannerRows.length} planner rows; ${[toiletTrainingSelected, foodRefusalSelected, bedWettingSelected, recoverySelected].filter(Boolean).length} topics` : "None selected"} />
+            <AccordionContent className="space-y-3">
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" checked={toiletTrainingSelected} onChange={(event) => setToiletTrainingSelected(event.target.checked)} />
+                <span>Include toilet-training guidance and forms for this generation</span>
+              </label>
+              <p className="text-xs text-muted-foreground">This independent choice does not record readiness or training progress. Selecting a planner toilet-log row does not select toilet training.</p>
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" checked={foodRefusalSelected} onChange={(event) => setFoodRefusalSelected(event.target.checked)} />
+                <span>Include picky-eating / food-refusal forms for this generation</span>
+              </label>
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" checked={bedWettingSelected} onChange={(event) => setBedWettingSelected(event.target.checked)} />
+                <span>Include the bed-wetting topic for this generation</span>
+              </label>
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" checked={recoverySelected} onChange={(event) => setRecoverySelected(event.target.checked)} />
+                <span>Include recovery information for this generation</span>
+              </label>
+              <p className="text-xs text-muted-foreground">These topic choices do not establish a diagnosis, prescription or completed assessment.</p>
+              <PlannerRowSelector value={plannerRows} onChange={setPlannerRows} />
             </AccordionContent>
           </AccordionItem>
 
