@@ -1,0 +1,589 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "document_xml_sha256": "adfd2cf61caee3ab553f8dcde2ab1d8b28310767ba216f8e7ea1073ef7a113e7",
+  "blocks": [
+    {
+      "d": 1250,
+      "kind": "p",
+      "text": "1. Purpose of the Daily Planner"
+    },
+    {
+      "d": 1251,
+      "kind": "p",
+      "text": "A structured daily routine helps parents organise a child's meals, beverages, physical activity, toilet habits, oral hygiene, medication and sleep."
+    },
+    {
+      "d": 1252,
+      "kind": "p",
+      "text": "This planner brings the child's daily care activities into one place. It also helps parents identify missed activities, changes in routine and areas that may need additional attention."
+    },
+    {
+      "d": 1253,
+      "kind": "p",
+      "text": "The schedule should remain flexible and suitable for the child's age, school timings, appetite, activity level and individual care requirements."
+    },
+    {
+      "d": 1254,
+      "kind": "p",
+      "text": "2. Daily Schedule"
+    },
+    {
+      "d": 1255,
+      "kind": "tbl",
+      "text": "TimeActivityPlanned detailsCompleted / Actual detailsEarly morningWake-upMorningToilet / hygieneMorningBrushingBreakfastMealMid-morningBeverage / snackLate morningActivity / playAfternoonLunchAfternoonRest / napEveningBeverage / snackEveningPhysical activity / playEveningToilet routineDinnerMealNightBrushingBedtimeSleep routine",
+      "table": 81,
+      "rows": [
+        [
+          "Time",
+          "Activity",
+          "Planned details",
+          "Completed / Actual details"
+        ],
+        [
+          "Early morning",
+          "Wake-up",
+          "",
+          ""
+        ],
+        [
+          "Morning",
+          "Toilet / hygiene",
+          "",
+          ""
+        ],
+        [
+          "Morning",
+          "Brushing",
+          "",
+          ""
+        ],
+        [
+          "Breakfast",
+          "Meal",
+          "",
+          ""
+        ],
+        [
+          "Mid-morning",
+          "Beverage / snack",
+          "",
+          ""
+        ],
+        [
+          "Late morning",
+          "Activity / play",
+          "",
+          ""
+        ],
+        [
+          "Afternoon",
+          "Lunch",
+          "",
+          ""
+        ],
+        [
+          "Afternoon",
+          "Rest / nap",
+          "",
+          ""
+        ],
+        [
+          "Evening",
+          "Beverage / snack",
+          "",
+          ""
+        ],
+        [
+          "Evening",
+          "Physical activity / play",
+          "",
+          ""
+        ],
+        [
+          "Evening",
+          "Toilet routine",
+          "",
+          ""
+        ],
+        [
+          "Dinner",
+          "Meal",
+          "",
+          ""
+        ],
+        [
+          "Night",
+          "Brushing",
+          "",
+          ""
+        ],
+        [
+          "Bedtime",
+          "Sleep routine",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1256,
+      "kind": "p",
+      "text": "Parents can add or remove rows according to the child's age and daily schedule."
+    },
+    {
+      "d": 1257,
+      "kind": "p",
+      "text": "3. Meal and Beverage Record"
+    },
+    {
+      "d": 1258,
+      "kind": "tbl",
+      "text": "Meal / timeFood offeredApproximate quantity consumedBeverageObservationsBreakfastMid-morningLunchEvening snackDinnerOther",
+      "table": 82,
+      "rows": [
+        [
+          "Meal / time",
+          "Food offered",
+          "Approximate quantity consumed",
+          "Beverage",
+          "Observations"
+        ],
+        [
+          "Breakfast",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Mid-morning",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Lunch",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Evening snack",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Dinner",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Other",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1259,
+      "kind": "p",
+      "text": "Record foods and beverages actually consumed. Do not force the child to finish a prescribed or planned portion."
+    },
+    {
+      "d": 1260,
+      "kind": "p",
+      "text": "4. Physical Activity and Play Record"
+    },
+    {
+      "d": 1261,
+      "kind": "tbl",
+      "text": "TimeActivityDurationIndoor / OutdoorParent observations",
+      "table": 83,
+      "rows": [
+        [
+          "Time",
+          "Activity",
+          "Duration",
+          "Indoor / Outdoor",
+          "Parent observations"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1262,
+      "kind": "p",
+      "text": "Include active play, outdoor movement, age-appropriate exercises and quiet activities as appropriate."
+    },
+    {
+      "d": 1263,
+      "kind": "p",
+      "text": "5. Toilet and Hygiene Record"
+    },
+    {
+      "d": 1264,
+      "kind": "tbl",
+      "text": "ActivityPlanned timeCompletedObservationsMorning toilet routineDaytime toilet visitsBowel movementEvening toilet routineHandwashingNight-time toilet visit, if applicable",
+      "table": 84,
+      "rows": [
+        [
+          "Activity",
+          "Planned time",
+          "Completed",
+          "Observations"
+        ],
+        [
+          "Morning toilet routine",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Daytime toilet visits",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Bowel movement",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Evening toilet routine",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Handwashing",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Night-time toilet visit, if applicable",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1265,
+      "kind": "p",
+      "text": "Record accidents, discomfort, constipation or urinary symptoms separately when relevant."
+    },
+    {
+      "d": 1266,
+      "kind": "p",
+      "text": "6. Oral Hygiene Record"
+    },
+    {
+      "d": 1267,
+      "kind": "tbl",
+      "text": "ActivityCompletedObservationsMorning brushingNight-time brushingCaregiver supervisionDentist-recommended oral care",
+      "table": 85,
+      "rows": [
+        [
+          "Activity",
+          "Completed",
+          "Observations"
+        ],
+        [
+          "Morning brushing",
+          "",
+          ""
+        ],
+        [
+          "Night-time brushing",
+          "",
+          ""
+        ],
+        [
+          "Caregiver supervision",
+          "",
+          ""
+        ],
+        [
+          "Dentist-recommended oral care",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1268,
+      "kind": "p",
+      "text": "7. Medicine and Supplement Record"
+    },
+    {
+      "d": 1269,
+      "kind": "p",
+      "text": "Use this section only for medicines or supplements prescribed or approved by the child's healthcare professional."
+    },
+    {
+      "d": 1270,
+      "kind": "tbl",
+      "text": "Medicine / supplementPrescribed doseScheduled timeActual time givenGiven byRemarks",
+      "table": 86,
+      "rows": [
+        [
+          "Medicine / supplement",
+          "Prescribed dose",
+          "Scheduled time",
+          "Actual time given",
+          "Given by",
+          "Remarks"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1271,
+      "kind": "p",
+      "text": "Important medication precautions:"
+    },
+    {
+      "d": 1272,
+      "kind": "p",
+      "text": "Follow the prescription and the medicine label exactly."
+    },
+    {
+      "d": 1273,
+      "kind": "p",
+      "text": "Record the prescribed dose and actual administration separately."
+    },
+    {
+      "d": 1274,
+      "kind": "p",
+      "text": "Do not independently change the dose, frequency or duration."
+    },
+    {
+      "d": 1275,
+      "kind": "p",
+      "text": "Do not give an additional dose if a dose is missed or vomited without checking the appropriate medical instructions."
+    },
+    {
+      "d": 1276,
+      "kind": "p",
+      "text": "Keep medicines out of children's reach."
+    },
+    {
+      "d": 1277,
+      "kind": "p",
+      "text": "Record any suspected adverse reaction and contact the healthcare professional for advice."
+    },
+    {
+      "d": 1278,
+      "kind": "p",
+      "text": "8. Sleep Record"
+    },
+    {
+      "d": 1279,
+      "kind": "tbl",
+      "text": "Sleep detailTime / observationWake-up timeMorning napAfternoon napOther daytime sleepNight-time bedtimeNight-time awakeningsTotal sleep in 24 hours",
+      "table": 87,
+      "rows": [
+        [
+          "Sleep detail",
+          "Time / observation"
+        ],
+        [
+          "Wake-up time",
+          ""
+        ],
+        [
+          "Morning nap",
+          ""
+        ],
+        [
+          "Afternoon nap",
+          ""
+        ],
+        [
+          "Other daytime sleep",
+          ""
+        ],
+        [
+          "Night-time bedtime",
+          ""
+        ],
+        [
+          "Night-time awakenings",
+          ""
+        ],
+        [
+          "Total sleep in 24 hours",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1280,
+      "kind": "p",
+      "text": "9. Daily Parent Review"
+    },
+    {
+      "d": 1281,
+      "kind": "p",
+      "text": "At the end of the day, record any important observations."
+    },
+    {
+      "d": 1282,
+      "kind": "tbl",
+      "text": "Review areaParent observationsAppetite and food acceptanceBeverage intakePhysical activity and playBowel and urinary habitsOral hygieneMedicines or supplements givenSleep qualityUnusual symptoms or concernsFollow-up required",
+      "table": 88,
+      "rows": [
+        [
+          "Review area",
+          "Parent observations"
+        ],
+        [
+          "Appetite and food acceptance",
+          ""
+        ],
+        [
+          "Beverage intake",
+          ""
+        ],
+        [
+          "Physical activity and play",
+          ""
+        ],
+        [
+          "Bowel and urinary habits",
+          ""
+        ],
+        [
+          "Oral hygiene",
+          ""
+        ],
+        [
+          "Medicines or supplements given",
+          ""
+        ],
+        [
+          "Sleep quality",
+          ""
+        ],
+        [
+          "Unusual symptoms or concerns",
+          ""
+        ],
+        [
+          "Follow-up required",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1283,
+      "kind": "p",
+      "text": "10. Daily Completion Summary"
+    },
+    {
+      "d": 1284,
+      "kind": "tbl",
+      "text": "Daily activityCompleted / Partially completed / Not completedMeals recordedBeverages recordedPhysical activity recordedToilet routine recordedMorning brushingNight-time brushingPrescribed medicines recordedSleep recorded",
+      "table": 89,
+      "rows": [
+        [
+          "Daily activity",
+          "Completed / Partially completed / Not completed"
+        ],
+        [
+          "Meals recorded",
+          ""
+        ],
+        [
+          "Beverages recorded",
+          ""
+        ],
+        [
+          "Physical activity recorded",
+          ""
+        ],
+        [
+          "Toilet routine recorded",
+          ""
+        ],
+        [
+          "Morning brushing",
+          ""
+        ],
+        [
+          "Night-time brushing",
+          ""
+        ],
+        [
+          "Prescribed medicines recorded",
+          ""
+        ],
+        [
+          "Sleep recorded",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1285,
+      "kind": "p",
+      "text": "Parent reminder: The daily planner is a monitoring tool, not a rigid timetable. Adapt it to the child's needs and follow the personalised instructions provided by the healthcare team."
+    }
+  ]
+}

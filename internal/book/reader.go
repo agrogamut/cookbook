@@ -106,6 +106,7 @@ func validateReaderMaster(content bookdocx.ReaderDocument, options ReaderOptions
 }
 
 type ReaderResult struct {
+	RawDocument      *bookdocx.ReaderDocument `json:"-"`
 	PreparedDocument *bookdocx.ReaderDocument `json:"-"`
 	bookdocx.Result
 	HTML             []byte
@@ -178,24 +179,80 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if err := validateResponsiveSource(content, options); err != nil {
 		return ReaderResult{}, err
 	}
+	if err := validateToiletMedicalSource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateOralCareForms(content, options); err != nil {
+		return ReaderResult{}, err
+	}
 	if err := validateSwallowingSource(content); err != nil {
 		return ReaderResult{}, err
 	}
 	if err := validateGrowthLog(content); err != nil {
 		return ReaderResult{}, err
 	}
+	if err := validateDentalSource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateObservationSource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
 	if err := validateFeedingCueSource(content); err != nil {
 		return ReaderResult{}, err
 	}
-	content, err = PrepareParentReader(content, options)
+	if err := validateFixedMealtimeSource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	feedingClaims := fixedMealtimeClaims(content)
+	if err := validateSleepSource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	sleepBindings := sleepSourceBindings(content)
+	if err := validateBook1SafetySource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateFixedGuidance(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	fixedSourceBound := fixedGuidanceDocumentHasSource(content)
+	if err := validatePlannerSource(content, options, plannerRaw); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateBook1FixedDailySource(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	fixedDailyClaimed := fixedDailyDocumentClaimsSource(content)
+	rawContent := rawReaderSnapshot(content)
+	content, err = prepareObservationReader(content, options, PrepareParentReader)
 	if err != nil {
 		return ReaderResult{}, err
 	}
 	if err := validatePairedReferences(content.RecipeReferences, options); err != nil {
 		return ReaderResult{}, err
 	}
+	if err := validateFixedMealtimePrepared(content, options, feedingClaims); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateBook1SafetyProjection(content, options, true); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validatePreparedFixedGuidance(content, options, fixedSourceBound); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validatePreparedOralCareForms(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateToiletMedicalProjection(content, options, true); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validatePlannerSource(content, options, plannerPrepared); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateBook1FixedDailyPrepared(content, options, fixedDailyClaimed); err != nil {
+		return ReaderResult{}, err
+	}
 	var out bytes.Buffer
-	if err := renderPreparedParentHTML(&out, content, options); err != nil {
+	if err := renderPreparedParentHTML(&out, content, options, sleepBindings); err != nil {
 		return ReaderResult{}, err
 	}
 	meta, err := readerMetadata(content.Book, content.Language, options)
@@ -224,7 +281,13 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if err != nil {
 		return ReaderResult{}, err
 	}
-	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, PreparedDocument: &content, DOCXAvailability: availability, SourceDOCXSHA256: sourceHash, SourceDOCXBytes: sourceBytes}, nil
+	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, RawDocument: &rawContent, PreparedDocument: &content, DOCXAvailability: availability, SourceDOCXSHA256: sourceHash, SourceDOCXBytes: sourceBytes}, nil
+}
+
+func rawReaderSnapshot(content bookdocx.ReaderDocument) bookdocx.ReaderDocument {
+	content.DOCX = nil
+	content.Omissions = append([]bookdocx.Omission(nil), content.Omissions...)
+	return content
 }
 
 func readerMetadata(book int, language string, options ReaderOptions) (Metadata, error) {
@@ -262,26 +325,99 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 	if err := validateResponsiveSource(content, options); err != nil {
 		return err
 	}
+	if err := validateToiletMedicalSource(content, options); err != nil {
+		return err
+	}
+	if err := validateOralCareForms(content, options); err != nil {
+		return err
+	}
 	if err := validateSwallowingSource(content); err != nil {
 		return err
 	}
 	if err := validateGrowthLog(content); err != nil {
 		return err
 	}
+	if err := validateDentalSource(content, options); err != nil {
+		return err
+	}
+	if err := validateObservationSource(content, options); err != nil {
+		return err
+	}
 	if err := validateFeedingCueSource(content); err != nil {
 		return err
 	}
-	prepared, err := PrepareParentReader(content, options)
+	if err := validateFixedMealtimeSource(content, options); err != nil {
+		return err
+	}
+	feedingClaims := fixedMealtimeClaims(content)
+	if err := validateSleepSource(content, options); err != nil {
+		return err
+	}
+	sleepBindings := sleepSourceBindings(content)
+	if err := validateBook1SafetySource(content, options); err != nil {
+		return err
+	}
+	if err := validateFixedGuidance(content, options); err != nil {
+		return err
+	}
+	fixedSourceBound := fixedGuidanceDocumentHasSource(content)
+	if err := validatePlannerSource(content, options, plannerRaw); err != nil {
+		return err
+	}
+	if err := validateBook1FixedDailySource(content, options); err != nil {
+		return err
+	}
+	fixedDailyClaimed := fixedDailyDocumentClaimsSource(content)
+	prepared, err := prepareObservationReader(content, options, PrepareParentReader)
 	if err != nil {
 		return err
 	}
 	if err := validatePairedReferences(prepared.RecipeReferences, options); err != nil {
 		return err
 	}
-	return renderPreparedParentHTML(w, prepared, options)
+	if err := validateFixedMealtimePrepared(prepared, options, feedingClaims); err != nil {
+		return err
+	}
+	if err := validateBook1SafetyProjection(prepared, options, true); err != nil {
+		return err
+	}
+	if err := validatePreparedFixedGuidance(prepared, options, fixedSourceBound); err != nil {
+		return err
+	}
+	if err := validatePreparedOralCareForms(prepared, options); err != nil {
+		return err
+	}
+	if err := validateToiletMedicalProjection(prepared, options, true); err != nil {
+		return err
+	}
+	if err := validatePlannerSource(prepared, options, plannerPrepared); err != nil {
+		return err
+	}
+	if err := validateBook1FixedDailyPrepared(prepared, options, fixedDailyClaimed); err != nil {
+		return err
+	}
+	return renderPreparedParentHTML(w, prepared, options, sleepBindings)
 }
 
-func renderPreparedParentHTML(w io.Writer, content bookdocx.ReaderDocument, options ReaderOptions) error {
+func prepareObservationReader(content bookdocx.ReaderDocument, options ReaderOptions, prepare func(bookdocx.ReaderDocument, ReaderOptions) (bookdocx.ReaderDocument, error)) (bookdocx.ReaderDocument, error) {
+	claim := observationSourceClaimed(content)
+	prepared, err := prepare(content, options)
+	if err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
+	if err := validatePreparedObservationSource(prepared, options, claim); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
+	return prepared, nil
+}
+
+func renderPreparedParentHTML(w io.Writer, content bookdocx.ReaderDocument, options ReaderOptions, sleepBindings [2]bool) error {
+	if err := validateDentalSource(content, options); err != nil {
+		return err
+	}
+	if err := validatePreparedSleepBindings(content, options, sleepBindings); err != nil {
+		return err
+	}
 	var out bytes.Buffer
 	if err := renderReaderDocument(&out, content, options); err != nil {
 		return err
@@ -369,7 +505,11 @@ func renderReaderDocument(w io.Writer, content bookdocx.ReaderDocument, options 
 	} else if utf8.RuneCountInString(name) > 20 {
 		bookClass += " reader-cover-long-name"
 	}
-	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay) + swallowingReaderCSS + growthLogCSS + feedingCueReaderCSS + string(presentation)), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
+	sleepCSS := ""
+	if content.Book == 1 {
+		sleepCSS = sleepSourceCSS
+	}
+	render := renderContext{Metadata: meta, BookClass: bookClass, CSS: template.CSS(string(css) + "\n" + string(overlay) + swallowingReaderCSS + growthLogCSS + feedingCueReaderCSS + sleepCSS + string(presentation)), FontFaces: fontFacesCSS, Watermark: watermarkDataURI, Data: view}
 	if err = t.ExecuteTemplate(w, "base.html", render); err != nil {
 		return fmt.Errorf("render reader: %w", err)
 	}
@@ -500,10 +640,28 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 			readerFixedTable(&out, *t, nil)
 		}
 		if m := n.Module; m != nil {
+			if readerFixedMealtimeModule(&out, *m, copy, context) {
+				continue
+			}
+			if readerSleepForms(&out, *m, copy, context) {
+				continue
+			}
+			if readerDentalSource(&out, *m, copy, context) {
+				continue
+			}
+			if readerPlannerModule(&out, *m, copy, context) {
+				continue
+			}
+			if readerBook1SafetySourceModule(&out, *m, copy, context) {
+				continue
+			}
 			if readerGrowthLog(&out, *m, copy, context) {
 				continue
 			}
 			if readerFeedingCueModule(&out, *m, copy, context) {
+				continue
+			}
+			if readerOralCareForms(&out, *m, copy, context) {
 				continue
 			}
 			if readerSwallowingModule(&out, *m, copy, context) {
@@ -518,7 +676,7 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 				title.WriteString(readerRuns(p.Paragraph))
 			}
 			heading := "<span" + readerSlotAttributes(m.Code+".title", "module-title") + ">" + title.String() + "</span>"
-			if pairIndex {
+			if pairIndex && len(fixedGuidanceParts(m.Content.Blocks)) == 0 {
 				heading = "Recipe links"
 			}
 			out.WriteString(`<section class="reader-module" data-module="` + html.EscapeString(m.Code) + `"` + readerSlotAttributes(m.Code, "module") + `>`)
@@ -527,6 +685,10 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 				readerRow(&out, "<p"+readerSlotAttributes(m.Code+".output.gap", "gap")+">"+html.EscapeString(m.Content.Gap)+"</p>")
 			}
 			if pairIndex {
+				if blocks := fixedGuidanceParts(m.Content.Blocks); len(blocks) != 0 {
+					readerBlocks(&out, blocks, m.Code, copy, context)
+					readerRow(&out, "<h4>Recipe links</h4>")
+				}
 				readerPairIndex(&out, d.RecipeReferences)
 			} else {
 				readerBlocks(&out, m.Content.Blocks, m.Code, copy, context)
@@ -650,6 +812,24 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 	}
 	for i := 0; i < len(blocks); i++ {
 		b := blocks[i]
+		if strings.HasPrefix(b.Source, book1FixedDailyPrefix) {
+			if book1FixedDailyHeading(b) && i+1 < len(blocks) && blocks[i+1].Table != nil && strings.HasPrefix(blocks[i+1].Source, book1FixedDailyPrefix) {
+				readerFixedDailyBlock(out, blocks[i+1], *b.Paragraph)
+				i++
+			} else {
+				readerFixedDailyBlock(out, b)
+			}
+			continue
+		}
+		if readerToiletMedicalForm(out, blocks[i:]) {
+			i++
+			continue
+		}
+		if content, count := observationDisplay(blocks[i:]); count > 0 {
+			readerRow(out, content)
+			i += count - 1
+			continue
+		}
 		if section, ok := strings.CutPrefix(b.Role, "recipe-section-"); ok {
 			if title := context.recipeTitles["B2-"+section]; title != "" {
 				out.WriteString(`<tr class="reader-recipe-section"><td><h3>` + title + `</h3></td></tr>`)

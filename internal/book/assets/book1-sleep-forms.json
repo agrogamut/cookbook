@@ -1,0 +1,1063 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "part": "word/document.xml",
+  "blocks": [
+    {
+      "d": 1118,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "B1-47 | Sleep Requirement",
+      "runs": [
+        {
+          "Text": "B1-47 | Sleep Requirement",
+          "Bold": true
+        }
+      ],
+      "style": "Heading1"
+    },
+    {
+      "d": 1119,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "1. Why Sleep Matters",
+      "runs": [
+        {
+          "Text": "1. Why Sleep Matters",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1120,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Sleep supports a child's physical growth, brain development, memory, learning, emotional regulation and overall well-being. Adequate and regular sleep helps children remain attentive, active and comfortable throughout the day.",
+      "runs": [
+        {
+          "Text": "Sleep supports a child's physical growth, brain development, memory, learning, emotional regulation and overall well-being. Adequate and regular sleep helps children remain attentive, active and comfortable throughout the day."
+        }
+      ]
+    },
+    {
+      "d": 1121,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Sleep requirements change with age. Some children need slightly more or less sleep than others, but regularly falling outside the recommended range may require attention.",
+      "runs": [
+        {
+          "Text": "Sleep requirements change with age. Some children need slightly more or less sleep than others, but regularly falling outside the recommended range may require attention."
+        }
+      ]
+    },
+    {
+      "d": 1122,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "2. Recommended Sleep Duration by Age",
+      "runs": [
+        {
+          "Text": "2. Recommended Sleep Duration by Age",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1123,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "The following recommendations include daytime naps where applicable.",
+      "runs": [
+        {
+          "Text": "The following recommendations include daytime naps where applicable."
+        }
+      ]
+    },
+    {
+      "d": 1124,
+      "module": "B1-47",
+      "kind": "tbl",
+      "table": 72,
+      "rows": [
+        [
+          "Age group",
+          "Recommended sleep in 24 hours",
+          "General nap expectations"
+        ],
+        [
+          "6\u201311 months",
+          "12\u201316 hours",
+          "Usually 2 or more daytime naps"
+        ],
+        [
+          "12\u201323 months",
+          "11\u201314 hours",
+          "Usually 1\u20132 daytime naps; many transition to one nap"
+        ],
+        [
+          "2\u20133 years",
+          "11\u201314 hours",
+          "Usually 1 daytime nap, although some children begin to stop napping"
+        ],
+        [
+          "3\u20135 years",
+          "10\u201313 hours",
+          "Some children continue napping; others no longer need a regular nap"
+        ],
+        [
+          "6\u201310 years",
+          "9\u201312 hours",
+          "Most children do not need regular daytime naps"
+        ],
+        [
+          "10\u201313 years",
+          "9\u201312 hours for ages 10\u201312; 8\u201310 hours for age 13",
+          "Regular daytime naps are generally unnecessary"
+        ]
+      ]
+    },
+    {
+      "d": 1125,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Important: These are age-based recommendations, not fixed sleep schedules. The child's total sleep over 24 hours, daytime alertness, mood and functioning should all be considered.",
+      "runs": [
+        {
+          "Text": "Important:",
+          "Bold": true
+        },
+        {
+          "Text": " These are age-based recommendations, not fixed sleep schedules. The child's total sleep over 24 hours, daytime alertness, mood and functioning should all be considered."
+        }
+      ]
+    },
+    {
+      "d": 1126,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "3. Understanding Sleep Patterns",
+      "runs": [
+        {
+          "Text": "3. Understanding Sleep Patterns",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1127,
+      "module": "B1-47",
+      "kind": "tbl",
+      "table": 73,
+      "rows": [
+        [
+          "Sleep component",
+          "Description"
+        ],
+        [
+          "Night-time sleep",
+          "Main period of sleep during the night"
+        ],
+        [
+          "Daytime naps",
+          "Shorter periods of sleep during the day, especially in infants and toddlers"
+        ],
+        [
+          "Total sleep duration",
+          "Combined night-time sleep and daytime naps over 24 hours"
+        ],
+        [
+          "Sleep quality",
+          "Whether sleep is reasonably continuous and restorative"
+        ],
+        [
+          "Sleep regularity",
+          "Consistency in bedtime, wake-up time and daily sleep routine"
+        ]
+      ]
+    },
+    {
+      "d": 1128,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "4. Signs of Adequate Sleep",
+      "runs": [
+        {
+          "Text": "4. Signs of Adequate Sleep",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1129,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "A child who gets sufficient sleep generally:",
+      "runs": [
+        {
+          "Text": "A child who gets sufficient sleep generally:"
+        }
+      ]
+    },
+    {
+      "d": 1130,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Wakes reasonably refreshed.",
+      "runs": [
+        {
+          "Text": "Wakes reasonably refreshed."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1131,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Remains attentive and engaged during the day.",
+      "runs": [
+        {
+          "Text": "Remains attentive and engaged during the day."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1132,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Participates in age-appropriate activities.",
+      "runs": [
+        {
+          "Text": "Participates in age-appropriate activities."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1133,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Maintains a relatively stable mood.",
+      "runs": [
+        {
+          "Text": "Maintains a relatively stable mood."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1134,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Does not regularly fall asleep during normal daytime activities.",
+      "runs": [
+        {
+          "Text": "Does not regularly fall asleep during normal daytime activities."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1135,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "5. Signs of Possible Insufficient or Disturbed Sleep",
+      "runs": [
+        {
+          "Text": "5. Signs of Possible Insufficient or Disturbed Sleep",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1136,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Observe whether the child regularly experiences:",
+      "runs": [
+        {
+          "Text": "Observe whether the child regularly experiences:"
+        }
+      ]
+    },
+    {
+      "d": 1137,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Difficulty waking up.",
+      "runs": [
+        {
+          "Text": "Difficulty waking up."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1138,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Daytime sleepiness or frequent unintended naps.",
+      "runs": [
+        {
+          "Text": "Daytime sleepiness or frequent unintended naps."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1139,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Irritability, mood changes or excessive restlessness.",
+      "runs": [
+        {
+          "Text": "Irritability, mood changes or excessive restlessness."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1140,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Difficulty concentrating or learning.",
+      "runs": [
+        {
+          "Text": "Difficulty concentrating or learning."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1141,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Frequent night-time waking.",
+      "runs": [
+        {
+          "Text": "Frequent night-time waking."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1142,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Loud habitual snoring, gasping or pauses in breathing during sleep.",
+      "runs": [
+        {
+          "Text": "Loud habitual snoring, gasping or pauses in breathing during sleep."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1143,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Persistent concerns deserve discussion with a healthcare professional.",
+      "runs": [
+        {
+          "Text": "Persistent concerns deserve discussion with a healthcare professional."
+        }
+      ]
+    },
+    {
+      "d": 1144,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "6. Personalised Sleep Record",
+      "runs": [
+        {
+          "Text": "6. Personalised Sleep Record",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1145,
+      "module": "B1-47",
+      "kind": "tbl",
+      "table": 74,
+      "rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Usual bedtime",
+          ""
+        ],
+        [
+          "Usual wake-up time",
+          ""
+        ],
+        [
+          "Number of daytime naps",
+          ""
+        ],
+        [
+          "Average nap duration",
+          ""
+        ],
+        [
+          "Total sleep in 24 hours",
+          ""
+        ],
+        [
+          "Night-time awakenings",
+          ""
+        ],
+        [
+          "Sleep difficulties observed",
+          ""
+        ],
+        [
+          "Parent observations",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1146,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "7. Weekly Sleep Summary",
+      "runs": [
+        {
+          "Text": "7. Weekly Sleep Summary",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1147,
+      "module": "B1-47",
+      "kind": "tbl",
+      "table": 75,
+      "rows": [
+        [
+          "Day",
+          "Night-time sleep",
+          "Daytime naps",
+          "Total sleep",
+          "Sleep quality / observations"
+        ],
+        [
+          "Monday",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tuesday",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Wednesday",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Thursday",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Friday",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Saturday",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Sunday",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1148,
+      "module": "B1-47",
+      "kind": "p",
+      "text": "Parent reminder: Maintain a reasonably consistent sleep schedule. If your child regularly sleeps too little, appears excessively sleepy or has persistent sleep disturbances, seek professional advice.",
+      "runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true
+        },
+        {
+          "Text": " Maintain a reasonably consistent sleep schedule. If your child regularly sleeps too little, appears excessively sleepy or has persistent sleep disturbances, seek professional advice."
+        }
+      ]
+    },
+    {
+      "d": 1190,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "B1-48 | Bedtime Routine",
+      "runs": [
+        {
+          "Text": "B1-48 | Bedtime Routine",
+          "Bold": true
+        }
+      ],
+      "style": "Heading1"
+    },
+    {
+      "d": 1191,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "1. Why a Consistent Bedtime Routine Matters",
+      "runs": [
+        {
+          "Text": "1. Why a Consistent Bedtime Routine Matters",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1192,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "A predictable bedtime routine helps children understand when it is time to sleep. Repeating calm activities before bed can help them settle down, reduce bedtime resistance and develop healthy sleep habits.",
+      "runs": [
+        {
+          "Text": "A predictable bedtime routine helps children understand when it is time to sleep. Repeating calm activities before bed can help them settle down, reduce bedtime resistance and develop healthy sleep habits."
+        }
+      ]
+    },
+    {
+      "d": 1193,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "A good routine does not need to be complicated. Consistency matters more than the number of activities.",
+      "runs": [
+        {
+          "Text": "A good routine does not need to be complicated. Consistency matters more than the number of activities."
+        }
+      ]
+    },
+    {
+      "d": 1194,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "2. Recommended Bedtime Routine",
+      "runs": [
+        {
+          "Text": "2. Recommended Bedtime Routine",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1195,
+      "module": "B1-48",
+      "kind": "tbl",
+      "table": 76,
+      "rows": [
+        [
+          "Step",
+          "Activity",
+          "Purpose"
+        ],
+        [
+          "1",
+          "Finish dinner and evening snacks at an appropriate time",
+          "Avoid going to bed immediately after a heavy meal"
+        ],
+        [
+          "2",
+          "Complete the night-time brushing routine",
+          "Maintain oral hygiene"
+        ],
+        [
+          "3",
+          "Take a warm bath or wash up, if part of the child's routine",
+          "Help the child settle"
+        ],
+        [
+          "4",
+          "Change into comfortable sleepwear",
+          "Establish a sleep-time habit"
+        ],
+        [
+          "5",
+          "Dim the lights and reduce noise",
+          "Create a calm environment"
+        ],
+        [
+          "6",
+          "Read a story, listen to quiet music or talk calmly",
+          "Encourage relaxation and bonding"
+        ],
+        [
+          "7",
+          "Use the toilet before bed, where age-appropriate",
+          "Support the child's toilet routine"
+        ],
+        [
+          "8",
+          "Go to bed at a consistent time",
+          "Build a predictable sleep schedule"
+        ]
+      ]
+    },
+    {
+      "d": 1196,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "The order and duration can be adjusted according to the child's age and family routine.",
+      "runs": [
+        {
+          "Text": "The order and duration can be adjusted according to the child's age and family routine."
+        }
+      ]
+    },
+    {
+      "d": 1197,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "3. Healthy Sleep Environment",
+      "runs": [
+        {
+          "Text": "3. Healthy Sleep Environment",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1198,
+      "module": "B1-48",
+      "kind": "tbl",
+      "table": 77,
+      "rows": [
+        [
+          "Area",
+          "Recommended practice"
+        ],
+        [
+          "Lighting",
+          "Keep the bedroom dim and comfortable at bedtime"
+        ],
+        [
+          "Noise",
+          "Reduce loud sounds and unnecessary disturbances"
+        ],
+        [
+          "Temperature",
+          "Maintain a comfortable room temperature"
+        ],
+        [
+          "Bedding",
+          "Use clean, comfortable and age-appropriate bedding"
+        ],
+        [
+          "Screens",
+          "Avoid screens before bedtime and keep devices away from the sleeping area"
+        ],
+        [
+          "Ventilation",
+          "Maintain a comfortable and well-ventilated sleeping environment"
+        ],
+        [
+          "Safety",
+          "Ensure the sleeping space is safe and appropriate for the child's age"
+        ]
+      ]
+    },
+    {
+      "d": 1199,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "For infants below 1 year: Place the baby on their back on a firm, flat, separate sleep surface. Keep pillows, loose blankets, soft toys and other soft objects out of the sleep space.",
+      "runs": [
+        {
+          "Text": "For infants below 1 year:",
+          "Bold": true
+        },
+        {
+          "Text": " Place the baby on their back on a firm, flat, separate sleep surface. Keep pillows, loose blankets, soft toys and other soft objects out of the sleep space."
+        }
+      ]
+    },
+    {
+      "d": 1200,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "4. Screen and Device Habits Before Bed",
+      "runs": [
+        {
+          "Text": "4. Screen and Device Habits Before Bed",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1201,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Stop television, mobile phone, tablet and computer use at least one hour before bedtime where possible.",
+      "runs": [
+        {
+          "Text": "Stop television, mobile phone, tablet and computer use at least one hour before bedtime where possible."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1202,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Avoid keeping mobile devices beside the child's bed.",
+      "runs": [
+        {
+          "Text": "Avoid keeping mobile devices beside the child's bed."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1203,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Do not use screens as the routine method of helping a child fall asleep.",
+      "runs": [
+        {
+          "Text": "Do not use screens as the routine method of helping a child fall asleep."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1204,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Encourage quiet alternatives such as reading, storytelling, drawing or calm conversation.",
+      "runs": [
+        {
+          "Text": "Encourage quiet alternatives such as reading, storytelling, drawing or calm conversation."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1205,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "5. Age-Appropriate Bedtime Support",
+      "runs": [
+        {
+          "Text": "5. Age-Appropriate Bedtime Support",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1206,
+      "module": "B1-48",
+      "kind": "tbl",
+      "table": 78,
+      "rows": [
+        [
+          "Age group",
+          "Bedtime support"
+        ],
+        [
+          "6\u201311 months",
+          "Maintain a predictable wind-down routine and respond to the infant's sleep cues"
+        ],
+        [
+          "12\u201323 months",
+          "Use familiar activities, comfort objects that are safe for the child's age and a consistent sleep environment"
+        ],
+        [
+          "2\u20134 years",
+          "Include simple choices, storytelling and a predictable sequence of activities"
+        ],
+        [
+          "4\u20137 years",
+          "Encourage independence in changing clothes, brushing and preparing for bed"
+        ],
+        [
+          "7\u201310 years",
+          "Maintain consistent bedtimes and reduce evening screen exposure"
+        ],
+        [
+          "10\u201313 years",
+          "Involve the child in planning a realistic bedtime routine and managing device use"
+        ]
+      ]
+    },
+    {
+      "d": 1207,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "6. Personalised Bedtime Plan",
+      "runs": [
+        {
+          "Text": "6. Personalised Bedtime Plan",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1208,
+      "module": "B1-48",
+      "kind": "tbl",
+      "table": 79,
+      "rows": [
+        [
+          "Routine detail",
+          "Personalised plan"
+        ],
+        [
+          "Dinner time",
+          ""
+        ],
+        [
+          "Brushing time",
+          ""
+        ],
+        [
+          "Screen-off time",
+          ""
+        ],
+        [
+          "Relaxation activity",
+          ""
+        ],
+        [
+          "Bedtime",
+          ""
+        ],
+        [
+          "Wake-up time",
+          ""
+        ],
+        [
+          "Night-time difficulties",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1209,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "7. Bedtime Routine Tracker",
+      "runs": [
+        {
+          "Text": "7. Bedtime Routine Tracker",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1210,
+      "module": "B1-48",
+      "kind": "tbl",
+      "table": 80,
+      "rows": [
+        [
+          "Day",
+          "Brushing completed",
+          "Screens stopped on time",
+          "Calm activity completed",
+          "Bedtime achieved",
+          "Observations"
+        ],
+        [
+          "Monday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tuesday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Wednesday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Thursday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Friday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Saturday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Sunday",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 1211,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "8. When to Seek Professional Advice",
+      "runs": [
+        {
+          "Text": "8. When to Seek Professional Advice",
+          "Bold": true
+        }
+      ],
+      "style": "Heading2"
+    },
+    {
+      "d": 1212,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Consult a healthcare professional if the child regularly:",
+      "runs": [
+        {
+          "Text": "Consult a healthcare professional if the child regularly:"
+        }
+      ]
+    },
+    {
+      "d": 1213,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Has difficulty falling or staying asleep.",
+      "runs": [
+        {
+          "Text": "Has difficulty falling or staying asleep."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1214,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Snores loudly or frequently.",
+      "runs": [
+        {
+          "Text": "Snores loudly or frequently."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1215,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Gasps, chokes or has pauses in breathing during sleep.",
+      "runs": [
+        {
+          "Text": "Gasps, chokes or has pauses in breathing during sleep."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1216,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Experiences excessive daytime sleepiness.",
+      "runs": [
+        {
+          "Text": "Experiences excessive daytime sleepiness."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1217,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Shows persistent changes in mood, behaviour or concentration associated with poor sleep.",
+      "runs": [
+        {
+          "Text": "Shows persistent changes in mood, behaviour or concentration associated with poor sleep."
+        }
+      ],
+      "list": true
+    },
+    {
+      "d": 1218,
+      "module": "B1-48",
+      "kind": "p",
+      "text": "Parent reminder: Keep bedtime predictable, calm and screen-free. A consistent routine helps children develop healthy sleep habits over time.",
+      "runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true
+        },
+        {
+          "Text": " Keep bedtime predictable, calm and screen-free. A consistent routine helps children develop healthy sleep habits over time."
+        }
+      ]
+    }
+  ]
+}

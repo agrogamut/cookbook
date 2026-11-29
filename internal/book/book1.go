@@ -181,6 +181,12 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		opt(&cfg)
 	}
 
+	if err := ValidatePlannerRows(cfg.plannerRows); err != nil {
+		return Book1{}, nil, err
+	}
+	if len(cfg.plannerRows) > 0 && bookLanguage(s.LanguageID) != "en" {
+		return Book1{}, nil, fmt.Errorf("selected daily planner forms are available only in the supplied English source")
+	}
 	cp, dropped, err := s.ToChildProfile(asOf)
 	if err != nil {
 		return Book1{}, nil, fmt.Errorf("book: derive engine input: %w", err)
@@ -227,6 +233,12 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	}
 
 	b := Book1{
+		ConstipationSelected:   cp.ClinicalFlags["Constipation_Support"] == "Yes",
+		PlannerRows:            append([]string(nil), cfg.plannerRows...),
+		ToiletTrainingSelected: cfg.toiletTrainingSelected,
+		FoodRefusalSelected:    cfg.foodRefusalSelected,
+		BedWettingSelected:     cfg.bedWettingSelected,
+		RecoverySelected:       cfg.recoverySelected,
 		Metadata: Metadata{
 			Title:          "My Child's Growth, Nutrition & Development Companion",
 			BookVersion:    "V1",

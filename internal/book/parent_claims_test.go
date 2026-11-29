@@ -110,8 +110,24 @@ func TestParentClaimsRejectChangedSourceAndPreserveOtherSlots(t *testing.T) {
 				}
 			}
 		}
+		data, err := json.Marshal(copy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var probe bookdocx.ReaderDocument
+		if err := json.Unmarshal(data, &probe); err != nil {
+			t.Fatal(err)
+		}
+		if err := prepareParentClaims(&probe); err == nil || !strings.Contains(err.Error(), "parent claim source changed") {
+			t.Fatalf("claim guard accepted changed %s: %v", altered, err)
+		}
 		var out bytes.Buffer
-		if err := RenderReaderHTML(&out, copy, ReaderOptions{Book1: &Book1{}}); err == nil || out.Len() != 0 {
+		want := "parent claim source changed"
+		if altered == "hash" {
+			want = "parent Book 1 prose source identity changed"
+		}
+		options := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "en"}}, Book1SourceContract: Book1SourceLegacyUnbound}
+		if err := RenderReaderHTML(&out, copy, options); err == nil || !strings.Contains(err.Error(), want) || out.Len() != 0 {
 			t.Fatalf("changed %s accepted: %v", altered, err)
 		}
 	}
@@ -138,14 +154,15 @@ func TestParentGeneratedClaimsAbsentAndWritingFieldsPreserved(t *testing.T) {
 					node.Module.Content.Blocks = nativeSignoff(b1.Child, b1.Metadata, b1.SignoffCredits)
 				}
 			}
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err != nil {
+			options := ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}
+			if err := RenderReaderHTML(&native, doc, options); err != nil {
 				t.Fatal(err)
 			}
 			kind, model, meta := Kind1, any(b1), b1.Metadata
 			if number == 2 {
 				kind, model, meta = Kind2, b2, b2.Metadata
 			}
-			if err := RenderHTML(&legacy, kind, meta, model); err != nil {
+			if err := RenderHTMLWithBook1SourceContract(&legacy, kind, meta, model, Book1SourceLegacyUnbound); err != nil {
 				t.Fatal(err)
 			}
 			for _, output := range []string{native.String(), legacy.String()} {
@@ -199,10 +216,10 @@ func TestParentFamilyGoalWritingFieldsRetainSource(t *testing.T) {
 	doc.Nodes[0].Module.Code = "B1-62"
 	doc.Nodes[0].Module.Content.Blocks = nativeSection(section)
 	var native, legacy bytes.Buffer
-	if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1}); err != nil {
+	if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}); err != nil {
 		t.Fatal(err)
 	}
-	if err := RenderHTML(&legacy, Kind1, b1.Metadata, b1); err != nil {
+	if err := RenderHTMLWithBook1SourceContract(&legacy, Kind1, b1.Metadata, b1, Book1SourceLegacyUnbound); err != nil {
 		t.Fatal(err)
 	}
 	for _, output := range []string{native.String(), legacy.String()} {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -36,7 +37,7 @@ func TestReaderHTMLUsesOriginalThemeAndAllModules(t *testing.T) {
 			t.Run(fmt.Sprintf("%d-%s", book, language), func(t *testing.T) {
 				d := readerFixture(t, book, language)
 				var out bytes.Buffer
-				options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}
+				options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}, Book1SourceContract: Book1SourceLegacyUnbound}
 				if err := RenderReaderHTML(&out, d, options); err != nil {
 					t.Fatal(err)
 				}
@@ -76,6 +77,11 @@ func TestReaderHTMLUsesOriginalThemeAndAllModules(t *testing.T) {
 }
 
 func TestReaderFailureReturnsNoPartialDocument(t *testing.T) {
+	stored, set := responsiveFixture(t)
+	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	native := NativeBindings(stored, set)
+	pair := native.PairedReferenceExpectation()
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
 	for _, tc := range []struct {
 		name     string
 		canceled bool
@@ -86,11 +92,15 @@ func TestReaderFailureReturnsNoPartialDocument(t *testing.T) {
 			if tc.canceled {
 				cancel()
 			}
-			got, err := RenderReader(ctx, bookdocx.Request{Book: 1, Language: "en", Version: "v1"}, ReaderOptions{Book1: &Book1{}})
-			if err == nil {
-				t.Fatal("invalid request succeeded")
+			request := native.Books[0]
+			if !tc.canceled {
+				request.Modules = nil
 			}
-			if len(got.DOCX) != 0 || len(got.PDF) != 0 || len(got.HTML) != 0 || got.LayoutVersion != "" {
+			got, err := RenderReader(ctx, request, options)
+			if err == nil || (tc.canceled && !errors.Is(err, context.Canceled)) || (!tc.canceled && !strings.Contains(err.Error(), "template requires")) {
+				t.Fatalf("unexpected request error: %v", err)
+			}
+			if len(got.DOCX) != 0 || len(got.PDF) != 0 || len(got.HTML) != 0 || got.LayoutVersion != "" || got.RawDocument != nil || got.PreparedDocument != nil {
 				t.Fatal("failure returned a partial document")
 			}
 		})
@@ -99,8 +109,9 @@ func TestReaderFailureReturnsNoPartialDocument(t *testing.T) {
 
 func TestReaderRequiresPresentationMetadata(t *testing.T) {
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, readerFixture(t, 1, "en"), ReaderOptions{}); err == nil {
-		t.Fatal("missing presentation metadata accepted")
+	err := RenderReaderHTML(&out, readerFixture(t, 1, "en"), ReaderOptions{Book1SourceContract: Book1SourceLegacyUnbound})
+	if err == nil || !strings.Contains(err.Error(), "requires book 1 presentation metadata") || out.Len() != 0 {
+		t.Fatalf("missing presentation metadata: %v", err)
 	}
 }
 
@@ -134,7 +145,7 @@ func TestReaderCoverCountsFromPrintedContent(t *testing.T) {
 				}
 				for _, legacy := range []string{"empty", "mismatched"} {
 					t.Run(legacy, func(t *testing.T) {
-						options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}
+						options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}, Book1SourceContract: Book1SourceLegacyUnbound}
 						if legacy == "mismatched" {
 							options.Book1.Sections = []Section{{Title: "Legacy section unrelated to reader Parts"}}
 							options.Book2.MealSections = []MealSection{{Recipes: []RecipeCard{{RecipeID: "R-001"}, {RecipeID: "R-001"}, {}}}}
@@ -151,7 +162,7 @@ func TestReaderCoverCountsFromPrintedContent(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					assertReaderCoverValue(t, repeated, ReaderOptions{Book2: &Book2{}}, "2")
+					assertReaderCoverValue(t, repeated, ReaderOptions{Book2: &Book2{}, Book1SourceContract: Book1SourceLegacyUnbound}, "2")
 				})
 				t.Run("no-full-cards", func(t *testing.T) {
 					for code := range request.Modules {
@@ -161,7 +172,7 @@ func TestReaderCoverCountsFromPrintedContent(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					options := ReaderOptions{Book2: &Book2{MealSections: []MealSection{{Recipes: []RecipeCard{{RecipeID: "LEGACY-ONLY"}}}}}}
+					options := ReaderOptions{Book2: &Book2{MealSections: []MealSection{{Recipes: []RecipeCard{{RecipeID: "LEGACY-ONLY"}}}}}, Book1SourceContract: Book1SourceLegacyUnbound}
 					assertReaderCoverValue(t, empty, options, "0")
 				})
 			})
@@ -205,7 +216,7 @@ func TestReaderFixedTablesRepeatSourceContext(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}
+				options := ReaderOptions{Book1: &Book1{}, Book2: &Book2{}, Book1SourceContract: Book1SourceLegacyUnbound}
 				prepared, err := PrepareParentReader(d, options)
 				if err != nil {
 					t.Fatal(err)

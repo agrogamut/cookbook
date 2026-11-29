@@ -382,9 +382,9 @@ func TestParentStageComparisonUsesSuppliedNames(t *testing.T) {
 		var out bytes.Buffer
 		var err error
 		if native {
-			err = RenderReaderHTML(&out, d, ReaderOptions{Book1: &b})
+			err = RenderReaderHTML(&out, d, ReaderOptions{Book1: &b, Book1SourceContract: Book1SourceLegacyUnbound})
 		} else {
-			err = RenderHTML(&out, Kind1, b.Metadata, b)
+			err = RenderHTMLWithBook1SourceContract(&out, Kind1, b.Metadata, b, Book1SourceLegacyUnbound)
 		}
 		if err != nil {
 			t.Fatal(err)

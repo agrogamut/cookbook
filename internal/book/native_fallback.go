@@ -361,7 +361,33 @@ func (n *NativeSet) nativeOwnBlocks(prefix string, blocks []bookdocx.Block, offs
 
 func (n *NativeSet) nativeOwnSection(module int, s Section, blocks []bookdocx.Block, offset int) {
 	n.nativeOwnBlocks(nativeModulePath(1, fmt.Sprintf("B1-%02d", module)), blocks, offset,
-		nativeFallbackOwner{Source: "provider-section/" + s.BlockID, Revision: nativeContentHash(blocks), Field: s.BlockID}, true)
+		nativeFallbackOwner{Source: "provider-section/" + s.BlockID, Revision: nativeSectionContentHash(s, blocks), Field: s.BlockID}, true)
+}
+
+func nativeSectionContentHash(s Section, blocks []bookdocx.Block) string {
+	if s.BlockID != "B1-003" {
+		return nativeContentHash(blocks)
+	}
+	content := append([]bookdocx.Block(nil), blocks...)
+	for i := range content {
+		table := content[i].Table
+		if table == nil || !table.Header || !table.Writable || len(table.Rows) == 0 || len(table.Rows[0]) != 7 {
+			continue
+		}
+		want := []string{"Date", "Weight", "Height / length", "Head circumference", "Recorded z-scores", "Recorded note", "Measured by"}
+		match := true
+		for j := range want {
+			if table.Rows[0][j] != want[j] {
+				match = false
+			}
+		}
+		if match {
+			copied := *table
+			copied.Widths = nil
+			content[i].Table = &copied
+		}
+	}
+	return nativeContentHash(content)
 }
 
 // Presentation roles do not change the source text or its localization ownership.
@@ -442,7 +468,16 @@ func (n *NativeSet) nativeCaptureBindings(_ profile.Stored, set Set) {
 		if pair.module == 8 {
 			source = nativeObjectHash([]any{set.Book2.HoneyRule, set.Book2.ChokingHazards, set.Book2.FeedingSafetySources})
 		}
-		n.nativeOwnBlocks(nativeModulePath(pair.book, key), blocks, 0, nativeFallbackOwner{Source: "provider-food-safety", Revision: source, Field: key}, true)
+		owner := nativeFallbackOwner{Source: "provider-food-safety", Revision: source, Field: key}
+		if pair.book == 1 && pair.module == 57 {
+			for i, block := range blocks {
+				if !book1SafetyIsSource(block) {
+					n.nativeOwnBlocks(nativeModulePath(pair.book, key), []bookdocx.Block{block}, i, owner, true)
+				}
+			}
+		} else {
+			n.nativeOwnBlocks(nativeModulePath(pair.book, key), blocks, 0, owner, true)
+		}
 	}
 	for _, pair := range []struct{ book, module int }{{1, 3}, {1, 22}, {2, 3}, {2, 5}, {2, 28}} {
 		block := 0

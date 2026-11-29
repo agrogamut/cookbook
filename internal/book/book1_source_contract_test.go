@@ -7,6 +7,7 @@ import (
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/bookmasters"
+	"github.com/madamgy/recipie/internal/models"
 )
 
 func TestBook1SourceContract(t *testing.T) {
@@ -51,6 +52,43 @@ func TestBook1SourceContract(t *testing.T) {
 				t.Fatalf("identity mismatch produced %d bytes, err=%v", out.Len(), err)
 			}
 		})
+	}
+}
+
+func TestRenderHTMLRejectsInjectedPlannerClaims(t *testing.T) {
+	_, set := responsiveFixture(t)
+	for _, contract := range []Book1SourceContract{Book1SourceCurrent, Book1SourceLegacyUnbound} {
+		for _, section := range []Section{
+			{BlockID: "B1-PLANNER-SOURCE-01"},
+			{TemplateID: "B1-PLANNER-SOURCE-01"},
+			{Planner: &plannerView{}},
+		} {
+			b := set.Book1
+			b.Sections = append(append([]Section(nil), b.Sections...), section)
+			var out bytes.Buffer
+			if err := RenderHTMLWithBook1SourceContract(&out, Kind1, b.Metadata, b, contract); err == nil || out.Len() != 0 {
+				t.Fatalf("injected planner claim produced %d bytes, err=%v", out.Len(), err)
+			}
+		}
+	}
+}
+
+func TestRenderHTMLPlannerHoldAndLegacySelection(t *testing.T) {
+	_, set := responsiveFixture(t)
+	for _, contract := range []Book1SourceContract{Book1SourceCurrent, Book1SourceLegacyUnbound} {
+		b := set.Book1
+		b.RecipeHold = &models.RecipeHold{Message: models.SwallowingReviewMessage}
+		b.Sections = append(append([]Section(nil), b.Sections...), Section{BlockID: "B1-032"})
+		var out bytes.Buffer
+		if err := RenderHTMLWithBook1SourceContract(&out, Kind1, b.Metadata, b, contract); err == nil || out.Len() != 0 {
+			t.Fatalf("held unscoped planner produced %d bytes, err=%v", out.Len(), err)
+		}
+	}
+	b := set.Book1
+	b.PlannerRows = []string{"T108"}
+	var out bytes.Buffer
+	if err := RenderHTMLWithBook1SourceContract(&out, Kind1, b.Metadata, b, Book1SourceLegacyUnbound); err == nil || out.Len() != 0 {
+		t.Fatalf("legacy planner selection produced %d bytes, err=%v", out.Len(), err)
 	}
 }
 
@@ -121,6 +159,32 @@ func TestReaderRejectsMismatchedGenerationMetadata(t *testing.T) {
 		if err := validateReaderContext(options); err != nil {
 			t.Fatalf("valid generation context rejected: %v", err)
 		}
+	}
+}
+
+func TestRenderHTMLBook1SourceContract(t *testing.T) {
+	_, set := responsiveFixture(t)
+	var old bytes.Buffer
+	if err := RenderHTMLWithBook1SourceContract(&old, Kind1, set.Book1.Metadata, set.Book1, Book1SourceLegacyUnbound); err != nil || old.Len() == 0 {
+		t.Fatalf("explicit older Book 1 rejected: %v", err)
+	}
+	for _, test := range []struct {
+		name     string
+		meta     Metadata
+		data     any
+		contract Book1SourceContract
+	}{
+		{"unknown contract", set.Book1.Metadata, set.Book1, Book1SourceContract(255)},
+		{"missing book", set.Book1.Metadata, (*Book1)(nil), Book1SourceCurrent},
+		{"wrong type", set.Book1.Metadata, struct{}{}, Book1SourceCurrent},
+		{"language mismatch", Metadata{Language: "bn"}, set.Book1, Book1SourceCurrent},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var out bytes.Buffer
+			if err := RenderHTMLWithBook1SourceContract(&out, Kind1, test.meta, test.data, test.contract); err == nil || out.Len() != 0 {
+				t.Fatalf("invalid Book 1 context produced %d bytes, err=%v", out.Len(), err)
+			}
+		})
 	}
 }
 

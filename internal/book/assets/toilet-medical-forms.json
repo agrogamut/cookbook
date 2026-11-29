@@ -1,0 +1,1756 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "part": "word/document.xml",
+  "master_sha256": "04ac1c951c0600fc77918a761b39314281822f08e889e96dcaa0ece333376dc7",
+  "master_locator": "word/document.xml/T9/R6",
+  "master_cells": [
+    "B1-41",
+    "Progress tracker",
+    "Dates, successes, accidents, barriers and next action."
+  ],
+  "Blocks": [
+    {
+      "D": 725,
+      "Kind": "p",
+      "Text": "B1-37 \u2014 TOILET TRAINING READINESS ASSESSMENT 1. Understanding Toilet Training Readiness",
+      "Runs": [
+        {
+          "Text": "B1-37 \u2014 TOILET TRAINING READINESS ASSESSMENT ",
+          "Bold": true
+        },
+        {
+          "Text": "1. Understanding Toilet Training Readiness",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 726,
+      "Kind": "p",
+      "Text": "Toilet training is a gradual learning process involving bladder and bowel awareness, physical coordination, communication and emotional readiness.",
+      "Runs": [
+        {
+          "Text": "Toilet training is a gradual learning process involving bladder and bowel awareness, physical coordination, communication and emotional readiness."
+        }
+      ]
+    },
+    {
+      "D": 727,
+      "Kind": "p",
+      "Text": "Children develop these abilities at different rates. Readiness is determined by the child's developmental abilities rather than age alone.",
+      "Runs": [
+        {
+          "Text": "Children develop these abilities at different rates. Readiness is determined by the child's developmental abilities rather than age alone."
+        }
+      ]
+    },
+    {
+      "D": 728,
+      "Kind": "p",
+      "Text": "2. Signs of Readiness",
+      "Runs": [
+        {
+          "Text": "2. Signs of Readiness",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 729,
+      "Kind": "tbl",
+      "Text": "Readiness areaSigns to observePhysical readinessStays dry for around two hours or after naps; has relatively predictable bowel movements; can walk to the toilet; sits steadily on a potty or toilet seat; begins managing clothing with assistance.Communication readinessFollows simple instructions; indicates the need to urinate or pass stool through words, gestures or expressions; communicates discomfort from wet or soiled diapers.Behavioural and emotional readinessShows interest in the toilet or potty; imitates family members; expresses a desire for independence; cooperates with simple toileting routines; is comfortable exploring the process without fear or distress.",
+      "Table": 39,
+      "Rows": [
+        [
+          "Readiness area",
+          "Signs to observe"
+        ],
+        [
+          "Physical readiness",
+          "Stays dry for around two hours or after naps; has relatively predictable bowel movements; can walk to the toilet; sits steadily on a potty or toilet seat; begins managing clothing with assistance."
+        ],
+        [
+          "Communication readiness",
+          "Follows simple instructions; indicates the need to urinate or pass stool through words, gestures or expressions; communicates discomfort from wet or soiled diapers."
+        ],
+        [
+          "Behavioural and emotional readiness",
+          "Shows interest in the toilet or potty; imitates family members; expresses a desire for independence; cooperates with simple toileting routines; is comfortable exploring the process without fear or distress."
+        ]
+      ]
+    },
+    {
+      "D": 730,
+      "Kind": "p",
+      "Text": "3. Child's Readiness Assessment",
+      "Runs": [
+        {
+          "Text": "3. Child's Readiness Assessment",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 731,
+      "Kind": "tbl",
+      "Text": "Assessment parameterObservationNotices wet or soiled diapersIndicates the need to urinate or pass stoolRemains dry for extended periodsHas a predictable bowel movement patternFollows simple instructionsWalks to and sits on the pottyHelps manage clothingShows interest in toilet trainingCooperates with toileting routinesShows fear, resistance or discomfort",
+      "Table": 40,
+      "Rows": [
+        [
+          "Assessment parameter",
+          "Observation"
+        ],
+        [
+          "Notices wet or soiled diapers",
+          ""
+        ],
+        [
+          "Indicates the need to urinate or pass stool",
+          ""
+        ],
+        [
+          "Remains dry for extended periods",
+          ""
+        ],
+        [
+          "Has a predictable bowel movement pattern",
+          ""
+        ],
+        [
+          "Follows simple instructions",
+          ""
+        ],
+        [
+          "Walks to and sits on the potty",
+          ""
+        ],
+        [
+          "Helps manage clothing",
+          ""
+        ],
+        [
+          "Shows interest in toilet training",
+          ""
+        ],
+        [
+          "Cooperates with toileting routines",
+          ""
+        ],
+        [
+          "Shows fear, resistance or discomfort",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 732,
+      "Kind": "p",
+      "Text": "4. Readiness Summary",
+      "Runs": [
+        {
+          "Text": "4. Readiness Summary",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 733,
+      "Kind": "tbl",
+      "Text": "ParameterRecordPhysical readinessCommunication readinessBehavioural readinessAreas requiring supportParent's observationsAssessment date",
+      "Table": 41,
+      "Rows": [
+        [
+          "Parameter",
+          "Record"
+        ],
+        [
+          "Physical readiness",
+          ""
+        ],
+        [
+          "Communication readiness",
+          ""
+        ],
+        [
+          "Behavioural readiness",
+          ""
+        ],
+        [
+          "Areas requiring support",
+          ""
+        ],
+        [
+          "Parent's observations",
+          ""
+        ],
+        [
+          "Assessment date",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 734,
+      "Kind": "p",
+      "Text": "5. Deciding the Next Step",
+      "Runs": [
+        {
+          "Text": "5. Deciding the Next Step",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 735,
+      "Kind": "p",
+      "Text": "Ready: Begin a gradual, positive toilet-training routine.",
+      "Runs": [
+        {
+          "Text": "Ready:",
+          "Bold": true
+        },
+        {
+          "Text": " Begin a gradual, positive toilet-training routine."
+        }
+      ]
+    },
+    {
+      "D": 736,
+      "Kind": "p",
+      "Text": "Developing readiness: Introduce the potty, familiarise the child with toileting and continue observing.",
+      "Runs": [
+        {
+          "Text": "Developing readiness:",
+          "Bold": true
+        },
+        {
+          "Text": " Introduce the potty, familiarise the child with toileting and continue observing."
+        }
+      ]
+    },
+    {
+      "D": 737,
+      "Kind": "p",
+      "Text": "Not yet ready: Allow more time and reassess without pressure.",
+      "Runs": [
+        {
+          "Text": "Not yet ready:",
+          "Bold": true
+        },
+        {
+          "Text": " Allow more time and reassess without pressure."
+        }
+      ]
+    },
+    {
+      "D": 738,
+      "Kind": "p",
+      "Text": "Additional concerns: Seek professional guidance if physical, developmental or medical difficulties affect toileting.",
+      "Runs": [
+        {
+          "Text": "Additional concerns:",
+          "Bold": true
+        },
+        {
+          "Text": " Seek professional guidance if physical, developmental or medical difficulties affect toileting."
+        }
+      ]
+    },
+    {
+      "D": 739,
+      "Kind": "p",
+      "Text": "Remember: Children do not need to demonstrate every readiness sign before preparation begins. Avoid pressure, punishment or comparison with other children.",
+      "Runs": [
+        {
+          "Text": "Remember:",
+          "Bold": true
+        },
+        {
+          "Text": " Children do not need to demonstrate every readiness sign before preparation begins. Avoid pressure, punishment or comparison with other children."
+        }
+      ]
+    },
+    {
+      "D": 740,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 741,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 742,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 743,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 744,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 745,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 746,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 747,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 748,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 749,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 750,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 751,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 752,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 753,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 754,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 755,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 756,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 757,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 758,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 759,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 760,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 761,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 762,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 763,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 764,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 765,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 766,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 767,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 768,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 769,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 770,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 771,
+      "Kind": "p",
+      "Text": "B1-38 \u2014 TOILET TRAINING ROUTINE",
+      "Runs": [
+        {
+          "Text": "B1-38 \u2014 TOILET TRAINING ROUTINE",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 772,
+      "Kind": "p",
+      "Text": "1. Establishing a Toilet-Training Routine",
+      "Runs": [
+        {
+          "Text": "1. Establishing a Toilet-Training Routine",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 773,
+      "Kind": "p",
+      "Text": "A consistent, relaxed routine helps children become familiar with using the toilet or potty. Training must progress according to the child's readiness, comfort and developmental abilities.",
+      "Runs": [
+        {
+          "Text": "A consistent, relaxed routine helps children become familiar with using the toilet or potty. Training must progress according to the child's readiness, comfort and developmental abilities."
+        }
+      ]
+    },
+    {
+      "D": 774,
+      "Kind": "p",
+      "Text": "2. Daytime Toilet-Training Schedule",
+      "Runs": [
+        {
+          "Text": "2. Daytime Toilet-Training Schedule",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 775,
+      "Kind": "p",
+      "Text": "Offer the potty after waking up, after meals and before bedtime.",
+      "Runs": [
+        {
+          "Text": "Offer the potty after waking up, after meals and before bedtime."
+        }
+      ]
+    },
+    {
+      "D": 776,
+      "Kind": "p",
+      "Text": "Encourage toilet use at regular intervals and when the child indicates a need.",
+      "Runs": [
+        {
+          "Text": "Encourage toilet use at regular intervals and when the child indicates a need."
+        }
+      ]
+    },
+    {
+      "D": 777,
+      "Kind": "p",
+      "Text": "Allow the child to sit comfortably without rushing.",
+      "Runs": [
+        {
+          "Text": "Allow the child to sit comfortably without rushing."
+        }
+      ]
+    },
+    {
+      "D": 778,
+      "Kind": "p",
+      "Text": "Use simple words and consistent instructions.",
+      "Runs": [
+        {
+          "Text": "Use simple words and consistent instructions."
+        }
+      ]
+    },
+    {
+      "D": 779,
+      "Kind": "p",
+      "Text": "Provide encouragement for participation and progress.",
+      "Runs": [
+        {
+          "Text": "Provide encouragement for participation and progress."
+        }
+      ]
+    },
+    {
+      "D": 780,
+      "Kind": "p",
+      "Text": "Respond calmly to accidents without punishment or embarrassment.",
+      "Runs": [
+        {
+          "Text": "Respond calmly to accidents without punishment or embarrassment."
+        }
+      ]
+    },
+    {
+      "D": 781,
+      "Kind": "tbl",
+      "Text": "RoutineSuggested timeAfter wakingAfter breakfastBefore or after lunchAfter afternoon napBefore bedtime",
+      "Table": 42,
+      "Rows": [
+        [
+          "Routine",
+          "Suggested time"
+        ],
+        [
+          "After waking",
+          ""
+        ],
+        [
+          "After breakfast",
+          ""
+        ],
+        [
+          "Before or after lunch",
+          ""
+        ],
+        [
+          "After afternoon nap",
+          ""
+        ],
+        [
+          "Before bedtime",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 782,
+      "Kind": "p",
+      "Text": "3. Night-Time Toilet Readiness",
+      "Runs": [
+        {
+          "Text": "3. Night-Time Toilet Readiness",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 783,
+      "Kind": "p",
+      "Text": "Night-time dryness often develops later than daytime toilet independence.",
+      "Runs": [
+        {
+          "Text": "Night-time dryness often develops later than daytime toilet independence."
+        }
+      ]
+    },
+    {
+      "D": 784,
+      "Kind": "p",
+      "Text": "Signs of emerging readiness include:",
+      "Runs": [
+        {
+          "Text": "Signs of emerging readiness include:"
+        }
+      ]
+    },
+    {
+      "D": 785,
+      "Kind": "p",
+      "Text": "Regularly waking with a dry diaper or underwear.",
+      "Runs": [
+        {
+          "Text": "Regularly waking with a dry diaper or underwear."
+        }
+      ]
+    },
+    {
+      "D": 786,
+      "Kind": "p",
+      "Text": "Remaining dry for longer periods during sleep.",
+      "Runs": [
+        {
+          "Text": "Remaining dry for longer periods during sleep."
+        }
+      ]
+    },
+    {
+      "D": 787,
+      "Kind": "p",
+      "Text": "Recognising or communicating the need to urinate.",
+      "Runs": [
+        {
+          "Text": "Recognising or communicating the need to urinate."
+        }
+      ]
+    },
+    {
+      "D": 788,
+      "Kind": "p",
+      "Text": "Showing interest in using the toilet before bedtime.",
+      "Runs": [
+        {
+          "Text": "Showing interest in using the toilet before bedtime."
+        }
+      ]
+    },
+    {
+      "D": 789,
+      "Kind": "p",
+      "Text": "Avoid forcing night-time training before the child is ready. Bedwetting during development is common and should not be punished.",
+      "Runs": [
+        {
+          "Text": "Avoid forcing night-time training before the child is ready. Bedwetting during development is common and should not be punished."
+        }
+      ]
+    },
+    {
+      "D": 790,
+      "Kind": "p",
+      "Text": "4. Safe Toilet Setup",
+      "Runs": [
+        {
+          "Text": "4. Safe Toilet Setup",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 791,
+      "Kind": "p",
+      "Text": "Use a stable, child-sized potty or a secure toilet seat reducer.",
+      "Runs": [
+        {
+          "Text": "Use a stable, child-sized potty or a secure toilet seat reducer."
+        }
+      ]
+    },
+    {
+      "D": 792,
+      "Kind": "p",
+      "Text": "Provide a footstool so the child's feet are supported.",
+      "Runs": [
+        {
+          "Text": "Provide a footstool so the child's feet are supported."
+        }
+      ]
+    },
+    {
+      "D": 793,
+      "Kind": "p",
+      "Text": "Ensure the toilet area is clean, well-lit and accessible.",
+      "Runs": [
+        {
+          "Text": "Ensure the toilet area is clean, well-lit and accessible."
+        }
+      ]
+    },
+    {
+      "D": 794,
+      "Kind": "p",
+      "Text": "Supervise the child and prevent falls.",
+      "Runs": [
+        {
+          "Text": "Supervise the child and prevent falls."
+        }
+      ]
+    },
+    {
+      "D": 795,
+      "Kind": "p",
+      "Text": "Never leave a young child unattended near water or bathroom hazards.",
+      "Runs": [
+        {
+          "Text": "Never leave a young child unattended near water or bathroom hazards."
+        }
+      ]
+    },
+    {
+      "D": 796,
+      "Kind": "p",
+      "Text": "Allow privacy appropriate to the child's age while maintaining safety.",
+      "Runs": [
+        {
+          "Text": "Allow privacy appropriate to the child's age while maintaining safety."
+        }
+      ]
+    },
+    {
+      "D": 797,
+      "Kind": "p",
+      "Text": "5. Handwashing and Hygiene",
+      "Runs": [
+        {
+          "Text": "5. Handwashing and Hygiene",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 798,
+      "Kind": "p",
+      "Text": "Teach the child to:",
+      "Runs": [
+        {
+          "Text": "Teach the child to:"
+        }
+      ]
+    },
+    {
+      "D": 799,
+      "Kind": "p",
+      "Text": "Use toilet paper appropriately and wipe from front to back.",
+      "Runs": [
+        {
+          "Text": "Use toilet paper appropriately and wipe from front to back."
+        }
+      ]
+    },
+    {
+      "D": 800,
+      "Kind": "p",
+      "Text": "Flush the toilet with assistance when needed.",
+      "Runs": [
+        {
+          "Text": "Flush the toilet with assistance when needed."
+        }
+      ]
+    },
+    {
+      "D": 801,
+      "Kind": "p",
+      "Text": "Wet hands with clean running water.",
+      "Runs": [
+        {
+          "Text": "Wet hands with clean running water."
+        }
+      ]
+    },
+    {
+      "D": 802,
+      "Kind": "p",
+      "Text": "Apply soap and rub all hand surfaces for at least 20 seconds.",
+      "Runs": [
+        {
+          "Text": "Apply soap and rub all hand surfaces for at least 20 seconds."
+        }
+      ]
+    },
+    {
+      "D": 803,
+      "Kind": "p",
+      "Text": "Rinse thoroughly.",
+      "Runs": [
+        {
+          "Text": "Rinse thoroughly."
+        }
+      ]
+    },
+    {
+      "D": 804,
+      "Kind": "p",
+      "Text": "Dry hands with a clean towel.",
+      "Runs": [
+        {
+          "Text": "Dry hands with a clean towel."
+        }
+      ]
+    },
+    {
+      "D": 805,
+      "Kind": "p",
+      "Text": "6. Toilet-Training Progress Tracker",
+      "Runs": [
+        {
+          "Text": "6. Toilet-Training Progress Tracker",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 806,
+      "Kind": "tbl",
+      "Text": "DateDaytime toilet useBowel movementAccidentHandwashingParent observations",
+      "Table": 43,
+      "Rows": [
+        [
+          "Date",
+          "Daytime toilet use",
+          "Bowel movement",
+          "Accident",
+          "Handwashing",
+          "Parent observations"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 807,
+      "Kind": "p",
+      "Text": "Remember: Consistency, patience and positive encouragement are more effective than pressure. Allow the child to progress at an individual pace.",
+      "Runs": [
+        {
+          "Text": "Remember:",
+          "Bold": true
+        },
+        {
+          "Text": " Consistency, patience and positive encouragement are more effective than pressure. Allow the child to progress at an individual pace."
+        }
+      ]
+    },
+    {
+      "D": 828,
+      "Kind": "p",
+      "Text": "B1-40 | Constipation and Bed-Wetting",
+      "Runs": [
+        {
+          "Text": "B1-40 | Constipation and Bed-Wetting",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 829,
+      "Kind": "p",
+      "Text": "1. Understanding Constipation",
+      "Runs": [
+        {
+          "Text": "1. Understanding Constipation",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 830,
+      "Kind": "p",
+      "Text": "Constipation occurs when a child passes stools less often than usual, or when stools become hard, dry, painful or difficult to pass. A child may also avoid using the toilet because of discomfort or fear of pain.",
+      "Runs": [
+        {
+          "Text": "Constipation occurs when a child passes stools less often than usual, or when stools become hard, dry, painful or difficult to pass. A child may also avoid using the toilet because of discomfort or fear of pain."
+        }
+      ]
+    },
+    {
+      "D": 831,
+      "Kind": "p",
+      "Text": "Common signs include:",
+      "Runs": [
+        {
+          "Text": "Common signs include:",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 832,
+      "Kind": "p",
+      "Text": "Hard, dry or pellet-like stools",
+      "Runs": [
+        {
+          "Text": "Hard, dry or pellet-like stools"
+        }
+      ]
+    },
+    {
+      "D": 833,
+      "Kind": "p",
+      "Text": "Straining, pain or crying while passing stool",
+      "Runs": [
+        {
+          "Text": "Straining, pain or crying while passing stool"
+        }
+      ]
+    },
+    {
+      "D": 834,
+      "Kind": "p",
+      "Text": "Fewer bowel movements than usual",
+      "Runs": [
+        {
+          "Text": "Fewer bowel movements than usual"
+        }
+      ]
+    },
+    {
+      "D": 835,
+      "Kind": "p",
+      "Text": "Holding back stool or avoiding the toilet",
+      "Runs": [
+        {
+          "Text": "Holding back stool or avoiding the toilet"
+        }
+      ]
+    },
+    {
+      "D": 836,
+      "Kind": "p",
+      "Text": "Abdominal discomfort, bloating or reduced appetite",
+      "Runs": [
+        {
+          "Text": "Abdominal discomfort, bloating or reduced appetite"
+        }
+      ]
+    },
+    {
+      "D": 837,
+      "Kind": "p",
+      "Text": "Soiling or stool leakage in the underwear",
+      "Runs": [
+        {
+          "Text": "Soiling or stool leakage in the underwear"
+        }
+      ]
+    },
+    {
+      "D": 838,
+      "Kind": "p",
+      "Text": "Bowel habits vary between children. Stool consistency, discomfort and changes in the child's usual pattern are important, not frequency alone.",
+      "Runs": [
+        {
+          "Text": "Bowel habits vary between children. Stool consistency, discomfort and changes in the child's usual pattern are important, not frequency alone."
+        }
+      ]
+    },
+    {
+      "D": 839,
+      "Kind": "p",
+      "Text": "2. Supportive Measures for Constipation",
+      "Runs": [
+        {
+          "Text": "2. Supportive Measures for Constipation",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 840,
+      "Kind": "tbl",
+      "Text": "AreaSupportive measuresFluidsOffer water regularly throughout the day, according to the child's age and feeding needsFoodInclude age-appropriate fibre-rich foods such as vegetables, fruits, pulses, whole grains and other suitable foodsRoutineEncourage a relaxed toilet routine, particularly after meals, when appropriate for the child's ageToilet postureProvide a stable footrest so the child's feet are supported while sitting on the toiletPhysical activityEncourage regular age-appropriate movement and playEmotional supportRespond calmly; avoid pressure, punishment or embarrassmentObservationRecord stool frequency, consistency, pain and any withholding behaviour",
+      "Table": 44,
+      "Rows": [
+        [
+          "Area",
+          "Supportive measures"
+        ],
+        [
+          "Fluids",
+          "Offer water regularly throughout the day, according to the child's age and feeding needs"
+        ],
+        [
+          "Food",
+          "Include age-appropriate fibre-rich foods such as vegetables, fruits, pulses, whole grains and other suitable foods"
+        ],
+        [
+          "Routine",
+          "Encourage a relaxed toilet routine, particularly after meals, when appropriate for the child's age"
+        ],
+        [
+          "Toilet posture",
+          "Provide a stable footrest so the child's feet are supported while sitting on the toilet"
+        ],
+        [
+          "Physical activity",
+          "Encourage regular age-appropriate movement and play"
+        ],
+        [
+          "Emotional support",
+          "Respond calmly; avoid pressure, punishment or embarrassment"
+        ],
+        [
+          "Observation",
+          "Record stool frequency, consistency, pain and any withholding behaviour"
+        ]
+      ]
+    },
+    {
+      "D": 841,
+      "Kind": "p",
+      "Text": "Important: Introduce dietary changes gradually and maintain age-appropriate feeding practices. Infants and children with feeding difficulties or medical restrictions may need an individually reviewed plan.",
+      "Runs": [
+        {
+          "Text": "Important:",
+          "Bold": true
+        },
+        {
+          "Text": " Introduce dietary changes gradually and maintain age-appropriate feeding practices. Infants and children with feeding difficulties or medical restrictions may need an individually reviewed plan."
+        }
+      ]
+    },
+    {
+      "D": 842,
+      "Kind": "p",
+      "Text": "3. What Parents Should Avoid",
+      "Runs": [
+        {
+          "Text": "3. What Parents Should Avoid",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 843,
+      "Kind": "p",
+      "Text": "Do not force a child to sit on the toilet or pass stool.",
+      "Runs": [
+        {
+          "Text": "Do not force a child to sit on the toilet or pass stool."
+        }
+      ]
+    },
+    {
+      "D": 844,
+      "Kind": "p",
+      "Text": "Do not punish, shame or compare the child because of constipation or soiling.",
+      "Runs": [
+        {
+          "Text": "Do not punish, shame or compare the child because of constipation or soiling."
+        }
+      ]
+    },
+    {
+      "D": 845,
+      "Kind": "p",
+      "Text": "Do not give laxatives, suppositories or enemas without medical advice.",
+      "Runs": [
+        {
+          "Text": "Do not give laxatives, suppositories or enemas without medical advice."
+        }
+      ]
+    },
+    {
+      "D": 846,
+      "Kind": "p",
+      "Text": "Do not stop prescribed medicines or supplements without consulting the treating professional.",
+      "Runs": [
+        {
+          "Text": "Do not stop prescribed medicines or supplements without consulting the treating professional."
+        }
+      ]
+    },
+    {
+      "D": 847,
+      "Kind": "p",
+      "Text": "Do not rely on dietary changes alone when symptoms persist or worsen.",
+      "Runs": [
+        {
+          "Text": "Do not rely on dietary changes alone when symptoms persist or worsen."
+        }
+      ]
+    },
+    {
+      "D": 848,
+      "Kind": "p",
+      "Text": "Do not ignore repeated stool withholding, painful bowel movements or recurring abdominal discomfort.",
+      "Runs": [
+        {
+          "Text": "Do not ignore repeated stool withholding, painful bowel movements or recurring abdominal discomfort."
+        }
+      ]
+    },
+    {
+      "D": 849,
+      "Kind": "p",
+      "Text": "4. Understanding Bed-Wetting",
+      "Runs": [
+        {
+          "Text": "4. Understanding Bed-Wetting",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 850,
+      "Kind": "p",
+      "Text": "Bed-wetting refers to involuntary urination during sleep. Night-time dryness develops at different ages, and bed-wetting is common in younger children. Many children below five years are still developing night-time bladder control.",
+      "Runs": [
+        {
+          "Text": "Bed-wetting refers to involuntary urination during sleep. Night-time dryness develops at different ages, and bed-wetting is common in younger children. Many children below five years are still developing night-time bladder control."
+        }
+      ]
+    },
+    {
+      "D": 851,
+      "Kind": "p",
+      "Text": "Possible contributing factors include:",
+      "Runs": [
+        {
+          "Text": "Possible contributing factors include:"
+        }
+      ]
+    },
+    {
+      "D": 852,
+      "Kind": "p",
+      "Text": "Developmental differences in bladder control",
+      "Runs": [
+        {
+          "Text": "Developmental differences in bladder control"
+        }
+      ]
+    },
+    {
+      "D": 853,
+      "Kind": "p",
+      "Text": "Producing more urine during the night",
+      "Runs": [
+        {
+          "Text": "Producing more urine during the night"
+        }
+      ]
+    },
+    {
+      "D": 854,
+      "Kind": "p",
+      "Text": "Not waking when the bladder is full",
+      "Runs": [
+        {
+          "Text": "Not waking when the bladder is full"
+        }
+      ]
+    },
+    {
+      "D": 855,
+      "Kind": "p",
+      "Text": "Constipation",
+      "Runs": [
+        {
+          "Text": "Constipation"
+        }
+      ]
+    },
+    {
+      "D": 856,
+      "Kind": "p",
+      "Text": "Changes in routine or emotional stress",
+      "Runs": [
+        {
+          "Text": "Changes in routine or emotional stress"
+        }
+      ]
+    },
+    {
+      "D": 857,
+      "Kind": "p",
+      "Text": "Certain underlying health conditions",
+      "Runs": [
+        {
+          "Text": "Certain underlying health conditions"
+        }
+      ]
+    },
+    {
+      "D": 858,
+      "Kind": "p",
+      "Text": "Bed-wetting is not deliberate behaviour and should never be treated as misconduct.",
+      "Runs": [
+        {
+          "Text": "Bed-wetting is not deliberate behaviour and should never be treated as misconduct."
+        }
+      ]
+    },
+    {
+      "D": 859,
+      "Kind": "p",
+      "Text": "5. Supportive Measures for Bed-Wetting",
+      "Runs": [
+        {
+          "Text": "5. Supportive Measures for Bed-Wetting",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 860,
+      "Kind": "tbl",
+      "Text": "AreaSupportive measuresDaytime hydrationOffer adequate fluids throughout the day; do not restrict overall fluid intakeFluid timingEncourage most fluid intake earlier in the day and avoid excessive drinking immediately before bedtimeToilet routineEncourage regular toilet visits during the day and a toilet visit just before sleepCaffeineAvoid caffeinated drinks such as tea, coffee and colaSleep environmentUse a waterproof mattress cover and keep dry clothes and bedding accessibleNight-time accessKeep the toilet accessible and use a night light if neededEmotional supportReassure the child and maintain a calm, non-judgemental approach",
+      "Table": 45,
+      "Rows": [
+        [
+          "Area",
+          "Supportive measures"
+        ],
+        [
+          "Daytime hydration",
+          "Offer adequate fluids throughout the day; do not restrict overall fluid intake"
+        ],
+        [
+          "Fluid timing",
+          "Encourage most fluid intake earlier in the day and avoid excessive drinking immediately before bedtime"
+        ],
+        [
+          "Toilet routine",
+          "Encourage regular toilet visits during the day and a toilet visit just before sleep"
+        ],
+        [
+          "Caffeine",
+          "Avoid caffeinated drinks such as tea, coffee and cola"
+        ],
+        [
+          "Sleep environment",
+          "Use a waterproof mattress cover and keep dry clothes and bedding accessible"
+        ],
+        [
+          "Night-time access",
+          "Keep the toilet accessible and use a night light if needed"
+        ],
+        [
+          "Emotional support",
+          "Reassure the child and maintain a calm, non-judgemental approach"
+        ]
+      ]
+    },
+    {
+      "D": 861,
+      "Kind": "p",
+      "Text": "Reward cooperation with manageable routines, such as using the toilet before bed or helping with a change of bedding. Do not make rewards dependent only on having a dry night.",
+      "Runs": [
+        {
+          "Text": "Reward cooperation with manageable routines, such as using the toilet before bed or helping with a change of bedding. Do not make rewards dependent only on having a dry night."
+        }
+      ]
+    },
+    {
+      "D": 862,
+      "Kind": "p",
+      "Text": "6. What Parents Should Avoid",
+      "Runs": [
+        {
+          "Text": "6. What Parents Should Avoid",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 863,
+      "Kind": "p",
+      "Text": "Do not punish, scold, shame or blame the child.",
+      "Runs": [
+        {
+          "Text": "Do not punish, scold, shame or blame the child."
+        }
+      ]
+    },
+    {
+      "D": 864,
+      "Kind": "p",
+      "Text": "Do not deliberately restrict water throughout the day.",
+      "Runs": [
+        {
+          "Text": "Do not deliberately restrict water throughout the day."
+        }
+      ]
+    },
+    {
+      "D": 865,
+      "Kind": "p",
+      "Text": "Do not routinely wake or carry the child to the toilet every night as a long-term solution.",
+      "Runs": [
+        {
+          "Text": "Do not routinely wake or carry the child to the toilet every night as a long-term solution."
+        }
+      ]
+    },
+    {
+      "D": 866,
+      "Kind": "p",
+      "Text": "Do not force the child to remain dry or create anxiety around bedtime.",
+      "Runs": [
+        {
+          "Text": "Do not force the child to remain dry or create anxiety around bedtime."
+        }
+      ]
+    },
+    {
+      "D": 867,
+      "Kind": "p",
+      "Text": "Do not start medicines or bed-wetting treatments without professional guidance.",
+      "Runs": [
+        {
+          "Text": "Do not start medicines or bed-wetting treatments without professional guidance."
+        }
+      ]
+    },
+    {
+      "D": 868,
+      "Kind": "p",
+      "Text": "Do not assume that bed-wetting is purely behavioural.",
+      "Runs": [
+        {
+          "Text": "Do not assume that bed-wetting is purely behavioural."
+        }
+      ]
+    },
+    {
+      "D": 869,
+      "Kind": "p",
+      "Text": "7. When to Seek Medical Review",
+      "Runs": [
+        {
+          "Text": "7. When to Seek Medical Review",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 870,
+      "Kind": "tbl",
+      "Text": "ConcernWhat parents may noticeRecommended actionPersistent constipationSymptoms continue for more than two weeks or do not improve with appropriate home measuresArrange medical assessmentPain or bleedingRepeated painful bowel movements or blood in the stoolSeek medical assessmentSevere abdominal symptomsPersistent or worsening abdominal pain, marked abdominal swelling or vomitingSeek urgent medical assessmentOther concerning symptomsWeight loss or poor growth alongside constipationArrange prompt medical assessmentUrinary symptomsBurning or pain during urination, frequent urgency, cloudy or bloody urine, fever or lower abdominal/back painSeek prompt medical assessmentReturn of bed-wettingThe child starts wetting the bed again after being dry for six months or longerArrange medical assessmentDaytime urinary symptomsRepeated daytime wetting, urgency, weak urine stream or difficulty passing urineArrange medical assessmentPossible underlying illnessUnusual thirst, passing urine much more frequently, unexplained weight loss or unusual tirednessSeek prompt medical assessment",
+      "Table": 46,
+      "Rows": [
+        [
+          "Concern",
+          "What parents may notice",
+          "Recommended action"
+        ],
+        [
+          "Persistent constipation",
+          "Symptoms continue for more than two weeks or do not improve with appropriate home measures",
+          "Arrange medical assessment"
+        ],
+        [
+          "Pain or bleeding",
+          "Repeated painful bowel movements or blood in the stool",
+          "Seek medical assessment"
+        ],
+        [
+          "Severe abdominal symptoms",
+          "Persistent or worsening abdominal pain, marked abdominal swelling or vomiting",
+          "Seek urgent medical assessment"
+        ],
+        [
+          "Other concerning symptoms",
+          "Weight loss or poor growth alongside constipation",
+          "Arrange prompt medical assessment"
+        ],
+        [
+          "Urinary symptoms",
+          "Burning or pain during urination, frequent urgency, cloudy or bloody urine, fever or lower abdominal/back pain",
+          "Seek prompt medical assessment"
+        ],
+        [
+          "Return of bed-wetting",
+          "The child starts wetting the bed again after being dry for six months or longer",
+          "Arrange medical assessment"
+        ],
+        [
+          "Daytime urinary symptoms",
+          "Repeated daytime wetting, urgency, weak urine stream or difficulty passing urine",
+          "Arrange medical assessment"
+        ],
+        [
+          "Possible underlying illness",
+          "Unusual thirst, passing urine much more frequently, unexplained weight loss or unusual tiredness",
+          "Seek prompt medical assessment"
+        ]
+      ]
+    },
+    {
+      "D": 871,
+      "Kind": "p",
+      "Text": "Seek urgent care if the child is acutely unwell, has severe abdominal pain with vomiting or swelling, or has fever with urinary symptoms. A child who is unusually thirsty and passing large amounts of urine, especially with vomiting, abdominal pain or marked drowsiness, needs emergency assessment.",
+      "Runs": [
+        {
+          "Text": "Seek urgent care",
+          "Bold": true
+        },
+        {
+          "Text": " if the child is acutely unwell, has severe abdominal pain with vomiting or swelling, or has fever with urinary symptoms. A child who is unusually thirsty and passing large amounts of urine, especially with vomiting, abdominal pain or marked drowsiness, needs emergency assessment."
+        }
+      ]
+    },
+    {
+      "D": 872,
+      "Kind": "p",
+      "Text": "8. Personalised Bowel and Bed-Wetting Record",
+      "Runs": [
+        {
+          "Text": "8. Personalised Bowel and Bed-Wetting Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 873,
+      "Kind": "p",
+      "Text": "Use this record to help parents observe patterns and share relevant information during a consultation.",
+      "Runs": [
+        {
+          "Text": "Use this record to help parents observe patterns and share relevant information during a consultation."
+        }
+      ]
+    },
+    {
+      "D": 874,
+      "Kind": "p",
+      "Text": "A. Bowel Movement Record",
+      "Runs": [
+        {
+          "Text": "A. Bowel Movement Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 875,
+      "Kind": "tbl",
+      "Text": "DateStool frequencyStool consistencyPain or strainingWithholding or soilingParent observations",
+      "Table": 47,
+      "Rows": [
+        [
+          "Date",
+          "Stool frequency",
+          "Stool consistency",
+          "Pain or straining",
+          "Withholding or soiling",
+          "Parent observations"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 876,
+      "Kind": "p",
+      "Text": "B. Urination and Bed-Wetting Record",
+      "Runs": [
+        {
+          "Text": "B. Urination and Bed-Wetting Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 877,
+      "Kind": "tbl",
+      "Text": "DateDaytime urinary patternBed-wetting (Yes/No)Approximate timeFluid intake patternOther observations",
+      "Table": 48,
+      "Rows": [
+        [
+          "Date",
+          "Daytime urinary pattern",
+          "Bed-wetting (Yes/No)",
+          "Approximate time",
+          "Fluid intake pattern",
+          "Other observations"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 878,
+      "Kind": "p",
+      "Text": "C. Medical Review Record",
+      "Runs": [
+        {
+          "Text": "C. Medical Review Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 879,
+      "Kind": "tbl",
+      "Text": "InformationDetailsMain concernWhen the concern beganPrevious period of night-time dryness, if anyAssociated symptomsPrevious medical assessment or treatmentClinician's observationsRecommended follow-upNext review date",
+      "Table": 49,
+      "Rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Main concern",
+          ""
+        ],
+        [
+          "When the concern began",
+          ""
+        ],
+        [
+          "Previous period of night-time dryness, if any",
+          ""
+        ],
+        [
+          "Associated symptoms",
+          ""
+        ],
+        [
+          "Previous medical assessment or treatment",
+          ""
+        ],
+        [
+          "Clinician's observations",
+          ""
+        ],
+        [
+          "Recommended follow-up",
+          ""
+        ],
+        [
+          "Next review date",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 880,
+      "Kind": "p",
+      "Text": "9. A Reassuring Note for Parents",
+      "Runs": [
+        {
+          "Text": "9. A Reassuring Note for Parents",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "D": 881,
+      "Kind": "p",
+      "Text": "Constipation and bed-wetting are common childhood concerns, and children may need time and support to develop comfortable bowel and bladder habits. A calm routine, appropriate hydration, suitable food choices and positive encouragement can help.",
+      "Runs": [
+        {
+          "Text": "Constipation and bed-wetting are common childhood concerns, and children may need time and support to develop comfortable bowel and bladder habits. A calm routine, appropriate hydration, suitable food choices and positive encouragement can help."
+        }
+      ]
+    },
+    {
+      "D": 882,
+      "Kind": "p",
+      "Text": "Persistent symptoms, pain, urinary changes or other warning signs need professional assessment. Early attention can help identify the cause and guide appropriate care.",
+      "Runs": [
+        {
+          "Text": "Persistent symptoms, pain, urinary changes or other warning signs need professional assessment. Early attention can help identify the cause and guide appropriate care."
+        }
+      ]
+    },
+    {
+      "D": 883,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 884,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 885,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 886,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 887,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 888,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 889,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 890,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 891,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 892,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 893,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 894,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 895,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    },
+    {
+      "D": 896,
+      "Kind": "p",
+      "Text": "",
+      "Runs": []
+    }
+  ]
+}

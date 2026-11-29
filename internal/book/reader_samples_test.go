@@ -202,7 +202,7 @@ func TestReaderDesignLongCover(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		doc := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: language}}
 		name := strings.Repeat("Fictional Long Name ", 6)
-		options := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: language}, Child: ChildSummary{DisplayName: name}}}
+		options := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: language}, Child: ChildSummary{DisplayName: name}}, Book1SourceContract: Book1SourceLegacyUnbound}
 		var out bytes.Buffer
 		if err := RenderReaderHTML(&out, doc, options); err != nil {
 			t.Fatal(err)

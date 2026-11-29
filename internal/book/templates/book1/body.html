@@ -5,6 +5,8 @@
 {{ template "B1-LETTER-01" $b }}
 {{ template "B1-TOC-01" $b }}
 {{ range $b.Sections }}
+  {{ if eq .TemplateID "B1-DENTAL-SOURCE" }}{{ template "B1-DENTAL-SOURCE" . }}{{ continue }}{{ end }}
+  {{ if eq .TemplateID "B1-ORAL-FORMS-SOURCE" }}{{ legacyOralCareForms . }}{{ continue }}{{ end }}
   {{/* break-before on every section but the first, never break-after.
 
        break-after: page on every section emits a break after the last one too, and Chromium
@@ -58,15 +60,24 @@
          than falling back to a generic table: a fallback would silently give clinical
          content the wrong visual treatment, which is the failure B1-RED-01 exists to
          prevent. AssembleBook1 has already reported the block as skipped. */}}
-    {{ if eq .TemplateID "B1-PROFILE-01" }}{{ template "B1-PROFILE-01" . }}
+    {{ if eq .TemplateID "B1-FIXED-GUIDANCE" }}{{ template "B1-FIXED-GUIDANCE" . }}
+	{{ else if eq .TemplateID "B1-FIXED-DAILY-01" }}{{ template "B1-FIXED-DAILY-01" . }}
+    {{ else if eq .TemplateID "B1-PLANNER-SOURCE-01" }}{{ .Planner.HTML }}
+    {{ else if eq .TemplateID "B1-FIXED-MEALTIME" }}{{ fixedMealtime . }}
+    {{ else if eq .TemplateID "B1-PROFILE-01" }}{{ template "B1-PROFILE-01" . }}
+    {{ else if eq .TemplateID "B1-OBSERVATION-SOURCE-01" }}{{ template "B1-OBSERVATION-SOURCE-01" . }}
     {{ else if eq .TemplateID "B1-GROWTH-01" }}{{ template "B1-GROWTH-01" . }}
     {{ else if eq .TemplateID "B1-VAX-01" }}{{ template "B1-VAX-01" . }}
     {{ else if eq .TemplateID "B1-DEV-01" }}{{ template "B1-DEV-01" . }}
     {{ else if eq .TemplateID "B1-RED-01" }}{{ template "B1-RED-01" . }}
     {{ else if eq .TemplateID "B1-DAILY-01" }}{{ template "B1-DAILY-01" . }}
+    {{ else if eq .TemplateID "B1-SLEEP-SOURCE" }}{{ template "B1-SLEEP-SOURCE" . }}
+    {{ else if eq .TemplateID "B1-TOILET-MEDICAL-SOURCE-01" }}{{ template "B1-TOILET-MEDICAL-SOURCE-01" . }}
+    {{ else if eq .TemplateID "B1-TOILET-PROVIDER-01" }}{{ template "B1-TOILET-PROVIDER-01" . }}
     {{ else if eq .TemplateID "B1-ILLNESS-01" }}{{ template "B1-ILLNESS-01" . }}
     {{ else if eq .TemplateID "B1-STAGE-01" }}{{ template "B1-STAGE-01" . }}
     {{ else if eq .TemplateID "B1-SAFETY-01" }}{{ template "B1-SAFETY-01" . }}
+    {{ else if eq .TemplateID "B1-SAFETY-SOURCE-01" }}{{ template "B1-SAFETY-SOURCE-01" . }}
     {{ else if eq .TemplateID "B1-TRACKER-01" }}{{ template "B1-TRACKER-01" . }}
     {{ else if eq .TemplateID "B1-REFS-01" }}{{ template "B1-REFS-01" . }}
     {{ else if eq .TemplateID "B1-CONNECT-01" }}{{ template "B1-CONNECT-01" . }}

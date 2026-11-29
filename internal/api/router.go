@@ -107,6 +107,7 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Get("/api/reference/nutrition-markers", h.ReferenceNutritionMarkers)
 		r.Get("/api/reference/enums", h.ReferenceEnums)
 		r.Get("/api/reference/book1-blocks", h.ReferenceBook1Blocks)
+		r.Get("/api/reference/planner-rows", h.ReferencePlannerRows)
 		r.Get("/api/reference/special-care-conditions", h.ReferenceSpecialCareConditions)
 		r.With(security.RequireProfile).Put("/api/profiles/{childID}", h.PutProfile)
 		r.With(security.RequireProfile).Get("/api/profiles/{childID}", h.GetProfile)

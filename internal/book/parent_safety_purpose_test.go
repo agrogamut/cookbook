@@ -142,7 +142,7 @@ func TestParentBook1SafetyMetadataAndRecordedGroups(t *testing.T) {
 			}
 			raw, _ := json.Marshal(doc)
 			var reader, legacy bytes.Buffer
-			if err := RenderReaderHTML(&reader, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+			if err := RenderReaderHTML(&reader, doc, parentFixtureOptions(t, s, set, native, 1)); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
@@ -152,7 +152,13 @@ func TestParentBook1SafetyMetadataAndRecordedGroups(t *testing.T) {
 			if len(modules) != 1 {
 				t.Fatal("Book1 safety module missing")
 			}
-			for route, text := range map[string]string{"native": compactNodeText(modules[0]), "legacy": compactNodeText(parseParentHTML(t, legacy.String()))} {
+			legacyText := compactNodeText(parseParentHTML(t, legacy.String()))
+			for _, omitted := range append([]string{section.Purpose, "none recorded on this child's profile"}, section.Covers...) {
+				if strings.Contains(legacyText, omitted) {
+					t.Fatalf("legacy: authoring metadata or negative assertion printed: %q", omitted)
+				}
+			}
+			for route, text := range map[string]string{"native": compactNodeText(modules[0]), "legacy": parentFixtureLegacySafetySection(t, legacy.String())} {
 				for _, omitted := range append([]string{section.Purpose, "none recorded on this child's profile"}, section.Covers...) {
 					if strings.Contains(text, omitted) {
 						t.Fatalf("%s: authoring metadata or negative assertion printed: %q", route, omitted)

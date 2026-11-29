@@ -1,0 +1,22 @@
+{{ define "B1-FIXED-DAILY-01" }}
+<div data-fixed-daily="{{ .BlockID }}">
+  {{ $section := . }}
+  {{ range .FixedDailyBlocks }}
+    {{ if .Paragraph }}
+      {{ if (index .Paragraph.Runs 0).Bold }}
+        <h3>{{ range .Paragraph.Runs }}{{ .Text }}{{ end }}</h3>
+      {{ else }}<p>{{ range .Paragraph.Runs }}{{ .Text }}{{ end }}</p>{{ end }}
+    {{ else if .Table }}
+      {{ $table := .Table }}
+      <table>
+        <colgroup>{{ range $section.FixedDailyWidths (len (index $table.Rows 0)) }}<col style="width: {{ . }}%">{{ end }}</colgroup>
+        {{ range $i, $row := $table.Rows }}
+          {{ if eq $i 0 }}<thead><tr>{{ range $row }}<th scope="col">{{ . }}</th>{{ end }}</tr></thead><tbody>
+          {{ else }}<tr>{{ range $row }}<td>{{ if and $table.Writable (eq . "") }}<span class="write-line"></span>{{ else }}{{ . }}{{ end }}</td>{{ end }}</tr>{{ end }}
+        {{ end }}
+        </tbody>
+      </table>
+    {{ end }}
+  {{ end }}
+</div>
+{{ end }}

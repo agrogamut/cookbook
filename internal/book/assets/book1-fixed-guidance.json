@@ -1,0 +1,624 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "part": "word/document.xml",
+  "locator": "D is the one-based direct Word body child; T is the one-based table count.",
+  "blocks": [
+    {
+      "D": 1,
+      "Text": "B1-02 | A Message to Parents"
+    },
+    {
+      "D": 2,
+      "Text": "Every child is unique. Every little step matters."
+    },
+    {
+      "D": 3,
+      "Text": "Dear Parents,"
+    },
+    {
+      "D": 4,
+      "Text": "Raising a child is a journey filled with discoveries, questions and countless little moments. From the first taste of a new food to watching your child grow, learn and explore, every stage brings something special."
+    },
+    {
+      "D": 5,
+      "Text": "As parents, we all want to make the best choices for our children. But understanding their nutritional needs, eating habits and growth can sometimes feel overwhelming. This book has been thoughtfully prepared to make that journey a little easier."
+    },
+    {
+      "D": 6,
+      "Text": "Through these pages, you will find guidance on your child's nutrition, growth, feeding habits, daily routines and overall well-being. You will also find practical suggestions and spaces to record observations as your child grows."
+    },
+    {
+      "D": 7,
+      "Text": "Remember, every child develops at their own pace. There is no need to compare, rush or aim for perfection. Small, consistent steps and a little patience can make a meaningful difference."
+    },
+    {
+      "D": 8,
+      "Text": "This book has been thoughtfully prepared based on your child's consultation and individual health and nutritional needs. It is part of MadamGy's ongoing effort to support your child's well-being, not just through personalized guidance but also through continued care. Our team of doctors and healthcare professionals are always available through the MadamGy app and offline mode based on location. You can book consultations and follow-up appointments whenever you need further guidance or have concerns about your child's progress."
+    },
+    {
+      "D": 9,
+      "Text": "We hope these pages become a trusted companion in your child's growing years."
+    },
+    {
+      "D": 10,
+      "Text": "With care,\nTeam MadamGy"
+    },
+    {
+      "D": 14,
+      "Text": "B1-03 | How to Use Your MadamGy Books"
+    },
+    {
+      "D": 15,
+      "Text": "Two books, one purpose: understanding and nurturing your child."
+    },
+    {
+      "D": 16,
+      "Text": "Your MadamGy guide comes in two companion books, each designed to make your child's nutrition and everyday care easier to understand and follow."
+    },
+    {
+      "D": 17,
+      "Text": "BOOK 1 \u2014 Your Child's Personal Guide"
+    },
+    {
+      "D": 18,
+      "Text": "Book 1 focuses on your child's individual needs. It includes growth and nutrition assessments, daily nutritional targets, personalized meal schedules, feeding guidance, allergy and deficiency guidance, developmental milestones, hygiene, toilet training, good habits and best practices, and everyday care recommendations. It also provides useful trackers to help you observe and record your child's progress."
+    },
+    {
+      "D": 19,
+      "Text": "BOOK 2 \u2014 Recipes and Beverages"
+    },
+    {
+      "D": 20,
+      "Text": "Book 2 brings the food recommendations to your kitchen. It contains recipes and beverage preparations linked to the meal plans in Book 1 through unique reference codes."
+    },
+    {
+      "D": 21,
+      "Text": "How do they work together?"
+    },
+    {
+      "D": 22,
+      "Text": "Simply follow the meal plan in Book 1, note the recipe or beverage code mentioned alongside a meal, and find the matching code in Book 2 to view its preparation details."
+    },
+    {
+      "D": 23,
+      "Text": "For example, if your meal plan mentions RCP-001, look for the same code in Book 2."
+    },
+    {
+      "D": 24,
+      "Text": "Always follow the recommended portions, allergy exclusions and feeding instructions provided for your child. If you are unsure about any food or preparation, consult your child's healthcare professional."
+    },
+    {
+      "D": 25,
+      "Text": "Book 1 helps you understand what your child needs. Book 2 helps you put those recommendations into practice."
+    },
+    {
+      "D": 26,
+      "Text": "Together, they are here to make everyday nutrition a little simpler for your family."
+    },
+    {
+      "D": 27,
+      "Text": "Team MadamGy"
+    },
+    {
+      "D": 219,
+      "Text": "B1-11 \u2014 PERCENTILE AND Z-SCORE"
+    },
+    {
+      "D": 220,
+      "Text": "1. Understanding percentiles and Z-scores"
+    },
+    {
+      "D": 221,
+      "Text": "Percentiles and Z-scores are two methods used to describe a child's position on a growth chart. Both compare the child's measurement with reference data for children of the same age and sex."
+    },
+    {
+      "D": 222,
+      "Text": "They help healthcare professionals assess whether a child's weight, length, height, BMI or head circumference is following an expected growth pattern."
+    },
+    {
+      "D": 223,
+      "Text": "Percentile"
+    },
+    {
+      "D": 224,
+      "Text": "A percentile indicates the position of a child's measurement relative to the reference population."
+    },
+    {
+      "D": 225,
+      "Text": "For example:"
+    },
+    {
+      "D": 226,
+      "Text": "50th percentile: The measurement is at the reference median."
+    },
+    {
+      "D": 227,
+      "Text": "25th percentile: The measurement is equal to or greater than that of approximately 25% of the reference population."
+    },
+    {
+      "D": 228,
+      "Text": "75th percentile: The measurement is equal to or greater than that of approximately 75% of the reference population."
+    },
+    {
+      "D": 229,
+      "Text": "10th percentile: The measurement is equal to or greater than that of approximately 10% of the reference population."
+    },
+    {
+      "D": 230,
+      "Text": "A higher percentile does not automatically indicate better growth. The interpretation depends on the measurement being assessed and the child's growth pattern."
+    },
+    {
+      "D": 231,
+      "Text": "Z-score"
+    },
+    {
+      "D": 232,
+      "Text": "A Z-score expresses how far a measurement is from the reference median in standard deviation (SD) units."
+    },
+    {
+      "D": 233,
+      "Text": "Z-score 0: At the reference median."
+    },
+    {
+      "D": 234,
+      "Text": "Positive Z-score: Above the reference median."
+    },
+    {
+      "D": 235,
+      "Text": "Negative Z-score: Below the reference median."
+    },
+    {
+      "D": 236,
+      "Text": "Z-score +2: Two standard deviations above the reference median."
+    },
+    {
+      "D": 237,
+      "Text": "Z-score \u22122: Two standard deviations below the reference median."
+    },
+    {
+      "D": 238,
+      "Text": "2. Relationship between Z-scores and percentiles"
+    },
+    {
+      "D": 239,
+      "Text": "The following table provides commonly used approximate equivalents."
+    },
+    {
+      "D": 240,
+      "Text": "Z-scoreApproximate percentilePosition on growth chart\u22123 SD0.1stWell below the reference median\u22122 SD2.3rdBelow the reference median\u22121 SD15.9thBelow the reference median0 SD50thReference median+1 SD84.1stAbove the reference median+2 SD97.7thWell above the reference median+3 SD99.9thFar above the reference median",
+      "T": 9,
+      "Rows": [
+        [
+          "Z-score",
+          "Approximate percentile",
+          "Position on growth chart"
+        ],
+        [
+          "\u22123 SD",
+          "0.1st",
+          "Well below the reference median"
+        ],
+        [
+          "\u22122 SD",
+          "2.3rd",
+          "Below the reference median"
+        ],
+        [
+          "\u22121 SD",
+          "15.9th",
+          "Below the reference median"
+        ],
+        [
+          "0 SD",
+          "50th",
+          "Reference median"
+        ],
+        [
+          "+1 SD",
+          "84.1st",
+          "Above the reference median"
+        ],
+        [
+          "+2 SD",
+          "97.7th",
+          "Well above the reference median"
+        ],
+        [
+          "+3 SD",
+          "99.9th",
+          "Far above the reference median"
+        ]
+      ]
+    },
+    {
+      "D": 241,
+      "Text": "Percentile equivalents are approximate and based on the standard normal distribution."
+    },
+    {
+      "D": 242,
+      "Text": "3. How to interpret your child's position"
+    },
+    {
+      "D": 243,
+      "Text": "A child's percentile or Z-score must be interpreted according to the specific growth indicator."
+    },
+    {
+      "D": 244,
+      "Text": "Growth indicatorWhat it assessesClinical significanceWeight-for-age (WFA)Weight relative to ageHelps identify low weight for ageLength/Height-for-age (LFA/HFA)Linear growth relative to ageHelps identify short stature or reduced linear growthWeight-for-length/height (WFL/WFH)Weight relative to body length or heightHelps assess wasting or excessive weight relative to heightBMI-for-ageBMI relative to age and sexHelps assess thinness, overweight and obesityHead circumference-for-age (HCFA)Head circumference relative to age and sexHelps identify unusually low or high head growth",
+      "T": 10,
+      "Rows": [
+        [
+          "Growth indicator",
+          "What it assesses",
+          "Clinical significance"
+        ],
+        [
+          "Weight-for-age (WFA)",
+          "Weight relative to age",
+          "Helps identify low weight for age"
+        ],
+        [
+          "Length/Height-for-age (LFA/HFA)",
+          "Linear growth relative to age",
+          "Helps identify short stature or reduced linear growth"
+        ],
+        [
+          "Weight-for-length/height (WFL/WFH)",
+          "Weight relative to body length or height",
+          "Helps assess wasting or excessive weight relative to height"
+        ],
+        [
+          "BMI-for-age",
+          "BMI relative to age and sex",
+          "Helps assess thinness, overweight and obesity"
+        ],
+        [
+          "Head circumference-for-age (HCFA)",
+          "Head circumference relative to age and sex",
+          "Helps identify unusually low or high head growth"
+        ]
+      ]
+    },
+    {
+      "D": 245,
+      "Text": "A low value in one indicator does not necessarily mean that all other growth indicators will also be low. The measurements must be interpreted together."
+    },
+    {
+      "D": 246,
+      "Text": "4. Understanding growth trends"
+    },
+    {
+      "D": 247,
+      "Text": "A growth chart becomes more informative when measurements are recorded at regular intervals and compared over time."
+    },
+    {
+      "D": 248,
+      "Text": "The following patterns are important:"
+    },
+    {
+      "D": 249,
+      "Text": "Consistent growth: Measurements follow a reasonably steady trajectory along the growth chart."
+    },
+    {
+      "D": 250,
+      "Text": "Downward movement: A child's measurements move towards lower percentile or Z-score lines over successive assessments."
+    },
+    {
+      "D": 251,
+      "Text": "Upward movement: Measurements move towards higher percentile or Z-score lines over time."
+    },
+    {
+      "D": 252,
+      "Text": "Growth faltering: Weight gain or linear growth slows, or the child's growth trajectory shows a concerning decline."
+    },
+    {
+      "D": 253,
+      "Text": "Rapid weight gain: Weight or BMI increases disproportionately in relation to height."
+    },
+    {
+      "D": 254,
+      "Text": "A change in percentile does not automatically indicate a medical problem. Growth patterns are interpreted in relation to age, previous measurements, health history, nutrition and developmental progress."
+    },
+    {
+      "D": 255,
+      "Text": "5. Clinical interpretation of growth indicators"
+    },
+    {
+      "D": 256,
+      "Text": "The following WHO thresholds are commonly used for interpreting growth indicators. They are not interchangeable across different measurements."
+    },
+    {
+      "D": 257,
+      "Text": "Growth indicatorClassificationZ-scoreWeight-for-ageUnderweightBelow \u22122 SDWeight-for-ageSevere underweightBelow \u22123 SDLength/Height-for-ageStuntingBelow \u22122 SDLength/Height-for-ageSevere stuntingBelow \u22123 SDWeight-for-length/heightWastingBelow \u22122 SDWeight-for-length/heightSevere wastingBelow \u22123 SDWeight-for-length/heightOverweightAbove +2 SDWeight-for-length/heightObesityAbove +3 SD",
+      "T": 11,
+      "Rows": [
+        [
+          "Growth indicator",
+          "Classification",
+          "Z-score"
+        ],
+        [
+          "Weight-for-age",
+          "Underweight",
+          "Below \u22122 SD"
+        ],
+        [
+          "Weight-for-age",
+          "Severe underweight",
+          "Below \u22123 SD"
+        ],
+        [
+          "Length/Height-for-age",
+          "Stunting",
+          "Below \u22122 SD"
+        ],
+        [
+          "Length/Height-for-age",
+          "Severe stunting",
+          "Below \u22123 SD"
+        ],
+        [
+          "Weight-for-length/height",
+          "Wasting",
+          "Below \u22122 SD"
+        ],
+        [
+          "Weight-for-length/height",
+          "Severe wasting",
+          "Below \u22123 SD"
+        ],
+        [
+          "Weight-for-length/height",
+          "Overweight",
+          "Above +2 SD"
+        ],
+        [
+          "Weight-for-length/height",
+          "Obesity",
+          "Above +3 SD"
+        ]
+      ]
+    },
+    {
+      "D": 258,
+      "Text": "For children aged 5\u201319 years, WHO BMI-for-age classifications include:"
+    },
+    {
+      "D": 259,
+      "Text": "ClassificationBMI-for-age Z-scoreSevere thinnessBelow \u22123 SDThinnessBelow \u22122 SDOverweightAbove +1 SDObesityAbove +2 SD",
+      "T": 12,
+      "Rows": [
+        [
+          "Classification",
+          "BMI-for-age Z-score"
+        ],
+        [
+          "Severe thinness",
+          "Below \u22123 SD"
+        ],
+        [
+          "Thinness",
+          "Below \u22122 SD"
+        ],
+        [
+          "Overweight",
+          "Above +1 SD"
+        ],
+        [
+          "Obesity",
+          "Above +2 SD"
+        ]
+      ]
+    },
+    {
+      "D": 260,
+      "Text": "These thresholds are applied only to the appropriate age group and reference system. A paediatrician establishes the clinical significance of the result."
+    },
+    {
+      "D": 315,
+      "Text": "B1-17 \u2014 PORTION GUIDE"
+    },
+    {
+      "D": 316,
+      "Text": "1. Understanding Food Portions"
+    },
+    {
+      "D": 317,
+      "Text": "A portion is the quantity of food served at a meal or snack. Appropriate portions vary with the child's age, feeding stage, appetite and individual nutritional requirements."
+    },
+    {
+      "D": 318,
+      "Text": "2. Common Household Measurements"
+    },
+    {
+      "D": 319,
+      "Text": "MeasurementApproximate equivalent1 teaspoon5 ml1 tablespoon15 ml1 measuring cup240 ml\u00bd measuring cup120 ml\u00bc measuring cup60 ml1 small bowl (katori)Varies by size1 glassVaries by capacity",
+      "T": 16,
+      "Rows": [
+        [
+          "Measurement",
+          "Approximate equivalent"
+        ],
+        [
+          "1 teaspoon",
+          "5 ml"
+        ],
+        [
+          "1 tablespoon",
+          "15 ml"
+        ],
+        [
+          "1 measuring cup",
+          "240 ml"
+        ],
+        [
+          "\u00bd measuring cup",
+          "120 ml"
+        ],
+        [
+          "\u00bc measuring cup",
+          "60 ml"
+        ],
+        [
+          "1 small bowl (katori)",
+          "Varies by size"
+        ],
+        [
+          "1 glass",
+          "Varies by capacity"
+        ]
+      ]
+    },
+    {
+      "D": 320,
+      "Text": "Note: Household bowls, glasses and spoons are not uniform. Measuring their capacity helps maintain consistency when serving food."
+    },
+    {
+      "D": 321,
+      "Text": "3. Food Portions Across Meals"
+    },
+    {
+      "D": 322,
+      "Text": "MealFood components to considerBreakfastCereal or grain, protein source, fruit or dairy as appropriateMid-morning snackFruit or another suitable snackLunchCereal or grain, pulses or other protein, vegetables and curd where suitableEvening snackFruit, dairy or a suitable homemade snackDinnerCereal or grain, protein source and vegetables",
+      "T": 17,
+      "Rows": [
+        [
+          "Meal",
+          "Food components to consider"
+        ],
+        [
+          "Breakfast",
+          "Cereal or grain, protein source, fruit or dairy as appropriate"
+        ],
+        [
+          "Mid-morning snack",
+          "Fruit or another suitable snack"
+        ],
+        [
+          "Lunch",
+          "Cereal or grain, pulses or other protein, vegetables and curd where suitable"
+        ],
+        [
+          "Evening snack",
+          "Fruit, dairy or a suitable homemade snack"
+        ],
+        [
+          "Dinner",
+          "Cereal or grain, protein source and vegetables"
+        ]
+      ]
+    },
+    {
+      "D": 323,
+      "Text": "4. Serving Portions Appropriately"
+    },
+    {
+      "D": 324,
+      "Text": "Serve food in age-appropriate quantities and textures."
+    },
+    {
+      "D": 325,
+      "Text": "Offer a variety of food groups across the day."
+    },
+    {
+      "D": 326,
+      "Text": "Begin with manageable portions and offer more when the child remains hungry."
+    },
+    {
+      "D": 327,
+      "Text": "Respect hunger and fullness cues; avoid force-feeding."
+    },
+    {
+      "D": 328,
+      "Text": "Follow any prescribed feeding, allergy or texture-related restrictions."
+    },
+    {
+      "D": 329,
+      "Text": "5. Your Child's Portion Plan"
+    },
+    {
+      "D": 330,
+      "Text": "The child's personalised meal-wise quantities are provided in the nutrition plan, based on the approved nutritional assessment."
+    },
+    {
+      "D": 331,
+      "Text": "MealRecommended portionBreakfastAs per personalised planMid-morning snackAs per personalised planLunchAs per personalised planEvening snackAs per personalised planDinnerAs per personalised plan",
+      "T": 18,
+      "Rows": [
+        [
+          "Meal",
+          "Recommended portion"
+        ],
+        [
+          "Breakfast",
+          "As per personalised plan"
+        ],
+        [
+          "Mid-morning snack",
+          "As per personalised plan"
+        ],
+        [
+          "Lunch",
+          "As per personalised plan"
+        ],
+        [
+          "Evening snack",
+          "As per personalised plan"
+        ],
+        [
+          "Dinner",
+          "As per personalised plan"
+        ]
+      ]
+    },
+    {
+      "D": 332,
+      "Text": "Remember: Portion guidance is a reference, not a requirement to finish everything served. A child's appetite may vary from one meal to another."
+    }
+  ],
+  "display_decisions": {
+    "B1-02": {
+      "retain": "D2-7,9-10",
+      "omit": {
+        "D1": "Module heading supplies the title without its code.",
+        "D8": "Consultation, assessment and service availability are not established."
+      }
+    },
+    "B1-03": {
+      "retain": "D15-17,19,26-27; final sentence of D18; second sentence of D24",
+      "omit": {
+        "D14": "Module heading supplies the title without its code.",
+        "D18 first two sentences": "No unsupported assessments, targets or schedules promised.",
+        "D20-23": "No code-based meal plan or unmatched illustrative recipe.",
+        "D24 first sentence": "No recorded personal portion or instruction is assumed.",
+        "D25": "No unrecorded recommendations implied."
+      },
+      "held": "D19 also omitted because recipe and beverage preparations are not released; general reading instructions accompany the hold notice without recipe references or forms."
+    },
+    "B1-11": {
+      "retain": "D220-237,242-254 including nonnumeric T10; second sentence of D256 and D260 as scope of withheld threshold panels",
+      "omit": {
+        "D219": "Module heading supplies the title without its code.",
+        "D238-241/T9": "Numeric conversion panel remains withheld pending source and reference review.",
+        "D255, first sentence D256, D257-259/T11/T12": "Numeric thresholds and reference selection remain withheld pending source-age and reference review."
+      },
+      "scope": "General education only; no new child values, classifications or trends."
+    },
+    "B1-17": {
+      "retain": "D316-328 including non-cup rows of T16 and T17; D332",
+      "omit": {
+        "D315": "Module heading supplies the title without its code.",
+        "D329-331/T18": "No recorded personal portion plan or approved assessment.",
+        "T16 whole, half and quarter cup rows": "Conflicting 240/120/60 ml cup entries withheld together pending reconciliation, per explicit 2026-11-29 direction."
+      },
+      "cup_convention": {
+        "source": "Explicit user instruction, 2026-11-29",
+        "display": "250 ml",
+        "scope": "Separate general measuring-cup statement, never inserted into the source table. No fractional values derived. Recipe quantities remain unchanged."
+      },
+      "held": "Entire portion module remains suppressed."
+    }
+  }
+}

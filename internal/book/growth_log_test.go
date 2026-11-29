@@ -22,15 +22,9 @@ func growthLogRequest(t *testing.T) (bookdocx.Request, ReaderOptions) {
 	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
 	n := NativeBindings(s, set)
 	pair := n.PairedReferenceExpectation()
-	// This renders the real master with only the growth module populated.
-	request := bookdocx.Request{Book: 1, Language: "en", Version: n.Books[0].Version, Modules: map[string]bookdocx.Module{"B1-13": {Blocks: growthLogBlocks()}}}
-	for code := range n.Books[0].Modules {
-		if code != "B1-13" {
-			request.Modules[code] = bookdocx.Module{Gap: "Not recorded."}
-		}
-	}
+	request := n.Books[0]
 	source, _ := growthLogParts(n.Books[0].Modules["B1-13"])
-	if !reflect.DeepEqual(source, request.Modules["B1-13"].Blocks) {
+	if !reflect.DeepEqual(source, growthLogBlocks()) {
 		t.Fatal("production binding differs from fixed source")
 	}
 	return request, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}

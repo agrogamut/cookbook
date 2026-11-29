@@ -104,6 +104,7 @@ type ChildSummary struct {
 // Section is one rendered block of Book 1, keyed to the provider's template id so the
 // renderer picks the template the contract names rather than one this code invents.
 type Section struct {
+	Planner    *plannerView       `json:"-"`
 	RecipeHold *models.RecipeHold `json:"recipe_hold,omitempty"`
 	BlockID    string             `json:"block_id"`
 	TemplateID string             `json:"template_id"`
@@ -438,11 +439,17 @@ func (b Book1) SectionCount() int { return len(b.Sections) }
 // is the one claim this project must never make. Conformance arrives with the generation-job
 // and release layer, not before it.
 type Book1 struct {
-	RecipeHold *models.RecipeHold `json:"recipe_hold,omitempty"`
-	Metadata   Metadata           `json:"book_metadata"`
-	Child      ChildSummary       `json:"child_profile"`
-	Letter     LetterPage         `json:"letter"`
-	Sections   []Section          `json:"sections"`
+	ConstipationSelected   bool               `json:"constipation_selected,omitempty"`
+	PlannerRows            []string           `json:"planner_rows,omitempty"`
+	ToiletTrainingSelected bool               `json:"toilet_training_selected,omitempty"`
+	FoodRefusalSelected    bool               `json:"food_refusal_selected,omitempty"`
+	BedWettingSelected     bool               `json:"bed_wetting_selected,omitempty"`
+	RecoverySelected       bool               `json:"recovery_selected,omitempty"`
+	RecipeHold             *models.RecipeHold `json:"recipe_hold,omitempty"`
+	Metadata               Metadata           `json:"book_metadata"`
+	Child                  ChildSummary       `json:"child_profile"`
+	Letter                 LetterPage         `json:"letter"`
+	Sections               []Section          `json:"sections"`
 	// SignoffCredits is the sign-off page's card list -- Author and Editor print with their
 	// name already on the card, Pediatrician and Dietician print blank, and all four still
 	// carry their own signature and date lines: a printed name is not a signature, and this

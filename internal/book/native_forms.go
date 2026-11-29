@@ -96,7 +96,11 @@ func nativeSectionRows(s Section) []bookdocx.Block {
 		for range 3 {
 			rows = append(rows, nil)
 		}
-		blocks = append(blocks, nativeWritingTable([]string{"Date", "Weight", "Height / length", "Head circumference", "Recorded z-scores", "Recorded note", "Measured by"}, rows, 0))
+		table := nativeWritingTable([]string{"Date", "Weight", "Height / length", "Head circumference", "Recorded z-scores", "Recorded note", "Measured by"}, rows, 0)
+		if s.BlockID == "B1-003" {
+			table.Table.Widths = []int{16, 10, 11, 20, 13, 17, 13}
+		}
+		blocks = append(blocks, table)
 	}
 	return blocks
 }

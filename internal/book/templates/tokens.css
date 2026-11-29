@@ -1157,6 +1157,16 @@ td .write-line, th .write-line { min-width: 0; width: 100%; }
    next. break-inside: avoid keeps the whole table on one page rather than letting a table
    this small ever split. */
 .growth-table { break-inside: avoid; }
+.growth-table .write-line { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.growth-table th, .growth-table td { padding-right: 1.5mm; }
+.growth-table th:last-child, .growth-table td:last-child { padding-right: 0; }
+.growth-table th:nth-child(1) { width: 15%; }
+.growth-table th:nth-child(2) { width: 9%; }
+.growth-table th:nth-child(3) { width: 12%; }
+.growth-table th:nth-child(4) { width: 19%; }
+.growth-table th:nth-child(5) { width: 14%; }
+.growth-table th:nth-child(6) { width: 18%; }
+.growth-table th:nth-child(7) { width: 13%; }
 /* dataQualityChecklist (book1.go) always returns exactly five rows -- fixed, never growing --
    so this table can never legitimately need to split, and by default it still could: a real
    printed page landed one row on a nearly-blank sheet and the other four on the next, because

@@ -52,8 +52,13 @@ type mealCategory struct {
 type AssembleOption func(*assembleOptions)
 
 type assembleOptions struct {
-	drafter        aidraft.Drafter
-	clinicalMarker string
+	drafter                aidraft.Drafter
+	clinicalMarker         string
+	plannerRows            []string
+	toiletTrainingSelected bool
+	foodRefusalSelected    bool
+	bedWettingSelected     bool
+	recoverySelected       bool
 }
 
 // WithClinicalMarker applies an explicit selection to this generation only.

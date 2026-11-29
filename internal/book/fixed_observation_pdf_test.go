@@ -1,0 +1,103 @@
+package book
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestObservationSourcePrivatePDF(t *testing.T) {
+	if os.Getenv("BOOK_OBSERVATION_PDF") != "1" {
+		t.Skip("coordinated private component PDF check")
+	}
+	defer ShutdownBrowser()
+	dir := os.Getenv("BOOK_OBSERVATION_OUTPUT")
+	if dir == "" {
+		dir = t.TempDir()
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	compact := func(s string) string { return strings.Join(strings.Fields(s), "") }
+	for _, held := range []bool{false, true} {
+		for _, renderer := range []string{"native", "legacy"} {
+			t.Run(fmt.Sprintf("%s-held-%t", renderer, held), func(t *testing.T) {
+				req, opts, set := observationFixture(t, held)
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				var pdf, html []byte
+				if renderer == "native" {
+					result, err := RenderReader(ctx, req, opts)
+					if err != nil {
+						t.Fatal(err)
+					}
+					pdf, html = result.PDF, result.HTML
+				} else {
+					var out bytes.Buffer
+					if err := RenderHTML(&out, Kind1, set.Book1.Metadata, set.Book1); err != nil {
+						t.Fatal(err)
+					}
+					html = out.Bytes()
+					var err error
+					pdf, err = PrintPDF(ctx, html, set.Book1.Metadata)
+					if err != nil {
+						t.Fatal(err)
+					}
+				}
+				name := fmt.Sprintf("component-%s-held-%t", renderer, held)
+				path := filepath.Join(dir, name+".pdf")
+				text, pages := parityPDFText(t, path, pdf)
+				parityPDFBounds(t, path)
+				pageText, err := exec.Command("pdftotext", "-layout", path, "-").Output()
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, page := range strings.Split(string(pageText), "\f") {
+					page = compact(page)
+					if strings.Contains(page, compact("Prematurity, chronic illness")) && !strings.Contains(page, compact("A single measurement does not establish a diagnosis.")) {
+						t.Fatal("assessment limitation stranded on another page")
+					}
+					if strings.Contains(page, compact("BMI = Weight")) && !strings.Contains(page, compact("measurement conversion must be applied")) {
+						t.Fatal("BMI calculation separated from conversion caveat")
+					}
+				}
+				bounds, err := exec.Command("pdftotext", "-bbox", path, "-").Output()
+				if err != nil || !bytes.Contains(bytes.ToLower(bounds), []byte(">approximate</word>")) {
+					t.Fatal("observation heading splits within a word")
+				}
+				if err := os.WriteFile(filepath.Join(dir, name+".html"), html, 0600); err != nil {
+					t.Fatal(err)
+				}
+				for _, want := range []string{observationReferenceGap, "A. Bowel Movement Record", "B. Urination and Bed-Wetting Record", "Withholding or soiling", "Daytime urinary pattern", "BMI = Weight (kg) ÷ [Height (m) × Height (m)]", "A single measurement does not establish a diagnosis."} {
+					if !strings.Contains(strings.ToLower(text), strings.ToLower(compact(want))) {
+						t.Errorf("PDF lost%q", want)
+					}
+				}
+				for _, bad := range []string{"6.4–11.7", "18.2 (boys)", "3rd–97th percentile envelope", "B1-09", "B1-39"} {
+					if strings.Contains(text, compact(bad)) {
+						t.Errorf("unreleased reference%q", bad)
+					}
+				}
+				t.Logf("COMPONENT_ONLY %s pages=%d sha256=%x", name, pages, sha256.Sum256(pdf))
+			})
+		}
+	}
+	t.Run("explicit-legacy-unbound", func(t *testing.T) {
+		req, opts, _ := observationFixture(t, false)
+		removeObservationSources(&req, "B1-09", "B1-39")
+		opts.Book1SourceContract = Book1SourceLegacyUnbound
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		result, err := RenderReader(ctx, req, opts)
+		if err != nil || len(result.PDF) == 0 {
+			t.Fatalf("explicit legacy PDF rejected: %v", err)
+		}
+	})
+}

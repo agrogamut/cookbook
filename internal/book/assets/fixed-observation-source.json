@@ -1,0 +1,749 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "document_xml_sha256": "adfd2cf61caee3ab553f8dcde2ab1d8b28310767ba216f8e7ea1073ef7a113e7",
+  "part": "word/document.xml",
+  "blocks": [
+    {
+      "d": 188,
+      "kind": "p",
+      "text": "B1-09 — ANTHROPOMETRY",
+      "style": "Heading1",
+      "runs": [
+        {
+          "Text": "B1-09 — ANTHROPOMETRY",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 189,
+      "kind": "p",
+      "text": "1. Understanding anthropometric measurements",
+      "style": "Heading2",
+      "runs": [
+        {
+          "Text": "1. Understanding anthropometric measurements",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 190,
+      "kind": "p",
+      "text": "Anthropometry refers to the measurement of a child's physical growth. Regular measurements help monitor growth patterns and identify changes that may require further clinical evaluation.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Anthropometry refers to the measurement of a child's physical growth. Regular measurements help monitor growth patterns and identify changes that may require further clinical evaluation.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 191,
+      "kind": "p",
+      "text": "The four key measurements are:",
+      "style": "",
+      "runs": [
+        {
+          "Text": "The four key measurements are:",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 192,
+      "kind": "p",
+      "text": "Weight: Measures body mass and monitors weight gain over time.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Weight:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Measures body mass and monitors weight gain over time.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 193,
+      "kind": "p",
+      "text": "Length or height: Measures physical growth. Recumbent length is used below 2 years, while standing height is generally used from 2 years onward.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Length or height:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Measures physical growth. Recumbent length is used below 2 years, while standing height is generally used from 2 years onward.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 194,
+      "kind": "p",
+      "text": "Body Mass Index (BMI): Relates weight to height and helps assess weight status using age- and sex-specific references.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Body Mass Index (BMI):",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Relates weight to height and helps assess weight status using age- and sex-specific references.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 195,
+      "kind": "p",
+      "text": "Head circumference: Measures the maximum circumference of the head and monitors head growth, particularly during infancy and early childhood.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Head circumference:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Measures the maximum circumference of the head and monitors head growth, particularly during infancy and early childhood.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 196,
+      "kind": "p",
+      "text": "2. Age-specific anthropometric reference ranges",
+      "style": "Heading2",
+      "runs": [
+        {
+          "Text": "2. Age-specific anthropometric reference ranges",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 197,
+      "kind": "p",
+      "text": "The following table presents the broad reference ranges for each age group. Boys' and girls' values are listed separately.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "The following table presents the broad reference ranges for each age group. Boys' and girls' values are listed separately.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 198,
+      "kind": "tbl",
+      "text": "Age groupReferenceMeasurementBoysGirls6–11 monthsWHOWeight (kg)6.4–11.75.7–11.2Recumbent length (cm)63.3–79.261.2–77.8BMI (kg/m²)14.5–20.513.9–20.3Head circumference (cm)40.9–48.339.6–47.312–23 monthsWHOWeight (kg)7.7–15.07.0–14.6Recumbent length (cm)71.0–92.968.9–91.9BMI (kg/m²)13.6–19.813.1–19.6Head circumference (cm)43.5–50.842.2–49.82–4 yearsWHOWeight (kg)9.7–20.99.0–21.2Standing height (cm)81.0–111.179.3–110.7BMI (kg/m²)13.1–18.912.8–18.7Head circumference (cm)45.5–53.144.4–52.14–7 yearsWHO (4 years to 4 years 11 months)Weight (kg)12.7–23.912.3–24.6Standing height (cm)94.9–118.694.1–118.3BMI (kg/m²)12.9–18.912.7–18.8Head circumference (cm)47.3–53.746.5–52.74–7 yearsIAP (5–6 years 11 months)Weight (kg)13.2–33.412.3–33.4Standing height (cm)99.0–132.697.2–131.9BMI (kg/m²)12.1–16.3*11.9–16.4*Head circumferenceNot routinely assessedNot routinely assessed7–10 yearsIAPWeight (kg)16.0–51.815.1–49.4Standing height (cm)109.3–151.4107.4–150.8BMI (kg/m²)12.3–18.0*12.1–18.4*Head circumferenceNot routinely assessedNot routinely assessed10–13 yearsIAPWeight (kg)20.7–72.620.7–67.1Standing height (cm)123.6–169.9123.3–165.9BMI (kg/m²)12.9–20.2*12.7–21.1*Head circumferenceNot routinely assessedNot routinely assessed",
+      "table": 7,
+      "rows": [
+        [
+          "Age group",
+          "Reference",
+          "Measurement",
+          "Boys",
+          "Girls"
+        ],
+        [
+          "6–11 months",
+          "WHO",
+          "Weight (kg)",
+          "6.4–11.7",
+          "5.7–11.2"
+        ],
+        [
+          "",
+          "",
+          "Recumbent length (cm)",
+          "63.3–79.2",
+          "61.2–77.8"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "14.5–20.5",
+          "13.9–20.3"
+        ],
+        [
+          "",
+          "",
+          "Head circumference (cm)",
+          "40.9–48.3",
+          "39.6–47.3"
+        ],
+        [
+          "12–23 months",
+          "WHO",
+          "Weight (kg)",
+          "7.7–15.0",
+          "7.0–14.6"
+        ],
+        [
+          "",
+          "",
+          "Recumbent length (cm)",
+          "71.0–92.9",
+          "68.9–91.9"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "13.6–19.8",
+          "13.1–19.6"
+        ],
+        [
+          "",
+          "",
+          "Head circumference (cm)",
+          "43.5–50.8",
+          "42.2–49.8"
+        ],
+        [
+          "2–4 years",
+          "WHO",
+          "Weight (kg)",
+          "9.7–20.9",
+          "9.0–21.2"
+        ],
+        [
+          "",
+          "",
+          "Standing height (cm)",
+          "81.0–111.1",
+          "79.3–110.7"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "13.1–18.9",
+          "12.8–18.7"
+        ],
+        [
+          "",
+          "",
+          "Head circumference (cm)",
+          "45.5–53.1",
+          "44.4–52.1"
+        ],
+        [
+          "4–7 years",
+          "WHO (4 years to 4 years 11 months)",
+          "Weight (kg)",
+          "12.7–23.9",
+          "12.3–24.6"
+        ],
+        [
+          "",
+          "",
+          "Standing height (cm)",
+          "94.9–118.6",
+          "94.1–118.3"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "12.9–18.9",
+          "12.7–18.8"
+        ],
+        [
+          "",
+          "",
+          "Head circumference (cm)",
+          "47.3–53.7",
+          "46.5–52.7"
+        ],
+        [
+          "4–7 years",
+          "IAP (5–6 years 11 months)",
+          "Weight (kg)",
+          "13.2–33.4",
+          "12.3–33.4"
+        ],
+        [
+          "",
+          "",
+          "Standing height (cm)",
+          "99.0–132.6",
+          "97.2–131.9"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "12.1–16.3*",
+          "11.9–16.4*"
+        ],
+        [
+          "",
+          "",
+          "Head circumference",
+          "Not routinely assessed",
+          "Not routinely assessed"
+        ],
+        [
+          "7–10 years",
+          "IAP",
+          "Weight (kg)",
+          "16.0–51.8",
+          "15.1–49.4"
+        ],
+        [
+          "",
+          "",
+          "Standing height (cm)",
+          "109.3–151.4",
+          "107.4–150.8"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "12.3–18.0*",
+          "12.1–18.4*"
+        ],
+        [
+          "",
+          "",
+          "Head circumference",
+          "Not routinely assessed",
+          "Not routinely assessed"
+        ],
+        [
+          "10–13 years",
+          "IAP",
+          "Weight (kg)",
+          "20.7–72.6",
+          "20.7–67.1"
+        ],
+        [
+          "",
+          "",
+          "Standing height (cm)",
+          "123.6–169.9",
+          "123.3–165.9"
+        ],
+        [
+          "",
+          "",
+          "BMI (kg/m²)",
+          "12.9–20.2*",
+          "12.7–21.1*"
+        ],
+        [
+          "",
+          "",
+          "Head circumference",
+          "Not routinely assessed",
+          "Not routinely assessed"
+        ]
+      ]
+    },
+    {
+      "d": 199,
+      "kind": "p",
+      "text": "For IAP BMI, the lower value represents the 3rd percentile at the beginning of the age band, while the upper value represents the published adult-equivalent BMI 23 overweight threshold at the end of the band. The corresponding adult-equivalent BMI 27 obesity thresholds are 18.2 (boys) and 19.3 (girls) at 7 years; 20.5 (boys) and 21.9 (girls) at 10 years; and 23.4 (boys) and 25.2 (girls) at 13 years.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "For IAP BMI, the lower value represents the 3rd percentile at the beginning of the age band, while the upper value represents the published adult-equivalent BMI 23 overweight threshold at the end of the band. The corresponding adult-equivalent BMI 27 obesity thresholds are 18.2 (boys) and 19.3 (girls) at 7 years; 20.5 (boys) and 21.9 (girls) at 10 years; and 23.4 (boys) and 25.2 (girls) at 13 years.",
+          "Bold": false,
+          "Italic": true
+        }
+      ]
+    },
+    {
+      "d": 200,
+      "kind": "p",
+      "text": "Reference interpretation: WHO ranges represent the broad envelope of the −2 SD to +2 SD values across the stated months. IAP weight and height ranges represent the 3rd–97th percentile envelope across the stated ages. These broad ranges are for general reference and are not individual diagnostic cut-offs.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Reference interpretation:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " WHO ranges represent the broad envelope of the −2 SD to +2 SD values across the stated months. IAP weight and height ranges represent the 3rd–97th percentile envelope across the stated ages. These broad ranges are for general reference and are not individual diagnostic cut-offs.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 201,
+      "kind": "p",
+      "text": "3. Measurement methods",
+      "style": "Heading2",
+      "runs": [
+        {
+          "Text": "3. Measurement methods",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 202,
+      "kind": "tbl",
+      "text": "ParameterMeasurement methodUnitWeightCalibrated infant or digital weighing scalekgRecumbent lengthInfant length board, with the child lying downcmStanding heightStadiometer, with the child standing uprightcmBMIWeight divided by height squaredkg/m²Head circumferenceNon-stretchable measuring tape around the maximum occipitofrontal circumferencecm",
+      "table": 8,
+      "rows": [
+        [
+          "Parameter",
+          "Measurement method",
+          "Unit"
+        ],
+        [
+          "Weight",
+          "Calibrated infant or digital weighing scale",
+          "kg"
+        ],
+        [
+          "Recumbent length",
+          "Infant length board, with the child lying down",
+          "cm"
+        ],
+        [
+          "Standing height",
+          "Stadiometer, with the child standing upright",
+          "cm"
+        ],
+        [
+          "BMI",
+          "Weight divided by height squared",
+          "kg/m²"
+        ],
+        [
+          "Head circumference",
+          "Non-stretchable measuring tape around the maximum occipitofrontal circumference",
+          "cm"
+        ]
+      ]
+    },
+    {
+      "d": 203,
+      "kind": "p",
+      "text": "BMI calculation",
+      "style": "Heading3",
+      "runs": [
+        {
+          "Text": "BMI calculation",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 204,
+      "kind": "p",
+      "text": "BMI = Weight (kg) ÷ [Height (m) × Height (m)]",
+      "style": "",
+      "runs": [
+        {
+          "Text": "BMI = Weight (kg) ÷ [Height (m) × Height (m)]",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 205,
+      "kind": "p",
+      "text": "For children below 2 years, WHO BMI-for-age is based on recumbent length. If standing height is used, the WHO measurement conversion must be applied before calculating BMI.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "For children below 2 years, WHO BMI-for-age is based on recumbent length. If standing height is used, the WHO measurement conversion must be applied before calculating BMI.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 206,
+      "kind": "p",
+      "text": "4. Important growth-monitoring considerations",
+      "style": "Heading2",
+      "runs": [
+        {
+          "Text": "4. Important growth-monitoring considerations",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 207,
+      "kind": "p",
+      "text": "Measurements must be taken using calibrated equipment and recorded accurately.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Measurements must be taken using calibrated equipment and recorded accurately.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 208,
+      "kind": "p",
+      "text": "The child's exact age in months and sex determine the appropriate growth-reference values.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "The child's exact age in months and sex determine the appropriate growth-reference values.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 209,
+      "kind": "p",
+      "text": "Recumbent length is used below 2 years; standing height is generally used from 2 years onward.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Recumbent length is used below 2 years; standing height is generally used from 2 years onward.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 210,
+      "kind": "p",
+      "text": "BMI must be interpreted using age- and sex-specific paediatric references. Adult BMI categories are not applicable.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "BMI must be interpreted using age- and sex-specific paediatric references. Adult BMI categories are not applicable.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 211,
+      "kind": "p",
+      "text": "Head circumference is routinely monitored during infancy and early childhood, generally up to 5 years.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Head circumference is routinely monitored during infancy and early childhood, generally up to 5 years.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 212,
+      "kind": "p",
+      "text": "A single measurement does not establish a diagnosis. Previous measurements and the child's growth trajectory are essential for clinical interpretation.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "A single measurement does not establish a diagnosis. Previous measurements and the child's growth trajectory are essential for clinical interpretation.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 213,
+      "kind": "p",
+      "text": "Prematurity, chronic illness, genetic conditions and other clinical factors may require individual assessment by a paediatrician.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Prematurity, chronic illness, genetic conditions and other clinical factors may require individual assessment by a paediatrician.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 214,
+      "kind": "p",
+      "text": "",
+      "style": "Heading1",
+      "runs": []
+    },
+    {
+      "d": 215,
+      "kind": "p",
+      "text": "",
+      "style": "Heading1",
+      "runs": []
+    },
+    {
+      "d": 216,
+      "kind": "p",
+      "text": "",
+      "style": "Heading1",
+      "runs": []
+    },
+    {
+      "d": 217,
+      "kind": "p",
+      "text": "",
+      "style": "Heading1",
+      "runs": []
+    },
+    {
+      "d": 218,
+      "kind": "p",
+      "text": "",
+      "style": "Heading1",
+      "runs": []
+    },
+    {
+      "d": 873,
+      "kind": "p",
+      "text": "Use this record to help parents observe patterns and share relevant information during a consultation.",
+      "style": "",
+      "runs": [
+        {
+          "Text": "Use this record to help parents observe patterns and share relevant information during a consultation.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 874,
+      "kind": "p",
+      "text": "A. Bowel Movement Record",
+      "style": "Heading3",
+      "runs": [
+        {
+          "Text": "A. Bowel Movement Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 875,
+      "kind": "tbl",
+      "text": "DateStool frequencyStool consistencyPain or strainingWithholding or soilingParent observations",
+      "table": 47,
+      "rows": [
+        [
+          "Date",
+          "Stool frequency",
+          "Stool consistency",
+          "Pain or straining",
+          "Withholding or soiling",
+          "Parent observations"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "d": 876,
+      "kind": "p",
+      "text": "B. Urination and Bed-Wetting Record",
+      "style": "Heading3",
+      "runs": [
+        {
+          "Text": "B. Urination and Bed-Wetting Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "d": 877,
+      "kind": "tbl",
+      "text": "DateDaytime urinary patternBed-wetting (Yes/No)Approximate timeFluid intake patternOther observations",
+      "table": 48,
+      "rows": [
+        [
+          "Date",
+          "Daytime urinary pattern",
+          "Bed-wetting (Yes/No)",
+          "Approximate time",
+          "Fluid intake pattern",
+          "Other observations"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    }
+  ]
+}

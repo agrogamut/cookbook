@@ -134,7 +134,7 @@ func TestParentTechnicalMasterSlotsKeepParentInstructions(t *testing.T) {
 				}
 			}
 			var output bytes.Buffer
-			if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}); err != nil {
+			if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &Book1{}, Book2: &Book2{}, Book1SourceContract: Book1SourceLegacyUnbound}); err != nil {
 				t.Fatal(err)
 			}
 			visible := compactNodeText(parseParentHTML(t, output.String()))
@@ -171,8 +171,23 @@ func TestParentTechnicalOmissionsGuardExactSourceAndRuns(t *testing.T) {
 				}
 			}
 		}
+		data, err := json.Marshal(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var probe bookdocx.ReaderDocument
+		if err := json.Unmarshal(data, &probe); err != nil {
+			t.Fatal(err)
+		}
+		if err := prepareParentTechnical(&probe); err == nil || !strings.Contains(err.Error(), "parent technical source changed") {
+			t.Fatalf("technical source guard accepted changed %s: %v", changed, err)
+		}
 		var output bytes.Buffer
-		if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &Book1{}}); err == nil || output.Len() != 0 {
+		want := "parent technical source changed"
+		if changed == "hash" {
+			want = "parent Book 1 prose source identity changed"
+		}
+		if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "en"}}, Book1SourceContract: Book1SourceLegacyUnbound}); err == nil || !strings.Contains(err.Error(), want) || output.Len() != 0 {
 			t.Fatalf("changed %s accepted: %v", changed, err)
 		}
 	}

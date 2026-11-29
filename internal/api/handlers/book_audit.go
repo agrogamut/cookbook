@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"time"
 
@@ -68,31 +69,82 @@ func snapshotSHA256(s profile.Stored) (string, error) {
 }
 
 type bookGenerationAudit struct {
-	Schema                    string                 `json:"schema"`
-	GenerationID              string                 `json:"generation_id"`
-	Route                     string                 `json:"route"`
-	InputMode                 string                 `json:"input_mode"`
-	RequestBody               bookRequestDigest      `json:"request_body"`
-	ProfileSerialization      string                 `json:"profile_serialization"`
-	ProfileSHA256             string                 `json:"profile_sha256"`
-	SavedProfileSHA256        string                 `json:"saved_profile_sha256,omitempty"`
-	AuthorizedChildID         string                 `json:"authorized_child_id,omitempty"`
-	RegistrationID            string                 `json:"registration_id,omitempty"`
-	AsOf                      time.Time              `json:"as_of"`
-	AgeMonths                 int                    `json:"age_months"`
-	RequestProfileSupplied    bool                   `json:"request_profile_supplied"`
-	RequestRecordedConcern    bool                   `json:"request_recorded_concern"`
-	NormalizedRecordedConcern bool                   `json:"normalized_recorded_concern"`
-	SavedRecordedConcern      bool                   `json:"saved_recorded_concern"`
-	ActiveConcern             bool                   `json:"active_concern"`
-	RecipeHold                *models.RecipeHold     `json:"recipe_hold,omitempty"`
-	PlanContract              string                 `json:"plan_contract"`
-	SelectionRuns             []book.SelectionRun    `json:"selection_runs"`
-	FallbackState             string                 `json:"fallback_state"`
-	FallbackAttempts          []book.FallbackAttempt `json:"fallback_attempts"`
-	SelectedRecipes           []selectedRecipeAudit  `json:"selected_recipes"`
-	Books                     [2]bookOutputAudit     `json:"books"`
+	PlannerSelection          *book.PlannerSelectionAudit      `json:"planner_selection,omitempty"`
+	SleepSource               *book.SleepSourceAudit           `json:"sleep_source"`
+	ObservationSource         *book.ObservationSourceAudit     `json:"observation_source"`
+	SafetySource              *book.SafetySourceAudit          `json:"safety_source"`
+	ToiletSelection           *book.ToiletSelectionAudit       `json:"toilet_selection"`
+	FoodRefusalSelection      *book.FoodRefusalSelectionAudit  `json:"food_refusal_selection"`
+	FeedingFormsSource        *book.FeedingFormsSourceAudit    `json:"feeding_forms_source"`
+	PairedReferences          *book.PairedReferenceExpectation `json:"paired_reference_expectation"`
+	Book1SourceContract       string                           `json:"book1_source_contract"`
+	Schema                    string                           `json:"schema"`
+	GenerationID              string                           `json:"generation_id"`
+	Route                     string                           `json:"route"`
+	InputMode                 string                           `json:"input_mode"`
+	RequestBody               bookRequestDigest                `json:"request_body"`
+	ProfileSerialization      string                           `json:"profile_serialization"`
+	ProfileSHA256             string                           `json:"profile_sha256"`
+	SavedProfileSHA256        string                           `json:"saved_profile_sha256,omitempty"`
+	AuthorizedChildID         string                           `json:"authorized_child_id,omitempty"`
+	RegistrationID            string                           `json:"registration_id,omitempty"`
+	AsOf                      time.Time                        `json:"as_of"`
+	AgeMonths                 int                              `json:"age_months"`
+	RequestProfileSupplied    bool                             `json:"request_profile_supplied"`
+	RequestRecordedConcern    bool                             `json:"request_recorded_concern"`
+	NormalizedRecordedConcern bool                             `json:"normalized_recorded_concern"`
+	SavedRecordedConcern      bool                             `json:"saved_recorded_concern"`
+	ActiveConcern             bool                             `json:"active_concern"`
+	RecipeHold                *models.RecipeHold               `json:"recipe_hold,omitempty"`
+	PlanContract              string                           `json:"plan_contract"`
+	SelectionRuns             []book.SelectionRun              `json:"selection_runs"`
+	FallbackState             string                           `json:"fallback_state"`
+	FallbackAttempts          []book.FallbackAttempt           `json:"fallback_attempts"`
+	SelectedRecipes           []selectedRecipeAudit            `json:"selected_recipes"`
+	Books                     [2]bookOutputAudit               `json:"books"`
 }
+
+func pairedReferenceAudit(expected *book.PairedReferenceExpectation, prepared [2]*bookdocx.ReaderDocument, set book.Set) (*book.PairedReferenceExpectation, error) {
+	if expected == nil {
+		return nil, fmt.Errorf("paired recipe reference expectation is unavailable")
+	}
+	held := set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil
+	switch expected.State {
+	case "held":
+		if !held || expected.Reason == "" || len(expected.References) != 0 {
+			return nil, fmt.Errorf("paired recipe reference hold is inconsistent")
+		}
+	case "none_selected":
+		if held || expected.Reason == "" || len(expected.References) != 0 {
+			return nil, fmt.Errorf("paired recipe reference outcome is inconsistent")
+		}
+	case "available":
+		if held || len(expected.References) == 0 {
+			return nil, fmt.Errorf("paired recipe reference outcome is inconsistent")
+		}
+	default:
+		return nil, fmt.Errorf("paired recipe reference outcome is unavailable: %s", expected.Reason)
+	}
+	for i, document := range prepared {
+		language := set.Book1.Metadata.Language
+		if i == 1 {
+			language = set.Book2.Metadata.Language
+		}
+		if document == nil {
+			return nil, fmt.Errorf("book%d prepared paired reference observation is unavailable", i+1)
+		}
+		if language == "" || document.Book != i+1 || document.Language != language {
+			return nil, fmt.Errorf("book%d prepared paired reference identity is inconsistent", i+1)
+		}
+		if !slices.Equal(document.RecipeReferences, expected.References) {
+			return nil, fmt.Errorf("prepared paired recipe references do not match the generation snapshot")
+		}
+	}
+	out := *expected
+	out.References = append([]bookdocx.RecipeReference(nil), expected.References...)
+	return &out, nil
+}
+
 type selectedRecipeAudit struct {
 	MealCategoryID    string               `json:"meal_category_id"`
 	RecipeID          string               `json:"recipe_id"`
@@ -101,17 +153,24 @@ type selectedRecipeAudit struct {
 	SourceRevision    *casesource.Citation `json:"source_revision,omitempty"`
 }
 type bookOutputAudit struct {
-	PDFSHA256        string                     `json:"pdf_sha256"`
-	PDFBytes         int                        `json:"pdf_bytes"`
-	TemplateSHA256   string                     `json:"template_sha256"`
-	LayoutVersion    string                     `json:"layout_version"`
-	Modules          []moduleAudit              `json:"modules"`
-	BindingModules   []moduleAudit              `json:"binding_modules"`
-	BindingEntries   []entryAudit               `json:"binding_entries"`
-	PreparedState    string                     `json:"prepared_state"`
-	RenderedEntries  []entryAudit               `json:"rendered_entries"`
-	RecipeReferences []bookdocx.RecipeReference `json:"recipe_references"`
-	Pictures         []pictureAudit             `json:"pictures"`
+	PDFSHA256          string                      `json:"pdf_sha256"`
+	PDFBytes           int                         `json:"pdf_bytes"`
+	ExpectedBook       int                         `json:"expected_book,omitempty"`
+	ExpectedLanguage   string                      `json:"expected_language,omitempty"`
+	DOCXAvailability   book.ReaderDOCXAvailability `json:"docx_availability,omitempty"`
+	SourceDOCXSHA256   string                      `json:"source_docx_sha256,omitempty"`
+	SourceDOCXBytes    int                         `json:"source_docx_bytes,omitempty"`
+	RenderedDOCXSHA256 string                      `json:"rendered_docx_sha256,omitempty"`
+	RenderedDOCXBytes  int                         `json:"rendered_docx_bytes,omitempty"`
+	TemplateSHA256     string                      `json:"template_sha256"`
+	LayoutVersion      string                      `json:"layout_version"`
+	Modules            []moduleAudit               `json:"modules"`
+	BindingModules     []moduleAudit               `json:"binding_modules"`
+	BindingEntries     []entryAudit                `json:"binding_entries"`
+	PreparedState      string                      `json:"prepared_state"`
+	RenderedEntries    []entryAudit                `json:"rendered_entries"`
+	RecipeReferences   []bookdocx.RecipeReference  `json:"recipe_references"`
+	Pictures           []pictureAudit              `json:"pictures"`
 }
 type moduleAudit struct {
 	ID     string `json:"id"`
@@ -137,6 +196,7 @@ type pictureAudit struct {
 func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n book.NativeSet, resp bookSetResponse) (bookGenerationAudit, error) {
 	var out bookGenerationAudit
 	out.Schema = "book-generation-audit/v1"
+	out.Book1SourceContract = "book1-fixed-source-v1"
 	id := make([]byte, 16)
 	if _, err := rand.Read(id); err != nil {
 		return out, fmt.Errorf("generation identity: %w", err)
@@ -172,6 +232,55 @@ func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n
 	if err != nil {
 		return out, err
 	}
+	out.PairedReferences, err = pairedReferenceAudit(resp.pairedReferences, resp.prepared, set)
+	if err != nil {
+		return bookGenerationAudit{}, err
+	}
+	if resp.raw[0] == nil || len(resp.raw[0].DOCX) != 0 {
+		return bookGenerationAudit{}, fmt.Errorf("fixed guidance raw observation is unavailable or contains document bytes")
+	}
+	readerOptions := book.ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, PairedReferences: resp.pairedReferences}
+	if err := book.ValidatePreparedFixedGuidanceFromRaw(*resp.raw[0], *resp.prepared[0], readerOptions); err != nil {
+		return bookGenerationAudit{}, fmt.Errorf("fixed guidance audit: %w", err)
+	}
+	observation, err := book.PreparedObservationSourceFromRaw(*resp.raw[0], *resp.prepared[0], readerOptions)
+	if err != nil {
+		return bookGenerationAudit{}, fmt.Errorf("observation source audit: %w", err)
+	}
+	out.ObservationSource = &observation
+	out.SleepSource, err = preparedSleepAudit(resp.prepared[0], readerOptions)
+	if err != nil {
+		return bookGenerationAudit{}, err
+	}
+	safety, err := book.PreparedSafetySource(*resp.prepared[0], readerOptions)
+	if err != nil {
+		return bookGenerationAudit{}, fmt.Errorf("safety source audit: %w", err)
+	}
+	out.SafetySource = &safety
+	toilet, err := book.PreparedToiletSelection(*resp.prepared[0], readerOptions)
+	if err != nil {
+		return bookGenerationAudit{}, fmt.Errorf("toilet source audit: %w", err)
+	}
+	out.ToiletSelection = &toilet
+	refusal, err := book.PreparedFoodRefusalSelection(*resp.prepared[0], readerOptions)
+	if err != nil {
+		return bookGenerationAudit{}, fmt.Errorf("food refusal audit: %w", err)
+	}
+	out.FoodRefusalSelection = &refusal
+	feeding, err := book.PreparedFeedingFormsSource(*resp.prepared[0], readerOptions)
+	if err != nil {
+		return bookGenerationAudit{}, fmt.Errorf("feeding source audit: %w", err)
+	}
+	out.FeedingFormsSource = &feeding
+	if resp.prepared[0] != nil {
+		planner, err := book.PreparedPlannerSelection(*resp.prepared[0], readerOptions)
+		if err != nil {
+			return out, err
+		}
+		out.PlannerSelection = &planner
+	} else if len(set.Book1.PlannerRows) > 0 {
+		return out, fmt.Errorf("selected planner rows have no observed prepared document")
+	}
 	out.AsOf = set.AsOf
 	out.AgeMonths = set.Book1.Child.AgeMonths
 	out.NormalizedRecordedConcern = s.HasRecordedSwallowingConcern()
@@ -203,6 +312,18 @@ func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n
 			return out, fmt.Errorf("book%d has no returned PDF bytes", bi+1)
 		}
 		b := bookOutputAudit{PDFSHA256: bytesSHA256(resp.pdfs[bi]), PDFBytes: len(resp.pdfs[bi]), Modules: []moduleAudit{}, BindingModules: []moduleAudit{}, BindingEntries: []entryAudit{}, PreparedState: "not_observed", RenderedEntries: []entryAudit{}, RecipeReferences: []bookdocx.RecipeReference{}, Pictures: []pictureAudit{}}
+		b.ExpectedBook = bi + 1
+		b.DOCXAvailability = resp.docxAvailability[bi]
+		b.SourceDOCXSHA256, b.SourceDOCXBytes = resp.sourceDOCXSHA256[bi], resp.sourceDOCXBytes[bi]
+		if bi == 0 {
+			b.ExpectedLanguage = set.Book1.Metadata.Language
+		} else {
+			b.ExpectedLanguage = set.Book2.Metadata.Language
+		}
+		if len(resp.docx[bi]) > 0 {
+			b.RenderedDOCXSHA256 = bytesSHA256(resp.docx[bi])
+			b.RenderedDOCXBytes = len(resp.docx[bi])
+		}
 		if bi == 0 {
 			b.TemplateSHA256 = resp.Book1TemplateSHA256
 			b.LayoutVersion = resp.Book1LayoutVersion

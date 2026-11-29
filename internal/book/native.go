@@ -106,8 +106,15 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	provider := func(module int, ids ...string) {
 		var blocks []bookdocx.Block
 		for _, id := range ids {
+			if module == 40 && (id == "B1-017" && !toiletMedicalConstipationProviderEligible(set.Book1) || id == "B1-024" && !set.Book1.BedWettingSelected) {
+				boundSections[id] = true
+				continue
+			}
 			if sec, ok := sections[id]; ok {
 				boundSections[id] = true
+				if module == 37 || module == 38 || module == 41 || module == 40 && id == "B1-024" {
+					sec = toiletMedicalProviderSection(sec)
+				}
 				part := nativeSection(sec)
 				n.nativeOwnSection(module, sec, part, len(blocks))
 				blocks = append(blocks, part...)
@@ -225,7 +232,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	provider(46, "B1-026")
 	provider(47, "B1-025")
 	provider(48, "B1-025")
-	gap(1, 49, "No agreed daily schedule for sleep, food, activity, therapy or medicines was recorded.")
+	gap(1, 49, plannerScheduleGap)
 	provider(50, "B1-015", "B1-016")
 	provider(51, "B1-NUTRITION-01")
 	provider(53, "B1-016")
@@ -236,7 +243,11 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	safety := nativeSafety(set.Book2)
 	put(1, 57, safety...)
 	provider(58, "B1-018")
-	provider(59, "B1-019", "B1-020", "B1-021", "B1-031")
+	if set.Book1.FoodRefusalSelected {
+		provider(59, "B1-019", "B1-020", "B1-021", "B1-031")
+	} else {
+		provider(59, "B1-020", "B1-021", "B1-031")
+	}
 	gap(1, 61, "The supplied fixed FAQ questions have no approved answer master. Answer cells remain blank.")
 	gap(1, 62, "No parent questions or consultation notes were recorded. Writing areas remain blank.")
 	provider(63, "B1-022")
@@ -384,10 +395,21 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	}
 	n.nativeResponsiveSource(set)
 	n.nativeGrowthLog()
+	n.nativeDentalSource(set)
+	n.nativeOralCareForms(set)
 	n.nativeSwallowingGuidance(s.HasRecordedSwallowingConcern())
 	n.nativeFeedingCueGuidance(s, set)
+	n.nativeFixedMealtimeSource(set.Book1.FoodRefusalSelected)
+	n.nativeSleepForms()
+	n.nativeFixedDailyGuidance()
+	n.nativeToiletMedicalForms(set.Book1)
+	n.nativePlanner(set.Book1)
+	n.nativeBook1SafetySource()
+	n.nativeObservationSource()
 	applyNativeRecipeHold(set, &n)
+	n.nativeFixedGuidance(set)
 	n.nativeCaptureBindings(s, set)
+	n.nativeBook1SafetyOwnership()
 	bindRecipeReferences(&n, set)
 	return n
 }
@@ -439,7 +461,11 @@ func nativeSection(s Section) []bookdocx.Block {
 	for _, text := range s.Prose {
 		b = append(b, nativeText(text))
 	}
-	b = append(b, nativeSectionRows(s)...)
+	rows := nativeSectionRows(s)
+	if s.BlockID == "B1-003" && len(b) == 1 && len(rows) == 1 && rows[0].Table != nil && rows[0].Table.Writable && len(rows[0].Table.Rows) > 0 && len(rows[0].Table.Rows[0]) == 7 {
+		b[0].Role, rows[0].Role = "writing-heading", "writing-table"
+	}
+	b = append(b, rows...)
 	for _, r := range s.Domains {
 		b = append(b, nativeText(r.ID+": "+r.Domain), nativeTable([]string{r.Reference, r.Goal, r.RedFlag, r.Referral, r.AILimit}))
 		b[len(b)-2].Role = "domain-heading"

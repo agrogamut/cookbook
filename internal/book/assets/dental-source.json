@@ -1,0 +1,1025 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "document_xml_sha256": "adfd2cf61caee3ab553f8dcde2ab1d8b28310767ba216f8e7ea1073ef7a113e7",
+  "ranges": [
+    "B1-42 D897..929; T50..53",
+    "B1-45 D1030..1057; T62..67"
+  ],
+  "blocks": [
+    {
+      "d": 897,
+      "kind": "p",
+      "text": "B1-42 | Tooth Eruption Record",
+      "style": "Heading1",
+      "list": false,
+      "runs": [
+        {
+          "Text": "B1-42 | Tooth Eruption Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 898,
+      "kind": "p",
+      "text": "1. Understanding Tooth Eruption",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "1. Understanding Tooth Eruption",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 899,
+      "kind": "p",
+      "text": "Tooth eruption is the process through which teeth emerge through the gums. Most children develop 20 primary (milk) teeth, followed by 32 permanent teeth, including wisdom teeth.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Tooth eruption is the process through which teeth emerge through the gums. Most children develop 20 primary (milk) teeth, followed by 32 permanent teeth, including wisdom teeth."
+        }
+      ]
+    },
+    {
+      "d": 900,
+      "kind": "p",
+      "text": "The timing and sequence of eruption vary between children. The age ranges below are general reference ranges, not strict deadlines.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "The timing and sequence of eruption vary between children. The age ranges below are general reference ranges, not strict deadlines."
+        }
+      ]
+    },
+    {
+      "d": 901,
+      "kind": "p",
+      "text": "2. Primary Teeth Eruption Sequence",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "2. Primary Teeth Eruption Sequence",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 902,
+      "kind": "tbl",
+      "text": "ToothLower jaw (mandible)Upper jaw (maxilla)Central incisors5\u20138 months6\u201310 monthsLateral incisors7\u201310 months8\u201312 monthsFirst molars11\u201318 months11\u201318 monthsCanines16\u201320 months16\u201320 monthsSecond molars20\u201330 months20\u201330 months",
+      "table": 50,
+      "rows": [
+        [
+          "Tooth",
+          "Lower jaw (mandible)",
+          "Upper jaw (maxilla)"
+        ],
+        [
+          "Central incisors",
+          "5\u20138 months",
+          "6\u201310 months"
+        ],
+        [
+          "Lateral incisors",
+          "7\u201310 months",
+          "8\u201312 months"
+        ],
+        [
+          "First molars",
+          "11\u201318 months",
+          "11\u201318 months"
+        ],
+        [
+          "Canines",
+          "16\u201320 months",
+          "16\u201320 months"
+        ],
+        [
+          "Second molars",
+          "20\u201330 months",
+          "20\u201330 months"
+        ]
+      ],
+      "grid": [
+        1545,
+        2310,
+        2085
+      ]
+    },
+    {
+      "d": 903,
+      "kind": "p",
+      "text": "Most children have all 20 primary teeth by approximately 2\u00bd\u20133 years.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Most children have all 20 primary teeth by approximately 2\u00bd\u20133 years."
+        }
+      ]
+    },
+    {
+      "d": 904,
+      "kind": "p",
+      "text": "3. Permanent Teeth Eruption Sequence",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "3. Permanent Teeth Eruption Sequence",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 905,
+      "kind": "tbl",
+      "text": "ToothLower jaw (mandible)Upper jaw (maxilla)First molars5\u00bd\u20137 years5\u00bd\u20137 yearsCentral incisors6\u20137 years7\u20138 yearsLateral incisors7\u20138 years8\u20139 yearsCanines9\u201311 years11\u201312 yearsFirst premolars10\u201312 years10\u201311 yearsSecond premolars11\u201313 years10\u201312 yearsSecond molars12\u201314 years12\u201314 years",
+      "table": 51,
+      "rows": [
+        [
+          "Tooth",
+          "Lower jaw (mandible)",
+          "Upper jaw (maxilla)"
+        ],
+        [
+          "First molars",
+          "5\u00bd\u20137 years",
+          "5\u00bd\u20137 years"
+        ],
+        [
+          "Central incisors",
+          "6\u20137 years",
+          "7\u20138 years"
+        ],
+        [
+          "Lateral incisors",
+          "7\u20138 years",
+          "8\u20139 years"
+        ],
+        [
+          "Canines",
+          "9\u201311 years",
+          "11\u201312 years"
+        ],
+        [
+          "First premolars",
+          "10\u201312 years",
+          "10\u201311 years"
+        ],
+        [
+          "Second premolars",
+          "11\u201313 years",
+          "10\u201312 years"
+        ],
+        [
+          "Second molars",
+          "12\u201314 years",
+          "12\u201314 years"
+        ]
+      ],
+      "grid": [
+        1755,
+        2310,
+        2085
+      ]
+    },
+    {
+      "d": 906,
+      "kind": "p",
+      "text": "Wisdom teeth generally emerge later, usually during late adolescence or adulthood, and may not erupt in everyone.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Wisdom teeth generally emerge later, usually during late adolescence or adulthood, and may not erupt in everyone."
+        }
+      ]
+    },
+    {
+      "d": 907,
+      "kind": "p",
+      "text": "4. Tooth Eruption Observations",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "4. Tooth Eruption Observations",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 908,
+      "kind": "tbl",
+      "text": "ObservationDetailsIncreased droolingGum swelling or sensitivityIncreased tendency to bite or chew objectsTemporary changes in feeding behaviourTooth eruption discomfortOther observations",
+      "table": 52,
+      "rows": [
+        [
+          "Observation",
+          "Details"
+        ],
+        [
+          "Increased drooling",
+          ""
+        ],
+        [
+          "Gum swelling or sensitivity",
+          ""
+        ],
+        [
+          "Increased tendency to bite or chew objects",
+          ""
+        ],
+        [
+          "Temporary changes in feeding behaviour",
+          ""
+        ],
+        [
+          "Tooth eruption discomfort",
+          ""
+        ],
+        [
+          "Other observations",
+          ""
+        ]
+      ],
+      "grid": [
+        4110,
+        735
+      ]
+    },
+    {
+      "d": 909,
+      "kind": "p",
+      "text": "Mild gum discomfort and drooling may occur during teething. Fever, diarrhoea or significant illness should not automatically be attributed to teething.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Mild gum discomfort and drooling may occur during teething. Fever, diarrhoea or significant illness should not automatically be attributed to teething."
+        }
+      ]
+    },
+    {
+      "d": 910,
+      "kind": "p",
+      "text": "5. Personalised Tooth Eruption Record",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "5. Personalised Tooth Eruption Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 911,
+      "kind": "tbl",
+      "text": "ToothUpper / LowerLeft / RightEruption dateObservationsCentral incisorLateral incisorFirst molarCanineSecond molarPermanent teeth",
+      "table": 53,
+      "rows": [
+        [
+          "Tooth",
+          "Upper / Lower",
+          "Left / Right",
+          "Eruption date",
+          "Observations"
+        ],
+        [
+          "Central incisor",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Lateral incisor",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "First molar",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Canine",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Second molar",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Permanent teeth",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ],
+      "grid": [
+        1590,
+        1530,
+        1215,
+        1470,
+        1395
+      ]
+    },
+    {
+      "d": 912,
+      "kind": "p",
+      "text": "6. When to Seek Dental Review",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "6. When to Seek Dental Review",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 913,
+      "kind": "p",
+      "text": "Consult a dentist if:",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Consult a dentist if:"
+        }
+      ]
+    },
+    {
+      "d": 914,
+      "kind": "p",
+      "text": "Tooth eruption appears significantly delayed or unusual.",
+      "style": "",
+      "list": true,
+      "runs": [
+        {
+          "Text": "Tooth eruption appears significantly delayed or unusual."
+        }
+      ]
+    },
+    {
+      "d": 915,
+      "kind": "p",
+      "text": "A tooth emerges in an unexpected position or with crowding.",
+      "style": "",
+      "list": true,
+      "runs": [
+        {
+          "Text": "A tooth emerges in an unexpected position or with crowding."
+        }
+      ]
+    },
+    {
+      "d": 916,
+      "kind": "p",
+      "text": "There is persistent gum swelling, pain or bleeding.",
+      "style": "",
+      "list": true,
+      "runs": [
+        {
+          "Text": "There is persistent gum swelling, pain or bleeding."
+        }
+      ]
+    },
+    {
+      "d": 917,
+      "kind": "p",
+      "text": "A tooth appears discoloured, damaged or malformed.",
+      "style": "",
+      "list": true,
+      "runs": [
+        {
+          "Text": "A tooth appears discoloured, damaged or malformed."
+        }
+      ]
+    },
+    {
+      "d": 918,
+      "kind": "p",
+      "text": "A permanent tooth erupts while the corresponding primary tooth remains firmly in place.",
+      "style": "",
+      "list": true,
+      "runs": [
+        {
+          "Text": "A permanent tooth erupts while the corresponding primary tooth remains firmly in place."
+        }
+      ]
+    },
+    {
+      "d": 919,
+      "kind": "p",
+      "text": "A dentist can assess eruption patterns and determine whether further examination is necessary.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "A dentist can assess eruption patterns and determine whether further examination is necessary."
+        }
+      ]
+    },
+    {
+      "d": 920,
+      "kind": "p",
+      "text": "Parent reminder: Every child's eruption pattern is different. Use the record to observe development rather than compare your child with another child.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true
+        },
+        {
+          "Text": " Every child's eruption pattern is different. Use the record to observe development rather than compare your child with another child."
+        }
+      ]
+    },
+    {
+      "d": 921,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 922,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 923,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 924,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 925,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 926,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 927,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 928,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 929,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1030,
+      "kind": "p",
+      "text": "B1-45 | Dental Visit Record",
+      "style": "Heading1",
+      "list": false,
+      "runs": [
+        {
+          "Text": "B1-45 | Dental Visit Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1031,
+      "kind": "p",
+      "text": "1. Importance of Regular Dental Visits",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "1. Importance of Regular Dental Visits",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1032,
+      "kind": "p",
+      "text": "Regular dental visits help monitor tooth development, identify early signs of decay, assess gum health and provide preventive guidance.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Regular dental visits help monitor tooth development, identify early signs of decay, assess gum health and provide preventive guidance."
+        }
+      ]
+    },
+    {
+      "d": 1033,
+      "kind": "p",
+      "text": "A child's first dental visit is recommended by the time the first tooth appears and no later than the first birthday. The dentist can recommend subsequent visits according to the child's oral-health needs and risk of dental disease.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "A child's first dental visit is recommended by the time the first tooth appears and no later than the first birthday. The dentist can recommend subsequent visits according to the child's oral-health needs and risk of dental disease."
+        }
+      ]
+    },
+    {
+      "d": 1034,
+      "kind": "p",
+      "text": "2. Dental Visit History",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "2. Dental Visit History",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1035,
+      "kind": "tbl",
+      "text": "Visit numberDateChild's ageDentist / ClinicReason for visit1234",
+      "table": 62,
+      "rows": [
+        [
+          "Visit number",
+          "Date",
+          "Child's age",
+          "Dentist / Clinic",
+          "Reason for visit"
+        ],
+        [
+          "1",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ],
+      "grid": [
+        1380,
+        510,
+        1170,
+        1560,
+        1620
+      ]
+    },
+    {
+      "d": 1036,
+      "kind": "p",
+      "text": "3. Dental Examination Record",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "3. Dental Examination Record",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1037,
+      "kind": "tbl",
+      "text": "Examination areaFindings / observationsNumber of erupted teethTooth eruption and alignmentTooth colour and enamel conditionSigns of tooth decayGum conditionOral hygiene and plaqueBite and jaw developmentOther findings",
+      "table": 63,
+      "rows": [
+        [
+          "Examination area",
+          "Findings / observations"
+        ],
+        [
+          "Number of erupted teeth",
+          ""
+        ],
+        [
+          "Tooth eruption and alignment",
+          ""
+        ],
+        [
+          "Tooth colour and enamel condition",
+          ""
+        ],
+        [
+          "Signs of tooth decay",
+          ""
+        ],
+        [
+          "Gum condition",
+          ""
+        ],
+        [
+          "Oral hygiene and plaque",
+          ""
+        ],
+        [
+          "Bite and jaw development",
+          ""
+        ],
+        [
+          "Other findings",
+          ""
+        ]
+      ],
+      "grid": [
+        3390,
+        2400
+      ]
+    },
+    {
+      "d": 1038,
+      "kind": "p",
+      "text": "4. Treatment and Preventive Care",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "4. Treatment and Preventive Care",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1039,
+      "kind": "tbl",
+      "text": "Procedure / adviceDateDetailsProfessional cleaningFluoride applicationDental sealantsCavity treatmentOther treatment",
+      "table": 64,
+      "rows": [
+        [
+          "Procedure / advice",
+          "Date",
+          "Details"
+        ],
+        [
+          "Professional cleaning",
+          "",
+          ""
+        ],
+        [
+          "Fluoride application",
+          "",
+          ""
+        ],
+        [
+          "Dental sealants",
+          "",
+          ""
+        ],
+        [
+          "Cavity treatment",
+          "",
+          ""
+        ],
+        [
+          "Other treatment",
+          "",
+          ""
+        ]
+      ],
+      "grid": [
+        2085,
+        510,
+        735
+      ]
+    },
+    {
+      "d": 1040,
+      "kind": "p",
+      "text": "Record only procedures actually performed or recommendations given by the dentist.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Record only procedures actually performed or recommendations given by the dentist."
+        }
+      ]
+    },
+    {
+      "d": 1041,
+      "kind": "p",
+      "text": "5. Dentist's Advice",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "5. Dentist's Advice",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1042,
+      "kind": "tbl",
+      "text": "Advice areaRecommendationsBrushing techniqueToothpaste and fluorideDietary changesBottle and feeding practicesAdditional oral hygieneTreatment or further examination",
+      "table": 65,
+      "rows": [
+        [
+          "Advice area",
+          "Recommendations"
+        ],
+        [
+          "Brushing technique",
+          ""
+        ],
+        [
+          "Toothpaste and fluoride",
+          ""
+        ],
+        [
+          "Dietary changes",
+          ""
+        ],
+        [
+          "Bottle and feeding practices",
+          ""
+        ],
+        [
+          "Additional oral hygiene",
+          ""
+        ],
+        [
+          "Treatment or further examination",
+          ""
+        ]
+      ],
+      "grid": [
+        3225,
+        1920
+      ]
+    },
+    {
+      "d": 1043,
+      "kind": "p",
+      "text": "6. Follow-up Plan",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "6. Follow-up Plan",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1044,
+      "kind": "tbl",
+      "text": "InformationDetailsMain findingsTreatment requiredHome-care instructionsRecommended follow-up intervalNext dental appointmentReferrals, if any",
+      "table": 66,
+      "rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Main findings",
+          ""
+        ],
+        [
+          "Treatment required",
+          ""
+        ],
+        [
+          "Home-care instructions",
+          ""
+        ],
+        [
+          "Recommended follow-up interval",
+          ""
+        ],
+        [
+          "Next dental appointment",
+          ""
+        ],
+        [
+          "Referrals, if any",
+          ""
+        ]
+      ],
+      "grid": [
+        3270,
+        735
+      ]
+    },
+    {
+      "d": 1045,
+      "kind": "p",
+      "text": "7. Parent's Questions and Observations",
+      "style": "Heading2",
+      "list": false,
+      "runs": [
+        {
+          "Text": "7. Parent's Questions and Observations",
+          "Bold": true
+        }
+      ]
+    },
+    {
+      "d": 1046,
+      "kind": "tbl",
+      "text": "DateQuestion or concernDentist's response / guidance",
+      "table": 67,
+      "rows": [
+        [
+          "Date",
+          "Question or concern",
+          "Dentist's response / guidance"
+        ],
+        [
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          ""
+        ]
+      ],
+      "grid": [
+        510,
+        2100,
+        2985
+      ]
+    },
+    {
+      "d": 1047,
+      "kind": "p",
+      "text": "Parent reminder: Keep previous dental records and treatment details together. Regular follow-up helps the dentist monitor changes over time and adjust preventive care when needed.",
+      "style": "",
+      "list": false,
+      "runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true
+        },
+        {
+          "Text": " Keep previous dental records and treatment details together. Regular follow-up helps the dentist monitor changes over time and adjust preventive care when needed."
+        }
+      ]
+    },
+    {
+      "d": 1048,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1049,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1050,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1051,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1052,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1053,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1054,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1055,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1056,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    },
+    {
+      "d": 1057,
+      "kind": "p",
+      "text": "",
+      "style": "",
+      "list": false,
+      "runs": []
+    }
+  ]
+}

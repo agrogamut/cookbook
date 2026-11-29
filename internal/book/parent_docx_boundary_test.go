@@ -94,6 +94,28 @@ func TestParentDOCXBoundaryRejectsInvalidInput(t *testing.T) {
 	}
 }
 
+func TestRawReaderSnapshotIsolation(t *testing.T) {
+	content := bookdocx.ReaderDocument{
+		Document:         bookdocx.Document{DOCX: []byte("private"), Omissions: []bookdocx.Omission{{Module: "B1-01", Reason: "missing"}}},
+		Nodes:            []bookdocx.ReaderNode{{Paragraph: &bookdocx.ReaderParagraph{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "Original"}}}}}},
+		RecipeReferences: []bookdocx.RecipeReference{{Title: "Original", Meal: "Lunch"}},
+	}
+	raw := rawReaderSnapshot(content)
+	prepared, err := PrepareParentReader(content, ReaderOptions{Book1SourceContract: Book1SourceLegacyUnbound})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(raw.DOCX) != 0 || len(prepared.Nodes) != 1 || len(prepared.RecipeReferences) != 1 || len(prepared.Omissions) != 1 {
+		t.Fatal("isolation controls were not present")
+	}
+	prepared.Nodes[0].Paragraph.Runs[0].Text = "Changed"
+	prepared.RecipeReferences[0].Title = "Changed"
+	prepared.Omissions[0].Reason = "Changed"
+	if raw.Nodes[0].Paragraph.Runs[0].Text != "Original" || raw.RecipeReferences[0].Title != "Original" || raw.Omissions[0].Reason != "missing" {
+		t.Fatal("prepared mutation changed the raw snapshot")
+	}
+}
+
 func TestParentDOCXBoundaryRejectsSourceDrift(t *testing.T) {
 	s, set := heldContextFixture(t)
 	native := NativeBindings(s, set)
@@ -158,8 +180,11 @@ func TestParentDOCXBoundaryPDF(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if result.DOCXAvailability != ReaderDOCXUnavailableParentProjection || result.SourceDOCXSHA256 != sourceHash || result.SourceDOCXBytes != len(original.DOCX) || len(result.DOCX) != 0 || result.PreparedDocument == nil || len(result.PreparedDocument.DOCX) != 0 {
+			if result.DOCXAvailability != ReaderDOCXUnavailableParentProjection || result.SourceDOCXSHA256 != sourceHash || result.SourceDOCXBytes != len(original.DOCX) || len(result.DOCX) != 0 || result.RawDocument == nil || len(result.RawDocument.DOCX) != 0 || result.PreparedDocument == nil || len(result.PreparedDocument.DOCX) != 0 {
 				t.Fatal("returned source identity or DOCX withholding differs")
+			}
+			if !reflect.DeepEqual(result.RawDocument.Nodes, original.Nodes) || !reflect.DeepEqual(result.RawDocument.RecipeReferences, original.RecipeReferences) {
+				t.Fatal("preparation changed the retained raw source snapshot")
 			}
 			if held && len(result.PreparedDocument.RecipeReferences) != 0 {
 				t.Fatal("held prepared document retained paired references")
@@ -177,6 +202,20 @@ func TestParentDOCXBoundaryPDF(t *testing.T) {
 			var legacy bytes.Buffer
 			if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil || legacy.Len() == 0 {
 				t.Fatalf("legacy HTML failed: %v", err)
+			}
+			rawHash := nativeObjectHash(result.RawDocument)
+			if len(result.PreparedDocument.Nodes) == 0 {
+				t.Fatal("prepared document has no nodes for isolation control")
+			}
+			result.PreparedDocument.Nodes[0] = bookdocx.ReaderNode{}
+			if len(result.PreparedDocument.RecipeReferences) > 0 {
+				result.PreparedDocument.RecipeReferences[0].Title = "changed"
+			}
+			if len(result.PreparedDocument.Omissions) > 0 {
+				result.PreparedDocument.Omissions[0].Reason = "changed"
+			}
+			if nativeObjectHash(result.RawDocument) != rawHash {
+				t.Fatal("prepared mutations changed the raw snapshot")
 			}
 			t.Logf("held=%t source=%s source_bytes=%d returned_docx_bytes=%d pdf_sha256=%x pdf_bytes=%d", held, sourceHash, len(original.DOCX), len(result.DOCX), sha256.Sum256(result.PDF), len(result.PDF))
 		})

@@ -151,7 +151,7 @@ func TestReaderCopyAllPresentationSites(t *testing.T) {
 					}
 				}
 				var output bytes.Buffer
-				if err := RenderReaderHTML(&output, d, ReaderOptions{Book1: b1, Book2: b2}); err != nil {
+				if err := RenderReaderHTML(&output, d, ReaderOptions{Book1: b1, Book2: b2, Book1SourceContract: Book1SourceLegacyUnbound}); err != nil {
 					t.Fatal(err)
 				}
 				text := readerVisibleText(t, output.String())

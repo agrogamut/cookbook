@@ -34,11 +34,21 @@ var ErrUnknownKind = fmt.Errorf("book: unknown kind")
 // Nothing else belongs in this map. A template function that formatted, rounded or defaulted
 // a value would put a data decision somewhere no test looks.
 var templateFuncs = template.FuncMap{
-	"parentRecipeMethod":   parentRecipeMethod,
-	"parentRecipeTags":     parentRecipeTags,
-	"heldStageScope":       heldStageScope,
-	"heldComparisonStages": heldComparisonStages,
-	"heldComparisonRows":   heldComparisonRows,
+	"fixedMealtime":             legacyFixedMealtimeHTML,
+	"sleepFormsHTML":            sleepFormsHTML,
+	"sleepRecordGap":            sleepRecordGap,
+	"book1SafetySourceHTML":     book1SafetyLegacyHTML,
+	"dentalSource":              legacyDentalSource,
+	"fixedGuidanceLegacyBlocks": fixedGuidanceLegacyBlocks,
+	"legacyOralCareForms":       legacyOralCareForms,
+	"legacyObservationHTML":     legacyObservationHTML,
+	"legacyToiletMedicalHTML":   legacyToiletMedicalHTML,
+	"legacyToiletProviderHTML":  legacyToiletProviderHTML,
+	"parentRecipeMethod":        parentRecipeMethod,
+	"parentRecipeTags":          parentRecipeTags,
+	"heldStageScope":            heldStageScope,
+	"heldComparisonStages":      heldComparisonStages,
+	"heldComparisonRows":        heldComparisonRows,
 	// rows returns a slice of length n purely so a template can iterate it. The values are
 	// never read.
 	"rows": func(n int) []struct{} {
@@ -83,9 +93,82 @@ type renderContext struct {
 // preview and the source chromedp prints, so there is exactly one rendering of a book and no
 // way for preview and print to disagree.
 func RenderHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
+	return RenderHTMLWithBook1SourceContract(w, kind, meta, data, Book1SourceCurrent)
+}
+
+func RenderHTMLWithBook1SourceContract(w io.Writer, kind Kind, meta Metadata, data any, contract Book1SourceContract) error {
+	required, err := book1FixedSourceRequired(ReaderOptions{Book1SourceContract: contract})
+	if err != nil {
+		return err
+	}
+	if kind == Kind1 {
+		var book *Book1
+		switch value := data.(type) {
+		case Book1:
+			book = &value
+		case *Book1:
+			if value == nil {
+				return fmt.Errorf("book: Book 1 generation metadata is unavailable")
+			}
+			book = value
+		}
+		if required && (book == nil || meta.Language == "" || book.Metadata.Language != meta.Language) {
+			return fmt.Errorf("book: Book 1 generation metadata does not match its expected language")
+		}
+	}
+	if err := validateLegacyObservationSources(data, required); err != nil {
+		return err
+	}
+	if err := validateLegacyPlannerClaims(data, required); err != nil {
+		return err
+	}
 	parentData, err := parentLegacySafety(data)
 	if err != nil {
 		return err
+	}
+	if required {
+		parentData = parentLegacyObservationSources(parentData)
+	}
+	parentData, err = parentLegacyBook1SafetySource(parentData, meta.Language, required)
+	if err != nil {
+		return err
+	}
+	parentData, err = parentLegacyFixedGuidance(parentData, meta.Language, required)
+	if err != nil {
+		return err
+	}
+	parentData, err = parentLegacyOralCareForms(parentData, required)
+	if err != nil {
+		return err
+	}
+	parentData, err = parentLegacyDentalSource(parentData, meta.Language, required)
+	if err != nil {
+		return err
+	}
+	parentData, err = parentLegacyFixedDaily(parentData, required)
+	if err != nil {
+		return err
+	}
+	parentData, err = parentLegacySleepForms(parentData, meta.Language, required)
+	if err != nil {
+		return err
+	}
+	parentData, err = parentLegacyFixedMealtime(parentData, meta, required)
+	if err != nil {
+		return err
+	}
+	if err := validateLegacyToiletMedicalLanguage(parentData, meta, required); err != nil {
+		return err
+	}
+	parentData, err = parentLegacyToiletMedicalForms(parentData, required)
+	if err != nil {
+		return err
+	}
+	if required {
+		parentData, err = parentLegacyPlanner(parentData)
+		if err != nil {
+			return err
+		}
 	}
 	var out bytes.Buffer
 	if err := renderBookHTML(&out, kind, meta, parentLegacyIngredients(parentLegacyTargets(parentLegacyContext(parentData)), meta.Language)); err != nil {
@@ -102,6 +185,9 @@ func renderBookHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
 	css, err := templateFS.ReadFile("templates/tokens.css")
 	if err != nil {
 		return fmt.Errorf("book: read tokens: %w", err)
+	}
+	if kind == Kind1 {
+		css = append(css, sleepSourceCSS...)
 	}
 
 	t, err := template.New("base.html").Funcs(templateFuncs).ParseFS(templateFS,

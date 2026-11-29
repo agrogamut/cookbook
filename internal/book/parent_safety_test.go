@@ -71,7 +71,7 @@ func TestParentSafetyExactSourceRequirementsOmittedBothBooksAndHoldStates(t *tes
 			if held {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 			}
-			set = heldSet(s, set)
+			set = parentFixtureHeldSet(s, set)
 			before, _ := json.Marshal(set)
 			bindings := NativeBindings(s, set)
 			beforeBindings, _ := json.Marshal(bindings)
@@ -98,7 +98,7 @@ func TestParentSafetyExactSourceRequirementsOmittedBothBooksAndHoldStates(t *tes
 				}
 				beforeDoc, _ := json.Marshal(doc)
 				var output bytes.Buffer
-				if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+				if err := RenderReaderHTML(&output, doc, parentFixtureOptions(t, s, set, bindings, request.Book)); err != nil {
 					t.Fatal(err)
 				}
 				check(fmt.Sprintf("native book %d", request.Book), output.String())
@@ -147,12 +147,12 @@ func TestParentSafetyChangedAuthoringSourceBlocksBothRoutes(t *testing.T) {
 						t.Fatal(err)
 					}
 					var output bytes.Buffer
-					if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || output.Len() != 0 {
+					if err := RenderReaderHTML(&output, doc, parentFixtureOptions(t, s, set, bindings, request.Book)); err == nil || !strings.Contains(err.Error(), "parent safety source changed") || output.Len() != 0 {
 						t.Fatalf("native book %d omitted changed source: %v", request.Book, err)
 					}
 				}
 				var output bytes.Buffer
-				if err := RenderHTML(&output, Kind2, set.Book2.Metadata, set.Book2); err == nil || output.Len() != 0 {
+				if err := RenderHTML(&output, Kind2, set.Book2.Metadata, set.Book2); err == nil || !strings.Contains(err.Error(), "parent safety source changed") || output.Len() != 0 {
 					t.Fatalf("legacy omitted changed source: %v", err)
 				}
 			})
@@ -210,12 +210,12 @@ func TestParentSafetyUnknownWarningBlocksOutput(t *testing.T) {
 			t.Fatal(err)
 		}
 		var output bytes.Buffer
-		if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || output.Len() != 0 {
+		if err := RenderReaderHTML(&output, doc, parentFixtureOptions(t, s, set, bindings, request.Book)); err == nil || !strings.Contains(err.Error(), "Unresolved_Safety_Warning") || output.Len() != 0 {
 			t.Fatalf("native book %d emitted unresolved warning: %v", request.Book, err)
 		}
 	}
 	var output bytes.Buffer
-	if err := RenderHTML(&output, Kind2, set.Book2.Metadata, set.Book2); err == nil || output.Len() != 0 {
+	if err := RenderHTML(&output, Kind2, set.Book2.Metadata, set.Book2); err == nil || !strings.Contains(err.Error(), "Unresolved_Safety_Warning") || output.Len() != 0 {
 		t.Fatalf("legacy emitted unresolved warning: %v", err)
 	}
 }

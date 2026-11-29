@@ -39,7 +39,7 @@ func recordedParentDocument(number int, b1 Book1, b2 Book2) bookdocx.ReaderDocum
 func TestParentRecordedNamesRolesAndNotesStayExact(t *testing.T) {
 	b1, b2 := recordedParentBooks()
 	for _, number := range []int{1, 2} {
-		options := ReaderOptions{Book1: &b1, Book2: &b2}
+		options := ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}
 		before, _ := json.Marshal(options)
 		doc := recordedParentDocument(number, b1, b2)
 		var native, legacy bytes.Buffer
@@ -50,7 +50,7 @@ func TestParentRecordedNamesRolesAndNotesStayExact(t *testing.T) {
 		if number == 2 {
 			kind, metadata, model = Kind2, b2.Metadata, b2
 		}
-		if err := RenderHTML(&legacy, kind, metadata, model); err != nil {
+		if err := RenderHTMLWithBook1SourceContract(&legacy, kind, metadata, model, Book1SourceLegacyUnbound); err != nil {
 			t.Fatal(err)
 		}
 		want := []string{b1.Child.DisplayName, b1.SignoffCredits[0].Name, b1.SignoffCredits[0].Role}
@@ -90,21 +90,21 @@ func TestParentRecordedCodesRejectBeforeAliasReplacement(t *testing.T) {
 			b1, b2 := recordedParentBooks()
 			tc.set(&b1, &b2)
 			for number := 1; number <= tc.books; number++ {
-				options := ReaderOptions{Book1: &b1, Book2: &b2}
+				options := ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}
 				doc := recordedParentDocument(number, b1, b2)
 				before, _ := json.Marshal(doc)
 				if _, err := PrepareParentReader(doc, options); err == nil || !strings.Contains(err.Error(), "recorded/") {
 					t.Fatalf("projection rewrote a recorded value: %v", err)
 				}
 				var native, legacy bytes.Buffer
-				if err := RenderReaderHTML(&native, doc, options); err == nil || native.Len() != 0 {
+				if err := RenderReaderHTML(&native, doc, options); err == nil || !strings.Contains(err.Error(), "recorded/") || native.Len() != 0 {
 					t.Fatalf("native accepted recorded code: %v", err)
 				}
 				kind, metadata, model := Kind1, b1.Metadata, any(b1)
 				if number == 2 {
 					kind, metadata, model = Kind2, b2.Metadata, b2
 				}
-				if err := RenderHTML(&legacy, kind, metadata, model); err == nil || legacy.Len() != 0 {
+				if err := RenderHTMLWithBook1SourceContract(&legacy, kind, metadata, model, Book1SourceLegacyUnbound); err == nil || !strings.Contains(err.Error(), "recorded/") || legacy.Len() != 0 {
 					t.Fatalf("legacy accepted recorded code: %v", err)
 				}
 				after, _ := json.Marshal(doc)

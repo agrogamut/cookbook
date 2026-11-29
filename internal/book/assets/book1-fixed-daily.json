@@ -1,0 +1,1188 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "part": "word/document.xml",
+  "modules": {
+    "B1-31": [
+      {
+        "d": 533,
+        "text": "B1-31 \u2014 DEVELOPMENTAL DOMAINS"
+      },
+      {
+        "d": 534,
+        "text": "1. Understanding Child Development"
+      },
+      {
+        "d": 535,
+        "text": "Child development involves the gradual development of movement, communication, thinking, learning and social-emotional skills. Each child develops at an individual pace."
+      },
+      {
+        "d": 536,
+        "text": "The following five domains provide a structured overview of the child's development."
+      },
+      {
+        "d": 537,
+        "text": "2. Developmental Assessment"
+      },
+      {
+        "d": 538,
+        "t": 26,
+        "rows": [
+          [
+            "Developmental domain",
+            "Areas assessed"
+          ],
+          [
+            "Gross Motor",
+            "Head control, sitting, crawling, standing, walking, running, jumping, balance, coordination and overall body movement."
+          ],
+          [
+            "Fine Motor",
+            "Reaching, grasping, holding, transferring objects, finger coordination, hand-eye coordination, drawing, writing and object manipulation."
+          ],
+          [
+            "Language and Communication",
+            "Understanding speech and instructions, responding to sounds, gestures, expressing needs, vocabulary, speech and communication."
+          ],
+          [
+            "Cognitive Development",
+            "Attention, memory, recognition, curiosity, exploration, problem-solving, imitation, learning, reasoning and age-appropriate play."
+          ],
+          [
+            "Social-Emotional Development",
+            "Interaction with caregivers and others, emotional expression, attachment, eye contact, social response, sharing, behaviour and emotional regulation."
+          ]
+        ]
+      },
+      {
+        "d": 539,
+        "text": "3. Developmental Status Record"
+      },
+      {
+        "d": 540,
+        "t": 27,
+        "rows": [
+          [
+            "Domain",
+            "Current abilities and observations",
+            "Status / Concern"
+          ],
+          [
+            "Gross motor",
+            "",
+            ""
+          ],
+          [
+            "Fine motor",
+            "",
+            ""
+          ],
+          [
+            "Language and communication",
+            "",
+            ""
+          ],
+          [
+            "Cognitive development",
+            "",
+            ""
+          ],
+          [
+            "Social-emotional development",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 541,
+        "text": "4. Additional Developmental Observations"
+      },
+      {
+        "d": 542,
+        "t": 28,
+        "rows": [
+          [
+            "Assessment area",
+            "Observations"
+          ],
+          [
+            "Hearing and response to sounds",
+            ""
+          ],
+          [
+            "Vision and visual engagement",
+            ""
+          ],
+          [
+            "Play and interaction",
+            ""
+          ],
+          [
+            "Attention and behaviour",
+            ""
+          ],
+          [
+            "Learning and self-care abilities",
+            ""
+          ],
+          [
+            "Any loss of previously acquired skills",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 543,
+        "text": "5. Developmental Support and Follow-up"
+      },
+      {
+        "d": 544,
+        "t": 29,
+        "rows": [
+          [
+            "Parameter",
+            "Record"
+          ],
+          [
+            "Areas progressing well",
+            ""
+          ],
+          [
+            "Areas requiring attention",
+            ""
+          ],
+          [
+            "Current therapy or developmental support",
+            ""
+          ],
+          [
+            "Recommended assessment or referral",
+            ""
+          ],
+          [
+            "Next review date",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 545,
+        "text": "Important: Developmental observations are not a diagnosis. Any significant concern, suspected delay or loss of previously acquired skills requires timely assessment by a qualified healthcare professional."
+      },
+      {
+        "d": 546,
+        "text": ""
+      },
+      {
+        "d": 547,
+        "text": ""
+      },
+      {
+        "d": 548,
+        "text": ""
+      },
+      {
+        "d": 549,
+        "text": ""
+      },
+      {
+        "d": 550,
+        "text": ""
+      },
+      {
+        "d": 551,
+        "text": ""
+      },
+      {
+        "d": 552,
+        "text": ""
+      },
+      {
+        "d": 553,
+        "text": ""
+      },
+      {
+        "d": 554,
+        "text": ""
+      },
+      {
+        "d": 555,
+        "text": ""
+      },
+      {
+        "d": 556,
+        "text": ""
+      },
+      {
+        "d": 557,
+        "text": ""
+      },
+      {
+        "d": 558,
+        "text": ""
+      },
+      {
+        "d": 559,
+        "text": ""
+      },
+      {
+        "d": 560,
+        "text": ""
+      },
+      {
+        "d": 561,
+        "text": ""
+      },
+      {
+        "d": 562,
+        "text": ""
+      },
+      {
+        "d": 563,
+        "text": ""
+      },
+      {
+        "d": 564,
+        "text": ""
+      },
+      {
+        "d": 565,
+        "text": ""
+      },
+      {
+        "d": 566,
+        "text": ""
+      },
+      {
+        "d": 567,
+        "text": ""
+      },
+      {
+        "d": 568,
+        "text": ""
+      },
+      {
+        "d": 569,
+        "text": ""
+      },
+      {
+        "d": 570,
+        "text": ""
+      },
+      {
+        "d": 571,
+        "text": ""
+      },
+      {
+        "d": 572,
+        "text": ""
+      },
+      {
+        "d": 573,
+        "text": ""
+      },
+      {
+        "d": 574,
+        "text": ""
+      },
+      {
+        "d": 575,
+        "text": ""
+      },
+      {
+        "d": 576,
+        "text": ""
+      },
+      {
+        "d": 577,
+        "text": ""
+      }
+    ],
+    "B1-34": [
+      {
+        "d": 578,
+        "text": "B1-34 \u2014 AGE-APPROPRIATE PLAY"
+      },
+      {
+        "d": 579,
+        "text": "1. Importance of Play"
+      },
+      {
+        "d": 580,
+        "text": "Play supports a child's physical, cognitive, language and social-emotional development. It encourages exploration, creativity, communication and learning through everyday experiences."
+      },
+      {
+        "d": 581,
+        "text": "2. Types of Play and Activities"
+      },
+      {
+        "d": 582,
+        "t": 30,
+        "rows": [
+          [
+            "Play category",
+            "Suggested activities",
+            "Developmental benefits"
+          ],
+          [
+            "Indoor play",
+            "Building blocks, puzzles, drawing, pretend play, stacking and sorting games",
+            "Problem-solving, coordination, creativity and concentration"
+          ],
+          [
+            "Outdoor play",
+            "Walking, running, ball games, cycling, playground activities and nature exploration",
+            "Balance, strength, coordination and physical fitness"
+          ],
+          [
+            "Sensory play",
+            "Water play, clay, sand, textured objects, music and sensory exploration",
+            "Sensory awareness, curiosity and exploration"
+          ],
+          [
+            "Language-based play",
+            "Storytelling, picture books, rhymes, naming objects, conversations and word games",
+            "Vocabulary, listening, comprehension and communication"
+          ],
+          [
+            "Parent-child play",
+            "Board games, pretend play, building activities, shared reading and interactive games",
+            "Bonding, social interaction, confidence and emotional development"
+          ]
+        ]
+      },
+      {
+        "d": 583,
+        "text": "3. Choosing Age-Appropriate Activities"
+      },
+      {
+        "d": 584,
+        "text": "Select activities according to the child's age, developmental abilities and interests."
+      },
+      {
+        "d": 585,
+        "text": "Gradually introduce new activities as skills develop."
+      },
+      {
+        "d": 586,
+        "text": "Encourage exploration, creativity and independent participation."
+      },
+      {
+        "d": 587,
+        "text": "Allow children to repeat activities they enjoy."
+      },
+      {
+        "d": 588,
+        "text": "Balance active play, quiet play and opportunities for social interaction."
+      },
+      {
+        "d": 589,
+        "text": "Avoid excessive pressure to achieve specific outcomes during play."
+      },
+      {
+        "d": 590,
+        "text": "4. Play Safety"
+      },
+      {
+        "d": 591,
+        "text": "Provide age-appropriate toys and materials."
+      },
+      {
+        "d": 592,
+        "text": "Avoid small objects that may cause choking."
+      },
+      {
+        "d": 593,
+        "text": "Supervise water play and outdoor activities."
+      },
+      {
+        "d": 594,
+        "text": "Keep play areas clean and free from hazards."
+      },
+      {
+        "d": 595,
+        "text": "Use suitable protective equipment during activities such as cycling."
+      },
+      {
+        "d": 596,
+        "text": "Consider allergies, physical limitations and individual sensory needs."
+      },
+      {
+        "d": 597,
+        "text": "5. Daily Play Planner"
+      },
+      {
+        "d": 598,
+        "t": 31,
+        "rows": [
+          [
+            "Activity type",
+            "Planned activity",
+            "Duration",
+            "Completed"
+          ],
+          [
+            "Indoor play",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Outdoor play",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Sensory play",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Language-based play",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Parent-child play",
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 599,
+        "text": "Remember: Play does not need to involve expensive toys or structured lessons. Everyday activities, exploration and meaningful interaction can provide valuable learning opportunities."
+      },
+      {
+        "d": 600,
+        "text": ""
+      },
+      {
+        "d": 601,
+        "text": ""
+      },
+      {
+        "d": 602,
+        "text": ""
+      },
+      {
+        "d": 603,
+        "text": ""
+      },
+      {
+        "d": 604,
+        "text": ""
+      },
+      {
+        "d": 605,
+        "text": ""
+      },
+      {
+        "d": 606,
+        "text": ""
+      },
+      {
+        "d": 607,
+        "text": ""
+      },
+      {
+        "d": 608,
+        "text": ""
+      },
+      {
+        "d": 609,
+        "text": ""
+      },
+      {
+        "d": 610,
+        "text": ""
+      },
+      {
+        "d": 611,
+        "text": ""
+      },
+      {
+        "d": 612,
+        "text": ""
+      },
+      {
+        "d": 613,
+        "text": ""
+      },
+      {
+        "d": 614,
+        "text": ""
+      },
+      {
+        "d": 615,
+        "text": ""
+      },
+      {
+        "d": 616,
+        "text": ""
+      },
+      {
+        "d": 617,
+        "text": ""
+      },
+      {
+        "d": 618,
+        "text": ""
+      },
+      {
+        "d": 619,
+        "text": ""
+      },
+      {
+        "d": 620,
+        "text": ""
+      },
+      {
+        "d": 621,
+        "text": ""
+      },
+      {
+        "d": 622,
+        "text": ""
+      },
+      {
+        "d": 623,
+        "text": ""
+      },
+      {
+        "d": 624,
+        "text": ""
+      },
+      {
+        "d": 625,
+        "text": ""
+      },
+      {
+        "d": 626,
+        "text": ""
+      },
+      {
+        "d": 627,
+        "text": ""
+      },
+      {
+        "d": 628,
+        "text": ""
+      },
+      {
+        "d": 629,
+        "text": ""
+      },
+      {
+        "d": 630,
+        "text": ""
+      },
+      {
+        "d": 631,
+        "text": ""
+      },
+      {
+        "d": 632,
+        "text": ""
+      },
+      {
+        "d": 633,
+        "text": ""
+      },
+      {
+        "d": 634,
+        "text": ""
+      },
+      {
+        "d": 635,
+        "text": ""
+      }
+    ],
+    "B1-35": [
+      {
+        "d": 636,
+        "text": "B1-35 \u2014 PHYSICAL ACTIVITY"
+      },
+      {
+        "d": 637,
+        "text": "1. Importance of Physical Activity"
+      },
+      {
+        "d": 638,
+        "text": "Regular physical activity supports healthy growth, muscle and bone development, coordination, cardiovascular fitness and overall well-being. Activities must be enjoyable, safe and appropriate for the child's age and abilities."
+      },
+      {
+        "d": 639,
+        "text": "2. Daily Physical Activity Recommendations"
+      },
+      {
+        "d": 640,
+        "t": 32,
+        "rows": [
+          [
+            "Age group",
+            "Recommended activity"
+          ],
+          [
+            "Under 1 year",
+            "Active several times daily through supervised floor-based play. Non-mobile infants need at least 30 minutes of tummy time, spread throughout the day while awake."
+          ],
+          [
+            "1\u20132 years",
+            "At least 180 minutes of varied physical activity throughout the day, at any intensity."
+          ],
+          [
+            "3\u20134 years",
+            "At least 180 minutes of varied activity daily, including at least 60 minutes of moderate-to-vigorous activity."
+          ],
+          [
+            "5\u201317 years",
+            "An average of at least 60 minutes daily of moderate-to-vigorous, mostly aerobic activity across the week. Include vigorous aerobic and muscle- and bone-strengthening activities at least 3 days per week."
+          ]
+        ]
+      },
+      {
+        "d": 641,
+        "text": "3. Types of Physical Activity"
+      },
+      {
+        "d": 642,
+        "t": 33,
+        "rows": [
+          [
+            "Activity category",
+            "Examples"
+          ],
+          [
+            "Light activity",
+            "Walking, gentle movement and free play"
+          ],
+          [
+            "Moderate activity",
+            "Brisk walking, cycling and active playground games"
+          ],
+          [
+            "Vigorous activity",
+            "Running, swimming, fast cycling and active sports"
+          ],
+          [
+            "Muscle-strengthening",
+            "Climbing, age-appropriate body-weight activities and playground activities"
+          ],
+          [
+            "Bone-strengthening",
+            "Running, jumping, hopping and skipping"
+          ]
+        ]
+      },
+      {
+        "d": 643,
+        "text": "4. Sedentary Time"
+      },
+      {
+        "d": 644,
+        "text": "Avoid prolonged sitting and unnecessary restraint."
+      },
+      {
+        "d": 645,
+        "text": "Infants should not remain restrained for more than one hour at a time."
+      },
+      {
+        "d": 646,
+        "text": "For children under 5, follow age-specific WHO screen-time recommendations."
+      },
+      {
+        "d": 647,
+        "text": "For children aged 5\u201317, limit sedentary time, particularly recreational screen time."
+      },
+      {
+        "d": 648,
+        "text": "Encourage movement breaks, outdoor play, reading and interactive activities."
+      },
+      {
+        "d": 649,
+        "text": "5. Weekly Physical Activity Planner"
+      },
+      {
+        "d": 650,
+        "t": 34,
+        "rows": [
+          [
+            "Day",
+            "Planned activity",
+            "Duration",
+            "Completed"
+          ],
+          [
+            "Monday",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Tuesday",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Wednesday",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Thursday",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Friday",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Saturday",
+            "",
+            "",
+            ""
+          ],
+          [
+            "Sunday",
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 651,
+        "text": "6. Parent's Activity Record"
+      },
+      {
+        "d": 652,
+        "t": 35,
+        "rows": [
+          [
+            "Assessment parameter",
+            "Record"
+          ],
+          [
+            "Usual daily active time",
+            ""
+          ],
+          [
+            "Preferred activities or sports",
+            ""
+          ],
+          [
+            "Outdoor play frequency",
+            ""
+          ],
+          [
+            "Sedentary habits",
+            ""
+          ],
+          [
+            "Physical activity concerns",
+            ""
+          ],
+          [
+            "Recommended activity adjustments",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 653,
+        "text": "Remember: Some physical activity is better than none. Encourage gradual progress, variety and consistency rather than forcing children to meet activity targets."
+      },
+      {
+        "d": 654,
+        "text": ""
+      },
+      {
+        "d": 655,
+        "text": ""
+      },
+      {
+        "d": 656,
+        "text": ""
+      },
+      {
+        "d": 657,
+        "text": ""
+      },
+      {
+        "d": 658,
+        "text": ""
+      },
+      {
+        "d": 659,
+        "text": ""
+      },
+      {
+        "d": 660,
+        "text": ""
+      },
+      {
+        "d": 661,
+        "text": ""
+      },
+      {
+        "d": 662,
+        "text": ""
+      },
+      {
+        "d": 663,
+        "text": ""
+      },
+      {
+        "d": 664,
+        "text": ""
+      },
+      {
+        "d": 665,
+        "text": ""
+      },
+      {
+        "d": 666,
+        "text": ""
+      },
+      {
+        "d": 667,
+        "text": ""
+      },
+      {
+        "d": 668,
+        "text": ""
+      },
+      {
+        "d": 669,
+        "text": ""
+      },
+      {
+        "d": 670,
+        "text": ""
+      },
+      {
+        "d": 671,
+        "text": ""
+      },
+      {
+        "d": 672,
+        "text": ""
+      },
+      {
+        "d": 673,
+        "text": ""
+      },
+      {
+        "d": 674,
+        "text": ""
+      },
+      {
+        "d": 675,
+        "text": ""
+      },
+      {
+        "d": 676,
+        "text": ""
+      },
+      {
+        "d": 677,
+        "text": ""
+      },
+      {
+        "d": 678,
+        "text": ""
+      }
+    ],
+    "B1-36": [
+      {
+        "d": 679,
+        "text": "B1-36 \u2014 SCREEN USE"
+      },
+      {
+        "d": 680,
+        "text": "1. Understanding Screen Use"
+      },
+      {
+        "d": 681,
+        "text": "Screen use includes watching television, using smartphones, tablets, computers and playing digital games. Excessive recreational screen time can displace physical activity, sleep, play and family interaction."
+      },
+      {
+        "d": 682,
+        "text": "Healthy screen habits begin with age-appropriate limits, parental supervision and consistent family rules."
+      },
+      {
+        "d": 683,
+        "text": "2. Age-Appropriate Screen-Time Recommendations"
+      },
+      {
+        "d": 684,
+        "t": 36,
+        "rows": [
+          [
+            "Age group",
+            "Recommended screen time"
+          ],
+          [
+            "Below 1 year",
+            "No screen time recommended."
+          ],
+          [
+            "1 year",
+            "Sedentary screen time is not recommended."
+          ],
+          [
+            "2 years",
+            "Maximum 1 hour daily; less is better."
+          ],
+          [
+            "3\u20134 years",
+            "Maximum 1 hour daily; less is better."
+          ],
+          [
+            "5\u201317 years",
+            "Limit recreational screen time and prolonged sedentary behaviour."
+          ]
+        ]
+      },
+      {
+        "d": 685,
+        "text": "These recommendations follow WHO guidance. Educational and recreational screen use should be distinguished when recording older children's usage."
+      },
+      {
+        "d": 686,
+        "text": "3. Healthy Screen Habits"
+      },
+      {
+        "d": 687,
+        "text": "Avoid screens during meals and family interactions."
+      },
+      {
+        "d": 688,
+        "text": "Keep screens away during bedtime routines."
+      },
+      {
+        "d": 689,
+        "text": "Avoid using screens to calm or distract children routinely."
+      },
+      {
+        "d": 690,
+        "text": "Choose age-appropriate, educational and high-quality content."
+      },
+      {
+        "d": 691,
+        "text": "Watch or engage with content together whenever possible."
+      },
+      {
+        "d": 692,
+        "text": "Encourage outdoor play, reading, hobbies and face-to-face interaction."
+      },
+      {
+        "d": 693,
+        "text": "Keep televisions and digital devices out of children's bedrooms where possible."
+      },
+      {
+        "d": 694,
+        "text": "Set consistent rules for screen access and duration."
+      },
+      {
+        "d": 695,
+        "text": "4. Family Screen-Time Action Plan"
+      },
+      {
+        "d": 696,
+        "t": 37,
+        "rows": [
+          [
+            "Family rule",
+            "Agreed practice"
+          ],
+          [
+            "Daily screen-time limit",
+            ""
+          ],
+          [
+            "Permitted screen activities",
+            ""
+          ],
+          [
+            "Screen-free meal times",
+            ""
+          ],
+          [
+            "Screen-free bedroom",
+            ""
+          ],
+          [
+            "Screen-free period before bedtime",
+            ""
+          ],
+          [
+            "Alternative activities",
+            ""
+          ],
+          [
+            "Parental supervision plan",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 697,
+        "text": "5. Daily Screen-Time Tracker"
+      },
+      {
+        "d": 698,
+        "t": 38,
+        "rows": [
+          [
+            "Screen activity",
+            "Duration",
+            "Purpose"
+          ],
+          [
+            "Television",
+            "",
+            ""
+          ],
+          [
+            "Smartphone / Tablet",
+            "",
+            ""
+          ],
+          [
+            "Computer / Gaming",
+            "",
+            ""
+          ],
+          [
+            "Other digital devices",
+            "",
+            ""
+          ],
+          [
+            "Total recreational screen time",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "d": 699,
+        "text": "6. Parent Review"
+      },
+      {
+        "d": 700,
+        "text": "Is screen time within the recommended age limit?"
+      },
+      {
+        "d": 701,
+        "text": "Does screen use interfere with sleep, physical activity or meals?"
+      },
+      {
+        "d": 702,
+        "text": "Is the child accessing age-appropriate content?"
+      },
+      {
+        "d": 703,
+        "text": "Are family screen rules followed consistently?"
+      },
+      {
+        "d": 704,
+        "text": "Remember: The aim is not simply to reduce screen time, but to ensure that digital activities do not replace sleep, physical activity, learning, play and meaningful human interaction."
+      },
+      {
+        "d": 705,
+        "text": ""
+      },
+      {
+        "d": 706,
+        "text": ""
+      },
+      {
+        "d": 707,
+        "text": ""
+      },
+      {
+        "d": 708,
+        "text": ""
+      },
+      {
+        "d": 709,
+        "text": ""
+      },
+      {
+        "d": 710,
+        "text": ""
+      },
+      {
+        "d": 711,
+        "text": ""
+      },
+      {
+        "d": 712,
+        "text": ""
+      },
+      {
+        "d": 713,
+        "text": ""
+      },
+      {
+        "d": 714,
+        "text": ""
+      },
+      {
+        "d": 715,
+        "text": ""
+      },
+      {
+        "d": 716,
+        "text": ""
+      },
+      {
+        "d": 717,
+        "text": ""
+      },
+      {
+        "d": 718,
+        "text": ""
+      },
+      {
+        "d": 719,
+        "text": ""
+      },
+      {
+        "d": 720,
+        "text": ""
+      },
+      {
+        "d": 721,
+        "text": ""
+      },
+      {
+        "d": 722,
+        "text": ""
+      },
+      {
+        "d": 723,
+        "text": ""
+      },
+      {
+        "d": 724,
+        "text": ""
+      }
+    ]
+  }
+}

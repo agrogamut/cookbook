@@ -1,0 +1,1698 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "document_xml_sha256": "adfd2cf61caee3ab553f8dcde2ab1d8b28310767ba216f8e7ea1073ef7a113e7",
+  "blocks": [
+    {
+      "D": 930,
+      "Kind": "p",
+      "Text": "B1-43 | Brushing and Fluoride",
+      "Style": "Heading1",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "B1-43 | Brushing and Fluoride",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 931,
+      "Kind": "p",
+      "Text": "1. Why Oral Hygiene Matters",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "1. Why Oral Hygiene Matters",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 932,
+      "Kind": "p",
+      "Text": "Regular brushing removes plaque, helps prevent tooth decay and supports healthy gums. Begin cleaning a child's teeth as soon as the first tooth appears.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Regular brushing removes plaque, helps prevent tooth decay and supports healthy gums. Begin cleaning a child's teeth as soon as the first tooth appears.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 933,
+      "Kind": "p",
+      "Text": "Establish a consistent brushing routine from infancy and continue supervising children until they can brush effectively on their own.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Establish a consistent brushing routine from infancy and continue supervising children until they can brush effectively on their own.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 934,
+      "Kind": "p",
+      "Text": "2. Toothpaste Quantity by Age",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "2. Toothpaste Quantity by Age",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 935,
+      "Kind": "p",
+      "Text": "Use fluoride-containing toothpaste in an age-appropriate quantity.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Use fluoride-containing toothpaste in an age-appropriate quantity.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 936,
+      "Kind": "tbl",
+      "Text": "Child's ageRecommended toothpaste quantityGuidanceBelow 3 yearsSmear or grain-of-rice-sized amountCaregiver performs brushing3–6 yearsPea-sized amountChild may participate; caregiver supervises and assistsAbove 6 yearsAppropriate amount of fluoride toothpasteEncourage independent brushing while monitoring technique",
+      "Table": 54,
+      "Rows": [
+        [
+          "Child's age",
+          "Recommended toothpaste quantity",
+          "Guidance"
+        ],
+        [
+          "Below 3 years",
+          "Smear or grain-of-rice-sized amount",
+          "Caregiver performs brushing"
+        ],
+        [
+          "3–6 years",
+          "Pea-sized amount",
+          "Child may participate; caregiver supervises and assists"
+        ],
+        [
+          "Above 6 years",
+          "Appropriate amount of fluoride toothpaste",
+          "Encourage independent brushing while monitoring technique"
+        ]
+      ]
+    },
+    {
+      "D": 937,
+      "Kind": "p",
+      "Text": "Use a fluoride toothpaste suitable for the child's age and follow the dentist's advice regarding fluoride concentration and additional fluoride products.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Use a fluoride toothpaste suitable for the child's age and follow the dentist's advice regarding fluoride concentration and additional fluoride products.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 938,
+      "Kind": "p",
+      "Text": "3. Correct Brushing Technique",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "3. Correct Brushing Technique",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 939,
+      "Kind": "p",
+      "Text": "Use a soft-bristled, child-sized toothbrush.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Use a soft-bristled, child-sized toothbrush.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 940,
+      "Kind": "p",
+      "Text": "Apply the recommended amount of fluoride toothpaste.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Apply the recommended amount of fluoride toothpaste.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 941,
+      "Kind": "p",
+      "Text": "Brush the outer surfaces of the teeth using gentle, small movements.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Brush the outer surfaces of the teeth using gentle, small movements.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 942,
+      "Kind": "p",
+      "Text": "Clean the inner surfaces of the teeth.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Clean the inner surfaces of the teeth.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 943,
+      "Kind": "p",
+      "Text": "Brush the chewing surfaces of the back teeth.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Brush the chewing surfaces of the back teeth.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 944,
+      "Kind": "p",
+      "Text": "Gently clean along the gumline.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Gently clean along the gumline.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 945,
+      "Kind": "p",
+      "Text": "Encourage the child to spit out the toothpaste when able.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Encourage the child to spit out the toothpaste when able.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 946,
+      "Kind": "p",
+      "Text": "Avoid rinsing with large amounts of water immediately after brushing.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Avoid rinsing with large amounts of water immediately after brushing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 947,
+      "Kind": "p",
+      "Text": "Brush for approximately two minutes, twice daily.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Brush for approximately two minutes, twice daily.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 948,
+      "Kind": "p",
+      "Text": "4. Daily Brushing Routine",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "4. Daily Brushing Routine",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 949,
+      "Kind": "tbl",
+      "Text": "TimeActivityCompletedMorningBrush after waking or breakfastNightBrush before bedtime",
+      "Table": 55,
+      "Rows": [
+        [
+          "Time",
+          "Activity",
+          "Completed"
+        ],
+        [
+          "Morning",
+          "Brush after waking or breakfast",
+          ""
+        ],
+        [
+          "Night",
+          "Brush before bedtime",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 950,
+      "Kind": "p",
+      "Text": "The night-time brushing session is particularly important. After brushing, avoid food and sugary drinks before sleep. If the child needs a drink, plain water is preferred.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "The night-time brushing session is particularly important. After brushing, avoid food and sugary drinks before sleep. If the child needs a drink, plain water is preferred.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 951,
+      "Kind": "p",
+      "Text": "5. Caregiver Supervision",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "5. Caregiver Supervision",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 952,
+      "Kind": "tbl",
+      "Text": "Age / abilityCaregiver's roleInfants and toddlersPerform brushing for the childPreschool childrenAllow participation but complete or check brushingSchool-age childrenSupervise technique and ensure all surfaces are cleanedOlder childrenGradually encourage independence while checking brushing effectiveness",
+      "Table": 56,
+      "Rows": [
+        [
+          "Age / ability",
+          "Caregiver's role"
+        ],
+        [
+          "Infants and toddlers",
+          "Perform brushing for the child"
+        ],
+        [
+          "Preschool children",
+          "Allow participation but complete or check brushing"
+        ],
+        [
+          "School-age children",
+          "Supervise technique and ensure all surfaces are cleaned"
+        ],
+        [
+          "Older children",
+          "Gradually encourage independence while checking brushing effectiveness"
+        ]
+      ]
+    },
+    {
+      "D": 953,
+      "Kind": "p",
+      "Text": "Children may need assistance beyond the usual age range depending on their coordination, developmental abilities and oral-health needs.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Children may need assistance beyond the usual age range depending on their coordination, developmental abilities and oral-health needs.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 954,
+      "Kind": "p",
+      "Text": "6. Toothbrush and Toothpaste Care",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "6. Toothbrush and Toothpaste Care",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 955,
+      "Kind": "p",
+      "Text": "Replace the toothbrush when bristles become worn or damaged.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Replace the toothbrush when bristles become worn or damaged.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 956,
+      "Kind": "p",
+      "Text": "Keep toothbrushes clean and allow them to air-dry.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Keep toothbrushes clean and allow them to air-dry.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 957,
+      "Kind": "p",
+      "Text": "Do not share toothbrushes.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Do not share toothbrushes.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 958,
+      "Kind": "p",
+      "Text": "Store toothpaste safely and supervise its use.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Store toothpaste safely and supervise its use.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 959,
+      "Kind": "p",
+      "Text": "Do not allow children to eat toothpaste directly from the tube.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Do not allow children to eat toothpaste directly from the tube.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 960,
+      "Kind": "p",
+      "Text": "Use additional fluoride products only when recommended by a dental professional.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Use additional fluoride products only when recommended by a dental professional.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 961,
+      "Kind": "p",
+      "Text": "7. Personalised Brushing Record",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "7. Personalised Brushing Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 962,
+      "Kind": "tbl",
+      "Text": "InformationDetailsToothbrush typeToothpaste brand / fluoride concentrationRecommended toothpaste quantityMorning brushing routineNight-time brushing routineLevel of caregiver assistanceDental professional's recommendations",
+      "Table": 57,
+      "Rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Toothbrush type",
+          ""
+        ],
+        [
+          "Toothpaste brand / fluoride concentration",
+          ""
+        ],
+        [
+          "Recommended toothpaste quantity",
+          ""
+        ],
+        [
+          "Morning brushing routine",
+          ""
+        ],
+        [
+          "Night-time brushing routine",
+          ""
+        ],
+        [
+          "Level of caregiver assistance",
+          ""
+        ],
+        [
+          "Dental professional's recommendations",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 963,
+      "Kind": "p",
+      "Text": "Parent reminder: Twice-daily brushing with an appropriate amount of fluoride toothpaste, along with caregiver supervision, forms the foundation of children's oral hygiene.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Twice-daily brushing with an appropriate amount of fluoride toothpaste, along with caregiver supervision, forms the foundation of children's oral hygiene.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 966,
+      "Kind": "p",
+      "Text": "B1-44 | Diet and Caries Prevention",
+      "Style": "Heading1",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "B1-44 | Diet and Caries Prevention",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 967,
+      "Kind": "p",
+      "Text": "1. Understanding Tooth Decay",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "1. Understanding Tooth Decay",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 968,
+      "Kind": "p",
+      "Text": "Dental caries (tooth decay) develops when bacteria in dental plaque use sugars from food and drinks to produce acids that damage tooth enamel.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Dental caries (tooth decay) develops when bacteria in dental plaque use sugars from food and drinks to produce acids that damage tooth enamel.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 969,
+      "Kind": "p",
+      "Text": "Frequent exposure to sugary foods and drinks increases the risk of tooth decay. The frequency of sugar exposure, oral hygiene practices and individual dental risk all matter.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Frequent exposure to sugary foods and drinks increases the risk of tooth decay. The frequency of sugar exposure, oral hygiene practices and individual dental risk all matter.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 970,
+      "Kind": "p",
+      "Text": "2. Managing Sugar Intake",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "2. Managing Sugar Intake",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 971,
+      "Kind": "tbl",
+      "Text": "Food or drinkPractical guidanceSweets and chocolatesLimit frequency and avoid repeated consumption throughout the dayBiscuits, cakes and pastriesAvoid making them routine between-meal snacksSugary drinks and packaged juicesLimit or avoid; prefer plain waterSweetened milk and flavoured drinksAvoid frequent exposure to added sugarsSticky sweets and confectioneryLimit because they can remain on tooth surfacesFresh whole fruitsOffer age-appropriate portions as part of a balanced dietVegetables and other nutritious foodsInclude regularly in meals and snacksPlain waterOffer regularly, particularly between meals",
+      "Table": 58,
+      "Rows": [
+        [
+          "Food or drink",
+          "Practical guidance"
+        ],
+        [
+          "Sweets and chocolates",
+          "Limit frequency and avoid repeated consumption throughout the day"
+        ],
+        [
+          "Biscuits, cakes and pastries",
+          "Avoid making them routine between-meal snacks"
+        ],
+        [
+          "Sugary drinks and packaged juices",
+          "Limit or avoid; prefer plain water"
+        ],
+        [
+          "Sweetened milk and flavoured drinks",
+          "Avoid frequent exposure to added sugars"
+        ],
+        [
+          "Sticky sweets and confectionery",
+          "Limit because they can remain on tooth surfaces"
+        ],
+        [
+          "Fresh whole fruits",
+          "Offer age-appropriate portions as part of a balanced diet"
+        ],
+        [
+          "Vegetables and other nutritious foods",
+          "Include regularly in meals and snacks"
+        ],
+        [
+          "Plain water",
+          "Offer regularly, particularly between meals"
+        ]
+      ]
+    },
+    {
+      "D": 972,
+      "Kind": "p",
+      "Text": "Keep sugary foods and drinks occasional rather than allowing frequent snacking or sipping throughout the day.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Keep sugary foods and drinks occasional rather than allowing frequent snacking or sipping throughout the day.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 973,
+      "Kind": "p",
+      "Text": "3. Bottle Feeding and Oral Health",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "3. Bottle Feeding and Oral Health",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 974,
+      "Kind": "p",
+      "Text": "Prolonged or frequent exposure to milk or sweetened liquids from a bottle, particularly during sleep, can increase the risk of early childhood tooth decay.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Prolonged or frequent exposure to milk or sweetened liquids from a bottle, particularly during sleep, can increase the risk of early childhood tooth decay.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 975,
+      "Kind": "p",
+      "Text": "Healthy practices include:",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Healthy practices include:",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 976,
+      "Kind": "p",
+      "Text": "Avoid putting the child to bed with a bottle containing milk, formula, juice or sweetened drinks.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Avoid putting the child to bed with a bottle containing milk, formula, juice or sweetened drinks.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 977,
+      "Kind": "p",
+      "Text": "Do not dip pacifiers in honey, sugar or other sweet substances.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Do not dip pacifiers in honey, sugar or other sweet substances.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 978,
+      "Kind": "p",
+      "Text": "Avoid allowing the child to continuously suck on a bottle throughout the day.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Avoid allowing the child to continuously suck on a bottle throughout the day.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 979,
+      "Kind": "p",
+      "Text": "Begin transitioning away from the bottle around the recommended developmental stage, with the goal of completing the transition around 12–18 months where appropriate.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Begin transitioning away from the bottle around the recommended developmental stage, with the goal of completing the transition around 12–18 months where appropriate.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 980,
+      "Kind": "p",
+      "Text": "Clean the child's teeth after the last milk feed and before bedtime, when teeth have erupted.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Clean the child's teeth after the last milk feed and before bedtime, when teeth have erupted.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 981,
+      "Kind": "p",
+      "Text": "Breastfeeding has important benefits. However, after teeth erupt, maintain regular oral hygiene and seek individual dental advice about prolonged or frequent night-time feeding.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Breastfeeding has important benefits. However, after teeth erupt, maintain regular oral hygiene and seek individual dental advice about prolonged or frequent night-time feeding.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 982,
+      "Kind": "p",
+      "Text": "4. Night Feeding and Oral Hygiene",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "4. Night Feeding and Oral Hygiene",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 983,
+      "Kind": "tbl",
+      "Text": "Feeding situationOral-health guidanceBreastfeedingContinue according to the child's needs and feeding plan; maintain oral hygiene after teeth eruptFormula feedingFollow safe formula preparation and feeding practices; do not leave the child sleeping with a bottleMilk before bedtimeComplete the night-time brushing routine after the final milk feedNight-time thirstOffer plain water when developmentally appropriateSweetened drinksAvoid offering them during the night",
+      "Table": 59,
+      "Rows": [
+        [
+          "Feeding situation",
+          "Oral-health guidance"
+        ],
+        [
+          "Breastfeeding",
+          "Continue according to the child's needs and feeding plan; maintain oral hygiene after teeth erupt"
+        ],
+        [
+          "Formula feeding",
+          "Follow safe formula preparation and feeding practices; do not leave the child sleeping with a bottle"
+        ],
+        [
+          "Milk before bedtime",
+          "Complete the night-time brushing routine after the final milk feed"
+        ],
+        [
+          "Night-time thirst",
+          "Offer plain water when developmentally appropriate"
+        ],
+        [
+          "Sweetened drinks",
+          "Avoid offering them during the night"
+        ]
+      ]
+    },
+    {
+      "D": 984,
+      "Kind": "p",
+      "Text": "Never dilute formula, alter its preparation or restrict necessary infant feeds to prevent tooth decay. Discuss feeding and dental concerns with the child's healthcare professional.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Never dilute formula, alter its preparation or restrict necessary infant feeds to prevent tooth decay. Discuss feeding and dental concerns with the child's healthcare professional.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 985,
+      "Kind": "p",
+      "Text": "5. Water and Oral Health",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "5. Water and Oral Health",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 986,
+      "Kind": "p",
+      "Text": "Offer plain, safe drinking water regularly according to the child's age and feeding needs.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Offer plain, safe drinking water regularly according to the child's age and feeding needs.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 987,
+      "Kind": "p",
+      "Text": "Prefer water over sugary drinks between meals.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Prefer water over sugary drinks between meals.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 988,
+      "Kind": "p",
+      "Text": "Use safe drinking water for preparing food and drinks.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Use safe drinking water for preparing food and drinks.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 989,
+      "Kind": "p",
+      "Text": "Ask a dental professional about fluoride exposure from drinking water and toothpaste.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Ask a dental professional about fluoride exposure from drinking water and toothpaste.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 990,
+      "Kind": "p",
+      "Text": "Do not independently add fluoride supplements or drops without professional advice.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Do not independently add fluoride supplements or drops without professional advice.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 991,
+      "Kind": "p",
+      "Text": "6. Personalised Dietary and Oral-Health Record",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "6. Personalised Dietary and Oral-Health Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 992,
+      "Kind": "tbl",
+      "Text": "InformationDetailsFrequency of sweets and sugary snacksSugary drinks consumedBetween-meal snacking patternBottle-feeding practiceNight-time feeding patternLast feed before bedtimeWater intake patternOral hygiene after feedingDentist's dietary recommendations",
+      "Table": 60,
+      "Rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Frequency of sweets and sugary snacks",
+          ""
+        ],
+        [
+          "Sugary drinks consumed",
+          ""
+        ],
+        [
+          "Between-meal snacking pattern",
+          ""
+        ],
+        [
+          "Bottle-feeding practice",
+          ""
+        ],
+        [
+          "Night-time feeding pattern",
+          ""
+        ],
+        [
+          "Last feed before bedtime",
+          ""
+        ],
+        [
+          "Water intake pattern",
+          ""
+        ],
+        [
+          "Oral hygiene after feeding",
+          ""
+        ],
+        [
+          "Dentist's dietary recommendations",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 993,
+      "Kind": "p",
+      "Text": "7. Daily Prevention Checklist",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "7. Daily Prevention Checklist",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 994,
+      "Kind": "tbl",
+      "Text": "PracticeCompletedMorning toothbrushingNight-time toothbrushingSugary snacks and drinks limitedPlain water offered between mealsNo bottle left with child during sleepFinal milk feed followed by oral hygiene",
+      "Table": 61,
+      "Rows": [
+        [
+          "Practice",
+          "Completed"
+        ],
+        [
+          "Morning toothbrushing",
+          ""
+        ],
+        [
+          "Night-time toothbrushing",
+          ""
+        ],
+        [
+          "Sugary snacks and drinks limited",
+          ""
+        ],
+        [
+          "Plain water offered between meals",
+          ""
+        ],
+        [
+          "No bottle left with child during sleep",
+          ""
+        ],
+        [
+          "Final milk feed followed by oral hygiene",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 995,
+      "Kind": "p",
+      "Text": "Parent reminder: Tooth decay prevention is not about eliminating nutritious foods. It is about reducing frequent exposure to added sugars, maintaining oral hygiene and developing healthy eating and drinking habits.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Tooth decay prevention is not about eliminating nutritious foods. It is about reducing frequent exposure to added sugars, maintaining oral hygiene and developing healthy eating and drinking habits.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1058,
+      "Kind": "p",
+      "Text": "B1-46 | Oral Warning Signs",
+      "Style": "Heading1",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "B1-46 | Oral Warning Signs",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1059,
+      "Kind": "p",
+      "Text": "1. Recognising Oral Health Problems",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "1. Recognising Oral Health Problems",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1060,
+      "Kind": "p",
+      "Text": "Children may not always be able to explain dental pain or discomfort. Parents should observe changes in eating, drinking, sleeping, speech, behaviour and willingness to brush.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Children may not always be able to explain dental pain or discomfort. Parents should observe changes in eating, drinking, sleeping, speech, behaviour and willingness to brush.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1061,
+      "Kind": "p",
+      "Text": "Early attention to oral symptoms can prevent discomfort from becoming more serious.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Early attention to oral symptoms can prevent discomfort from becoming more serious.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1062,
+      "Kind": "p",
+      "Text": "2. Common Warning Signs",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "2. Common Warning Signs",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1063,
+      "Kind": "tbl",
+      "Text": "Warning signWhat parents may observeRecommended actionToothachePersistent pain, crying, sensitivity or difficulty chewingArrange dental assessmentTooth discolourationWhite, brown or black spots on teethArrange dental assessmentGum swellingRedness, tenderness or swelling around a toothSeek dental assessmentBleeding gumsRepeated bleeding during brushing or eatingArrange dental assessmentFacial or jaw swellingSwelling near the mouth, cheek or jawSeek urgent dental assessmentMouth ulcersPainful sores affecting eating or drinkingMonitor and seek review if persistent or worseningBad breathPersistent unpleasant breath despite oral hygieneArrange dental assessmentDifficulty eatingAvoiding chewing, refusing food or preferring one sideInvestigate possible oral painLoose or damaged toothUnexpected movement, fracture or injurySeek dental assessmentDental injuryKnocked-out, displaced or broken toothSeek immediate dental advice",
+      "Table": 68,
+      "Rows": [
+        [
+          "Warning sign",
+          "What parents may observe",
+          "Recommended action"
+        ],
+        [
+          "Toothache",
+          "Persistent pain, crying, sensitivity or difficulty chewing",
+          "Arrange dental assessment"
+        ],
+        [
+          "Tooth discolouration",
+          "White, brown or black spots on teeth",
+          "Arrange dental assessment"
+        ],
+        [
+          "Gum swelling",
+          "Redness, tenderness or swelling around a tooth",
+          "Seek dental assessment"
+        ],
+        [
+          "Bleeding gums",
+          "Repeated bleeding during brushing or eating",
+          "Arrange dental assessment"
+        ],
+        [
+          "Facial or jaw swelling",
+          "Swelling near the mouth, cheek or jaw",
+          "Seek urgent dental assessment"
+        ],
+        [
+          "Mouth ulcers",
+          "Painful sores affecting eating or drinking",
+          "Monitor and seek review if persistent or worsening"
+        ],
+        [
+          "Bad breath",
+          "Persistent unpleasant breath despite oral hygiene",
+          "Arrange dental assessment"
+        ],
+        [
+          "Difficulty eating",
+          "Avoiding chewing, refusing food or preferring one side",
+          "Investigate possible oral pain"
+        ],
+        [
+          "Loose or damaged tooth",
+          "Unexpected movement, fracture or injury",
+          "Seek dental assessment"
+        ],
+        [
+          "Dental injury",
+          "Knocked-out, displaced or broken tooth",
+          "Seek immediate dental advice"
+        ]
+      ]
+    },
+    {
+      "D": 1064,
+      "Kind": "p",
+      "Text": "3. Dental Trauma: What Parents Should Do",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "3. Dental Trauma: What Parents Should Do",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1065,
+      "Kind": "p",
+      "Text": "Dental injuries need prompt assessment because the correct response depends on whether the affected tooth is primary or permanent.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Dental injuries need prompt assessment because the correct response depends on whether the affected tooth is primary or permanent.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1066,
+      "Kind": "tbl",
+      "Text": "InjuryImmediate responseChipped or broken toothRinse the mouth gently with clean water and seek prompt dental assessmentTooth pushed out of positionDo not attempt to reposition it yourself; seek immediate dental careKnocked-out primary toothDo not reinsert it; seek immediate dental careKnocked-out permanent toothHold the tooth by the crown, not the root. If dirty, rinse gently with milk or saline. Seek emergency dental care immediatelyBleeding after injuryApply gentle pressure with clean gauze if the child can tolerate it and seek assessmentLip, cheek or gum injuryApply a cold compress externally and seek assessment if the injury is significant",
+      "Table": 69,
+      "Rows": [
+        [
+          "Injury",
+          "Immediate response"
+        ],
+        [
+          "Chipped or broken tooth",
+          "Rinse the mouth gently with clean water and seek prompt dental assessment"
+        ],
+        [
+          "Tooth pushed out of position",
+          "Do not attempt to reposition it yourself; seek immediate dental care"
+        ],
+        [
+          "Knocked-out primary tooth",
+          "Do not reinsert it; seek immediate dental care"
+        ],
+        [
+          "Knocked-out permanent tooth",
+          "Hold the tooth by the crown, not the root. If dirty, rinse gently with milk or saline. Seek emergency dental care immediately"
+        ],
+        [
+          "Bleeding after injury",
+          "Apply gentle pressure with clean gauze if the child can tolerate it and seek assessment"
+        ],
+        [
+          "Lip, cheek or gum injury",
+          "Apply a cold compress externally and seek assessment if the injury is significant"
+        ]
+      ]
+    },
+    {
+      "D": 1067,
+      "Kind": "p",
+      "Text": "A knocked-out permanent tooth is a time-sensitive dental emergency. If the child is old enough to understand and cooperate, a dentist may advise keeping the tooth in an appropriate tooth-preservation solution or milk during transport. Do not delay professional care.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "A knocked-out permanent tooth is a time-sensitive dental emergency. If the child is old enough to understand and cooperate, a dentist may advise keeping the tooth in an appropriate tooth-preservation solution or milk during transport. Do not delay professional care.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1068,
+      "Kind": "p",
+      "Text": "4. Mouth Ulcers and Oral Lesions",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "4. Mouth Ulcers and Oral Lesions",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1069,
+      "Kind": "p",
+      "Text": "Seek dental or medical assessment if:",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Seek dental or medical assessment if:",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1070,
+      "Kind": "p",
+      "Text": "An ulcer lasts longer than two weeks.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "An ulcer lasts longer than two weeks.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1071,
+      "Kind": "p",
+      "Text": "Ulcers repeatedly return.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Ulcers repeatedly return.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1072,
+      "Kind": "p",
+      "Text": "The child has difficulty eating or drinking.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "The child has difficulty eating or drinking.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1073,
+      "Kind": "p",
+      "Text": "There is associated fever, significant swelling or other systemic illness.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "There is associated fever, significant swelling or other systemic illness.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1074,
+      "Kind": "p",
+      "Text": "A lump, patch or unexplained lesion grows, persists or changes.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "A lump, patch or unexplained lesion grows, persists or changes.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1075,
+      "Kind": "p",
+      "Text": "Do not assume that every mouth ulcer is caused by teething or minor injury.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Do not assume that every mouth ulcer is caused by teething or minor injury.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1076,
+      "Kind": "p",
+      "Text": "5. When to Seek Urgent or Emergency Care",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "5. When to Seek Urgent or Emergency Care",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1077,
+      "Kind": "p",
+      "Text": "<text weight=\"semibold\">Seek urgent dental assessment for:</text>",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "<text weight=\"semibold\">Seek urgent dental assessment for:</text>",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1078,
+      "Kind": "p",
+      "Text": "Severe or persistent tooth pain.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Severe or persistent tooth pain.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1079,
+      "Kind": "p",
+      "Text": "Swelling around a tooth, gum or face.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Swelling around a tooth, gum or face.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1080,
+      "Kind": "p",
+      "Text": "Dental trauma, especially a displaced or knocked-out permanent tooth.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Dental trauma, especially a displaced or knocked-out permanent tooth.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1081,
+      "Kind": "p",
+      "Text": "Persistent bleeding from an oral injury.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Persistent bleeding from an oral injury.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1082,
+      "Kind": "p",
+      "Text": "Signs of a possible dental infection, including swelling, fever or pus.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Signs of a possible dental infection, including swelling, fever or pus.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1083,
+      "Kind": "p",
+      "Text": "<text weight=\"semibold\">Seek emergency medical care immediately for:</text>",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "<text weight=\"semibold\">Seek emergency medical care immediately for:</text>",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1084,
+      "Kind": "p",
+      "Text": "Severe swelling of the mouth, face, throat or neck, particularly with difficulty breathing or swallowing.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Severe swelling of the mouth, face, throat or neck, particularly with difficulty breathing or swallowing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1085,
+      "Kind": "p",
+      "Text": "Heavy bleeding that does not stop.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Heavy bleeding that does not stop.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1086,
+      "Kind": "p",
+      "Text": "Serious facial or jaw injury.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Serious facial or jaw injury.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1087,
+      "Kind": "p",
+      "Text": "Dental or facial injury accompanied by loss of consciousness, repeated vomiting or other concerning head-injury symptoms.",
+      "Style": "",
+      "List": true,
+      "Runs": [
+        {
+          "Text": "Dental or facial injury accompanied by loss of consciousness, repeated vomiting or other concerning head-injury symptoms.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1088,
+      "Kind": "p",
+      "Text": "6. Personalised Oral Symptom Record",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "6. Personalised Oral Symptom Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1089,
+      "Kind": "tbl",
+      "Text": "DateSymptom or warning signLocationDurationAssociated symptomsAction taken",
+      "Table": 70,
+      "Rows": [
+        [
+          "Date",
+          "Symptom or warning sign",
+          "Location",
+          "Duration",
+          "Associated symptoms",
+          "Action taken"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 1090,
+      "Kind": "p",
+      "Text": "7. Dental Referral and Follow-up Record",
+      "Style": "Heading2",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "7. Dental Referral and Follow-up Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "D": 1091,
+      "Kind": "tbl",
+      "Text": "InformationDetailsMain concernDate of dental assessmentDentist / healthcare professionalFindingsTreatment or adviceReferral requiredFollow-up date",
+      "Table": 71,
+      "Rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Main concern",
+          ""
+        ],
+        [
+          "Date of dental assessment",
+          ""
+        ],
+        [
+          "Dentist / healthcare professional",
+          ""
+        ],
+        [
+          "Findings",
+          ""
+        ],
+        [
+          "Treatment or advice",
+          ""
+        ],
+        [
+          "Referral required",
+          ""
+        ],
+        [
+          "Follow-up date",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 1092,
+      "Kind": "p",
+      "Text": "Parent reminder: Do not ignore persistent pain, swelling, unexplained bleeding or dental injuries. Early assessment helps protect the child's teeth and overall health.",
+      "Style": "",
+      "List": false,
+      "Runs": [
+        {
+          "Text": "Parent reminder:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Do not ignore persistent pain, swelling, unexplained bleeding or dental injuries. Early assessment helps protect the child's teeth and overall health.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    }
+  ]
+}

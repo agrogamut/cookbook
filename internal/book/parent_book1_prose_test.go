@@ -15,24 +15,24 @@ import (
 	"github.com/madamgy/recipie/internal/profile"
 )
 
-func book1ProseFixture(t *testing.T, held bool) (Set, bookdocx.ReaderDocument) {
+func book1ProseFixture(t *testing.T, held bool) (Set, bookdocx.ReaderDocument, ReaderOptions) {
 	t.Helper()
 	s, set := pairReferenceFixture(t)
 	set.Book1.Sections = append(set.Book1.Sections, Section{BlockID: "B1-015", Title: "Recorded illness guidance", Prose: []string{"Recorded urgent-care warning.", "Recorded source review status."}})
 	if held {
 		s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-		set = heldSet(s, set)
+		set = parentFixtureHeldSet(s, set)
 	}
 	native := NativeBindings(s, set)
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	return set, doc
+	return set, doc, parentFixtureOptions(t, s, set, native, 1)
 }
 
 func TestParentBook1ProseExactReaderSlots(t *testing.T) {
-	_, doc := book1ProseFixture(t, false)
+	_, doc, _ := book1ProseFixture(t, false)
 	if doc.TemplateSHA256 != parentBook1MasterSHA {
 		t.Fatal("source master changed")
 	}
@@ -48,11 +48,10 @@ func TestParentBook1ProseExactReaderSlots(t *testing.T) {
 func TestParentBook1ProseOrdinaryAndHeld(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
-			set, doc := book1ProseFixture(t, held)
+			set, doc, options := book1ProseFixture(t, held)
 			before, _ := json.Marshal(set)
 			raw, _ := json.Marshal(doc)
 			original := claimParagraphs(doc)
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}
 			prepared, err := PrepareParentReader(doc, options)
 			if err != nil {
 				t.Fatal(err)
@@ -140,7 +139,7 @@ func TestParentBook1ProseOrdinaryAndHeld(t *testing.T) {
 func TestParentBook1ProseSourceDriftIsAtomic(t *testing.T) {
 	for _, drift := range append([]string{"hash", "version"}, sortedBook1ProseKeys()...) {
 		t.Run(drift, func(t *testing.T) {
-			set, doc := book1ProseFixture(t, false)
+			_, doc, options := book1ProseFixture(t, false)
 			if drift == "hash" {
 				doc.TemplateSHA256 = "changed"
 			}
@@ -166,9 +165,26 @@ func TestParentBook1ProseSourceDriftIsAtomic(t *testing.T) {
 					}
 				}
 			}
+			data, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var probe bookdocx.ReaderDocument
+			if err := json.Unmarshal(data, &probe); err != nil {
+				t.Fatal(err)
+			}
+			if err := prepareParentBook1Prose(&probe); err == nil || !strings.Contains(err.Error(), "parent Book 1 prose") {
+				t.Fatalf("target prose guard did not reject %s: %v", drift, err)
+			}
 			var output bytes.Buffer
-			err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2})
-			if err == nil || !strings.Contains(err.Error(), "parent Book 1 prose") || output.Len() != 0 {
+			want := "parent Book 1 prose"
+			if drift == "hash" {
+				want = "reader Book 1 source master does not match"
+			} else if drift == "version" {
+				want = "reader Book 1 source version is unavailable"
+			}
+			err = RenderReaderHTML(&output, doc, options)
+			if err == nil || !strings.Contains(err.Error(), want) || output.Len() != 0 {
 				t.Fatalf("drift did not reject atomically: %v", err)
 			}
 		})

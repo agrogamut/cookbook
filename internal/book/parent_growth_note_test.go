@@ -21,10 +21,11 @@ func TestParentGrowthNoteDoesNotAttributeClinicianAuthorship(t *testing.T) {
 			before, _ := json.Marshal(b1)
 			doc := recordedParentDocument(1, b1, b2)
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1}); err != nil {
+			options := ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}
+			if err := RenderReaderHTML(&native, doc, options); err != nil {
 				t.Fatal(err)
 			}
-			if err := RenderHTML(&legacy, Kind1, b1.Metadata, b1); err != nil {
+			if err := RenderHTMLWithBook1SourceContract(&legacy, Kind1, b1.Metadata, b1, Book1SourceLegacyUnbound); err != nil {
 				t.Fatal(err)
 			}
 			for _, output := range []string{native.String(), legacy.String()} {
@@ -51,7 +52,8 @@ func TestParentGrowthNoteLabelKeepsRecordedAndSourceGuards(t *testing.T) {
 		Blocks: []bookdocx.Block{nativeWritingTable([]string{"Recorded note", "Measured by"}, [][]string{{"NT06", "Parent"}}, 0)},
 	}}}}}
 	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, doc, ReaderOptions{}); err == nil || out.Len() != 0 {
+	options := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: "en"}}, Book1SourceContract: Book1SourceLegacyUnbound}
+	if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "/recorded/") || out.Len() != 0 {
 		t.Fatalf("raw recorded note lost validation: %v", err)
 	}
 	source := nativeTable([]string{"Clinician note", "Exact supplied source wording"})

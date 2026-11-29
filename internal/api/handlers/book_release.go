@@ -8,7 +8,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
-	"github.com/madamgy/recipie/internal/book"
 	"github.com/madamgy/recipie/internal/portal"
 )
 
@@ -39,7 +38,7 @@ func (h *Handlers) GenerateBookReleases(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusConflict, "This registration has no child record yet.")
 		return
 	}
-	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, opts, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
@@ -58,7 +57,7 @@ func (h *Handlers) GenerateBookReleases(w http.ResponseWriter, r *http.Request) 
 	s.ChildID = childID
 	s.DisplayName = childName
 	s.DateOfBirth = dateOfBirth
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, opts...)
 	if !ok {
 		return
 	}

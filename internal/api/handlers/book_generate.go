@@ -31,7 +31,7 @@ const maxGenerateBody = 16 << 20
 type generateRequest struct {
 	profileDTO
 
-	ClinicalMarker string `json:"clinical_marker,omitempty"`
+	generationOptions
 
 	// Growth measurements print in Book 1's monitoring table. Supplied per request rather
 	// than read from a stored history, because there is no stored child here to have one.
@@ -201,43 +201,48 @@ func sortGrowthNewestFirst(ms []profile.GrowthMeasurement) {
 // saved record must be rejected as a generated book too: the failure it prevents -- a region
 // the corpus does not carry, silently producing a book ranked against nothing -- is about the
 // book, not about the row.
-func (h *Handlers) decodeGenerate(w http.ResponseWriter, r *http.Request) (profile.Stored, *book.ChildPhoto, *book.ChildPhoto, *book.ChildPhoto, string, bool) {
+func (h *Handlers) decodeGenerate(w http.ResponseWriter, r *http.Request) (profile.Stored, *book.ChildPhoto, *book.ChildPhoto, *book.ChildPhoto, []book.AssembleOption, bool) {
 	var req generateRequest
 	if err := decodeBookBody(w, r, maxGenerateBody, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "malformed request body: "+err.Error())
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	}
 
+	opts, err := req.generationOptions.assembleOptions()
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return profile.Stored{}, nil, nil, nil, nil, false
+	}
 	s, err := req.toStored()
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	}
 	if msg, err := h.validateProfileVocabularies(r.Context(), s); err != nil {
 		writeError(w, http.StatusInternalServerError, "vocabulary check failed: "+err.Error())
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	} else if msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	}
 
 	photo, err := book.ParsePhoto(req.PhotoDataURI, req.PhotoCaption)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	}
 	parentsPhoto, err := book.ParsePhoto(req.ParentsPhotoDataURI, req.ParentsPhotoCaption)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	}
 	prescriptionPhoto, err := book.ParsePhoto(req.PrescriptionPhotoDataURI, req.PrescriptionPhotoCaption)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
-		return profile.Stored{}, nil, nil, nil, "", false
+		return profile.Stored{}, nil, nil, nil, nil, false
 	}
 	recordInlineBookInput(r, s)
-	return s, photo, parentsPhoto, prescriptionPhoto, req.ClinicalMarker, true
+	return s, photo, parentsPhoto, prescriptionPhoto, opts, true
 }
 
 // slugOrDefault turns a child's name into something safe to put in a filename.
@@ -275,11 +280,11 @@ func slugOrDefault(name, fallback string) string {
 //
 // The console's primary action. No child id, no saved profile, no second step.
 func (h *Handlers) BookGenerate(w http.ResponseWriter, r *http.Request) {
-	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, opts, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, opts...)
 	if !ok {
 		return
 	}
@@ -293,11 +298,11 @@ func (h *Handlers) BookGenerateOne(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, fmt.Sprintf("unknown book %q: must be book1 or book2", which))
 		return
 	}
-	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, opts, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, opts...)
 	if !ok {
 		return
 	}
@@ -329,11 +334,11 @@ func omissionsFor(which string, resp bookSetResponse) []string {
 
 // BookGenerateZip runs one generation from inline inputs and returns both printed PDFs.
 func (h *Handlers) BookGenerateZip(w http.ResponseWriter, r *http.Request) {
-	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, opts, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, set, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
+	resp, set, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, opts...)
 	if !ok {
 		return
 	}
@@ -368,11 +373,11 @@ type printedSetResponse struct {
 
 // BookGeneratePrinted returns both native PDFs and previews from one generation.
 func (h *Handlers) BookGeneratePrinted(w http.ResponseWriter, r *http.Request) {
-	s, photo, parentsPhoto, prescriptionPhoto, marker, ok := h.decodeGenerate(w, r)
+	s, photo, parentsPhoto, prescriptionPhoto, opts, ok := h.decodeGenerate(w, r)
 	if !ok {
 		return
 	}
-	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, book.WithClinicalMarker(marker))
+	resp, _, ok := h.renderSetWithPhotos(w, r, s, photo, parentsPhoto, prescriptionPhoto, opts...)
 	if !ok {
 		return
 	}

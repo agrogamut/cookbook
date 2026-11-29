@@ -1,12 +1,16 @@
 package book
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 	"golang.org/x/net/html"
 )
@@ -48,6 +52,9 @@ func TestReaderFormattingWarningRoles(t *testing.T) {
 				return n.Data == "div" && formattingClass(n, "warning")
 			})
 			for _, section := range set.Book1.Sections {
+				if section.BlockID == "B1-017" || section.BlockID == "B1-019" || section.BlockID == "B1-023" || section.BlockID == "B1-024" {
+					continue
+				}
 				trackers := append([]TrackerSpec(nil), section.Trackers...)
 				for _, domain := range section.Domains {
 					if domain.Tracker != nil {
@@ -103,6 +110,175 @@ func TestReaderFormattingWarningRoles(t *testing.T) {
 	readerBlocks(&body, nativeSection(Section{BlockID: "source", Callout: &Callout{Severity: "info", Heading: "Exact heading", Body: "Exact <source> body"}}), "B1-01", nil)
 	if !strings.Contains(body.String(), "Note: Exact heading") || strings.Contains(body.String(), `class="callout warning"`) || !strings.Contains(body.String(), "Exact &lt;source&gt; body") {
 		t.Fatal("informational or escaped source text changed its role")
+	}
+}
+
+func TestReaderSelectedWarningRoles(t *testing.T) {
+	cases := []struct {
+		name                         string
+		bowel, food, training, night bool
+	}{
+		{name: "off"},
+		{name: "bowel", bowel: true},
+		{name: "food", food: true},
+		{name: "training", training: true},
+		{name: "night", night: true},
+		{name: "all", bowel: true, food: true, training: true, night: true},
+	}
+	for _, held := range []bool{false, true} {
+		for _, tc := range cases {
+			t.Run(fmt.Sprintf("held=%t/%s", held, tc.name), func(t *testing.T) {
+				stored, set := fixedDailyFixture(t, 36, held)
+				set.Book1.ToiletTrainingSelected = tc.training
+				set.Book1.ConstipationSelected = tc.bowel
+				set.Book1.BedWettingSelected = tc.night
+				set.Book1.FoodRefusalSelected = tc.food
+				tracker := func(alarm string) TrackerSpec {
+					return TrackerSpec{Title: "Source tracker", Columns: []string{"Observation"}, Prefilled: [][]string{{""}}, Alarm: alarm, Rows: 1}
+				}
+				set.Book1.Sections = []Section{
+					{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Bowel", Trackers: []TrackerSpec{tracker("BOWEL ALARM")}},
+					{BlockID: "B1-019", TemplateID: "B1-TRACKER-01", Title: "Food", Trackers: []TrackerSpec{tracker("FOOD ALARM")}},
+					{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training", Domains: []DailyDomain{{ID: "DL-TOIL-01", Domain: "Training", RedFlag: "TRAINING FLAG", Referral: "TRAINING REFERRAL", Tracker: func() *TrackerSpec { v := tracker("TRAINING ALARM"); return &v }()}}},
+					{BlockID: "B1-024", TemplateID: "B1-DAILY-01", Title: "Night", Domains: []DailyDomain{{ID: "DL-TOIL-03", Domain: "Night", RedFlag: "NIGHT FLAG", Referral: "NIGHT REFERRAL", Tracker: func() *TrackerSpec { v := tracker("NIGHT ALARM"); return &v }()}}},
+				}
+				if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+					t.Fatalf("fixture hold telemetry: %v", err)
+				}
+				before, _ := json.Marshal(set)
+				native := NativeBindings(stored, set)
+				options := fixedDailyOptions(set, native)
+				wantPair := "none_selected"
+				if held {
+					wantPair = "held"
+				}
+				if options.PairedReferences.State != wantPair || options.PairedReferences.Reason == "" || len(options.PairedReferences.References) != 0 {
+					t.Fatalf("paired outcome: %+v", options.PairedReferences)
+				}
+				doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
+				if err != nil {
+					t.Fatal(err)
+				}
+				var reader, legacy bytes.Buffer
+				if err := RenderReaderHTML(&reader, doc, options); err != nil {
+					t.Fatalf("reader: %v", err)
+				}
+				if err := RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1); err != nil {
+					t.Fatalf("legacy: %v", err)
+				}
+				if held && (!native.Books[0].Modules["B1-17"].Suppressed || len(native.Books[0].RecipeReferences) != 0 || !strings.Contains(reader.String(), models.SwallowingReviewMessage)) {
+					t.Fatal("recorded hold or recipe suppression was lost")
+				}
+				check := func(t *testing.T, name, output string) {
+					warnings := compactHTMLNodes(t, output, func(n *html.Node) bool { return n.Data == "div" && formattingClass(n, "warning") })
+					referrals := compactHTMLNodes(t, output, func(n *html.Node) bool { return n.Data == "p" && formattingClass(n, "domain-referral") })
+					for value, selected := range map[string]bool{"BOWEL ALARM": tc.bowel, "FOOD ALARM": tc.food, "TRAINING ALARM": tc.training, "NIGHT ALARM": tc.night, "TRAINING FLAG": tc.training, "NIGHT FLAG": tc.night} {
+						found := false
+						for _, node := range warnings {
+							text := formattingText(node)
+							heading := "Warning: when this needs attention"
+							if strings.HasSuffix(value, " FLAG") {
+								heading = "Warning: when to seek advice"
+							}
+							found = found || strings.Contains(text, heading) && strings.Contains(text, value)
+						}
+						if found != selected || (!selected && strings.Contains(output, value)) {
+							t.Errorf("%s warning %q present=%t, selected=%t", name, value, found, selected)
+						}
+					}
+					for value, selected := range map[string]bool{"TRAINING REFERRAL": tc.training, "NIGHT REFERRAL": tc.night} {
+						found := false
+						for _, node := range referrals {
+							text := formattingText(node)
+							found = found || strings.Contains(text, "Who to approach:") && strings.Contains(text, value)
+						}
+						if found != selected || (!selected && strings.Contains(output, value)) {
+							t.Errorf("%s referral %q present=%t, selected=%t", name, value, found, selected)
+						}
+					}
+				}
+				check(t, "reader", reader.String())
+				check(t, "legacy", legacy.String())
+				t.Run("reader_pdf", func(t *testing.T) {
+					if os.Getenv("BOOK_READER_NATIVE") != "1" {
+						t.Skip("set BOOK_READER_NATIVE=1 for the public PDF reader")
+					}
+					result, err := RenderReader(context.Background(), native.Books[0], options)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if len(result.PDF) == 0 || len(result.HTML) == 0 {
+						t.Fatal("public reader returned incomplete output")
+					}
+					check(t, "reader PDF", string(result.HTML))
+				})
+				after, _ := json.Marshal(set)
+				if !bytes.Equal(before, after) {
+					t.Fatal("render changed source model")
+				}
+			})
+		}
+	}
+}
+
+func TestReaderWarningRecordedTrackerFailsClosed(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		for _, selected := range []bool{false, true} {
+			t.Run(fmt.Sprintf("held=%t/selected=%t", held, selected), func(t *testing.T) {
+				stored, set := fixedDailyFixture(t, 36, held)
+				set.Book1.ToiletTrainingSelected = selected
+				set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Trackers: []TrackerSpec{{Title: "Source", Columns: []string{"Observation"}, Prefilled: [][]string{{"recorded observation"}}, Alarm: "SOURCE ALARM"}}}}
+				native := NativeBindings(stored, set)
+				options := fixedDailyOptions(set, native)
+				doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
+				if err != nil {
+					t.Fatal(err)
+				}
+				var reader, legacy bytes.Buffer
+				err = RenderReaderHTML(&reader, doc, options)
+				if err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") || reader.Len() != 0 {
+					t.Fatalf("reader: %v", err)
+				}
+				result, err := RenderReader(context.Background(), native.Books[0], options)
+				if err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.LayoutVersion != "" || result.RawDocument != nil || result.PreparedDocument != nil {
+					t.Fatalf("reader result: %v", err)
+				}
+				err = RenderHTML(&legacy, Kind1, set.Book1.Metadata, set.Book1)
+				if err == nil || !strings.Contains(err.Error(), "tracker values require a verified mapping") || legacy.Len() != 0 {
+					t.Fatalf("legacy: %v", err)
+				}
+			})
+		}
+	}
+}
+
+func TestReaderSelectedWarningLanguageFailsClosed(t *testing.T) {
+	for _, language := range []string{"bn", "hi"} {
+		t.Run(language, func(t *testing.T) {
+			stored, set := fixedDailyFixture(t, 36, false)
+			stored.LanguageID = language
+			set.Book1.Metadata.Language, set.Book2.Metadata.Language = language, language
+			set.Book1.ToiletTrainingSelected = true
+			set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training"}}
+			native := NativeBindings(stored, set)
+			options := fixedDailyOptions(set, native)
+			options.ExpectedLanguage = language
+			doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := validateToiletMedicalSource(doc, options); err == nil || !strings.Contains(err.Error(), "selected toilet or medical source is unavailable in this language") {
+				t.Fatalf("source guard: %v", err)
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, options); err == nil || !strings.Contains(err.Error(), "selected toilet or medical source is unavailable in this language") || out.Len() != 0 {
+				t.Fatalf("reader output: %v", err)
+			}
+			result, err := RenderReader(context.Background(), native.Books[0], options)
+			if err == nil || !strings.Contains(err.Error(), "selected toilet or medical source is unavailable in this language") || len(result.HTML) != 0 || len(result.PDF) != 0 || len(result.DOCX) != 0 || result.LayoutVersion != "" || result.RawDocument != nil || result.PreparedDocument != nil {
+				t.Fatalf("reader result: %v", err)
+			}
+		})
 	}
 }
 

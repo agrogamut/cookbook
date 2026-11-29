@@ -1,0 +1,11 @@
+{{ define "B1-FIXED-GUIDANCE" }}
+{{ range fixedGuidanceLegacyBlocks . }}
+  {{ with .Paragraph }}<p>{{ range .Runs }}{{ .Text }}{{ end }}</p>{{ end }}
+  {{ with .Table }}
+    <table>
+      <thead><tr>{{ range index .Rows 0 }}<th>{{ . }}</th>{{ end }}</tr></thead>
+      <tbody>{{ range $i, $row := .Rows }}{{ if $i }}<tr>{{ range $row }}<td>{{ . }}</td>{{ end }}</tr>{{ end }}{{ end }}</tbody>
+    </table>
+  {{ end }}
+{{ end }}
+{{ end }}

@@ -27,7 +27,12 @@ import (
 type bookSetResponse struct {
 	pdfs                [2][]byte
 	docx                [2][]byte
+	raw                 [2]*bookdocx.ReaderDocument
 	prepared            [2]*bookdocx.ReaderDocument
+	pairedReferences    *book.PairedReferenceExpectation
+	docxAvailability    [2]book.ReaderDOCXAvailability
+	sourceDOCXSHA256    [2]string
+	sourceDOCXBytes     [2]int
 	ChildID             string               `json:"child_id"`
 	AsOf                time.Time            `json:"as_of"`
 	Book1               string               `json:"book1_html"`
@@ -64,12 +69,20 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 		return bookSetResponse{}, book.Set{}, false
 	}
 	s.LinkedSwallowingConcern = s.LinkedSwallowingConcern || history.HasRecordedSwallowingConcern()
+	if err := book.ValidateBook1SourceProfileLanguage(s.LanguageID); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return bookSetResponse{}, book.Set{}, false
+	}
 	ctx := r.Context()
 	asOf := time.Now().UTC()
 
 	set, err := book.AssembleSet(ctx, h.pool, s, asOf, append(opts, book.WithDrafter(h.drafter))...)
 	if err != nil {
 		writeError(w, bookAssemblyStatus(err), "book set assembly failed: "+err.Error())
+		return bookSetResponse{}, book.Set{}, false
+	}
+	if err := book.ValidateBook1SourceLanguage(set.Book1.Metadata.Language); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
 		return bookSetResponse{}, book.Set{}, false
 	}
 
@@ -103,6 +116,7 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 		Book1Omissions:   append(set.Book1Omissions, bindings.Omissions[0]...),
 		Book2Omissions:   append(set.Book2Omissions, bindings.Omissions[1]...)}
 	pairReferences := bindings.PairedReferenceExpectation()
+	resp.pairedReferences = &pairReferences
 	for i, request := range bindings.Books {
 		language := set.Book1.Metadata.Language
 		if i == 1 {
@@ -114,7 +128,10 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 			return bookSetResponse{}, book.Set{}, false
 		}
 		resp.pdfs[i], resp.docx[i] = result.PDF, result.DOCX
+		resp.raw[i] = result.RawDocument
 		resp.prepared[i] = result.PreparedDocument
+		resp.docxAvailability[i] = result.DOCXAvailability
+		resp.sourceDOCXSHA256[i], resp.sourceDOCXBytes[i] = result.SourceDOCXSHA256, result.SourceDOCXBytes
 		if i == 0 {
 			resp.Book1TemplateSHA256 = result.TemplateSHA256
 			resp.Book1LayoutVersion = result.LayoutVersion

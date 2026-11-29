@@ -1,0 +1,3910 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "document_xml_sha256": "adfd2cf61caee3ab553f8dcde2ab1d8b28310767ba216f8e7ea1073ef7a113e7",
+  "locator_convention": "D is one-based direct XML body element; T is one-based direct body table. Neither is an embedded-master Reader paragraph slot.",
+  "part": "word/document.xml",
+  "blocks": [
+    {
+      "module": "B1-57",
+      "D": 1599,
+      "kind": "p",
+      "text": "B1-57 | Food and Water Hygiene",
+      "paragraph_style": "Heading1",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "B1-57 | Food and Water Hygiene",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1600,
+      "kind": "p",
+      "text": "1. Why Food and Water Hygiene Matter",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "1. Why Food and Water Hygiene Matter",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1601,
+      "kind": "p",
+      "text": "Safe food handling protects children from harmful bacteria, viruses, parasites and other contaminants that can cause foodborne illnesses.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Safe food handling protects children from harmful bacteria, viruses, parasites and other contaminants that can cause foodborne illnesses.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1602,
+      "kind": "p",
+      "text": "Young children are particularly vulnerable to dehydration and complications from foodborne infections. Maintaining hygiene during food preparation, cooking, storage and feeding is therefore essential.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Young children are particularly vulnerable to dehydration and complications from foodborne infections. Maintaining hygiene during food preparation, cooking, storage and feeding is therefore essential.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1603,
+      "kind": "p",
+      "text": "Follow these five basic principles:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Follow these five basic principles:",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1604,
+      "kind": "p",
+      "text": "Keep food and preparation areas clean.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep food and preparation areas clean.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1605,
+      "kind": "p",
+      "text": "Separate raw and cooked foods.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Separate raw and cooked foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1606,
+      "kind": "p",
+      "text": "Cook food thoroughly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Cook food thoroughly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1607,
+      "kind": "p",
+      "text": "Store food at safe temperatures.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Store food at safe temperatures.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1608,
+      "kind": "p",
+      "text": "Use safe water and fresh ingredients.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Use safe water and fresh ingredients.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1609,
+      "kind": "p",
+      "text": "2. Personal Hygiene Before Food Preparation",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "2. Personal Hygiene Before Food Preparation",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1610,
+      "kind": "p",
+      "text": "Caregivers should maintain good personal hygiene whenever preparing or feeding a child.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Caregivers should maintain good personal hygiene whenever preparing or feeding a child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1611,
+      "kind": "p",
+      "text": "Essential practices:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Essential practices:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1612,
+      "kind": "p",
+      "text": "Wash hands with soap and safe running water before preparing food.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wash hands with soap and safe running water before preparing food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1613,
+      "kind": "p",
+      "text": "Wash hands after using the toilet, changing diapers, handling waste or touching raw meat, fish and poultry.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wash hands after using the toilet, changing diapers, handling waste or touching raw meat, fish and poultry.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1614,
+      "kind": "p",
+      "text": "Wash hands before feeding a child.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wash hands before feeding a child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1615,
+      "kind": "p",
+      "text": "Keep fingernails short and clean.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep fingernails short and clean.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1616,
+      "kind": "p",
+      "text": "Cover cuts or wounds with waterproof dressings.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Cover cuts or wounds with waterproof dressings.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1617,
+      "kind": "p",
+      "text": "Avoid preparing food when experiencing vomiting or diarrhoea, where possible.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid preparing food when experiencing vomiting or diarrhoea, where possible.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1618,
+      "kind": "p",
+      "text": "Keep insects, pests and domestic animals away from food preparation areas.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep insects, pests and domestic animals away from food preparation areas.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1619,
+      "kind": "p",
+      "text": "3. Kitchen and Utensil Hygiene",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "3. Kitchen and Utensil Hygiene",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1620,
+      "kind": "tbl",
+      "T": 99,
+      "rows": [
+        [
+          "Item / Area",
+          "Recommended hygiene practice"
+        ],
+        [
+          "Kitchen counters",
+          "Clean before and after food preparation"
+        ],
+        [
+          "Cutting boards",
+          "Use separate boards for raw meat, fish and poultry and ready-to-eat foods"
+        ],
+        [
+          "Knives and utensils",
+          "Wash thoroughly between different food preparation tasks"
+        ],
+        [
+          "Cooking vessels",
+          "Clean properly before use"
+        ],
+        [
+          "Feeding bowls and spoons",
+          "Wash thoroughly after every use"
+        ],
+        [
+          "Bottles and feeding equipment",
+          "Clean and sterilise according to the child's age and feeding requirements"
+        ],
+        [
+          "Kitchen cloths",
+          "Wash and dry regularly; avoid using dirty or damp cloths"
+        ],
+        [
+          "Refrigerator",
+          "Clean regularly and remove spoiled or expired food"
+        ],
+        [
+          "Storage containers",
+          "Use clean, food-grade, covered containers"
+        ]
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1621,
+      "kind": "p",
+      "text": "Never place cooked or ready-to-eat food on a plate or surface that previously held raw food unless it has been thoroughly washed.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Never place cooked or ready-to-eat food on a plate or surface that previously held raw food unless it has been thoroughly washed.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1622,
+      "kind": "p",
+      "text": "4. Safe Ingredient Selection and Washing",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "4. Safe Ingredient Selection and Washing",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1623,
+      "kind": "p",
+      "text": "Choose fresh ingredients from reliable sources and check their condition before use.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Choose fresh ingredients from reliable sources and check their condition before use.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1624,
+      "kind": "p",
+      "text": "Before preparation:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Before preparation:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1625,
+      "kind": "p",
+      "text": "Check expiry dates and packaging condition.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Check expiry dates and packaging condition.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1626,
+      "kind": "p",
+      "text": "Avoid food with visible mould, spoilage, unusual odour or damaged packaging.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid food with visible mould, spoilage, unusual odour or damaged packaging.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1627,
+      "kind": "p",
+      "text": "Purchase pasteurised milk and dairy products from reliable sources.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Purchase pasteurised milk and dairy products from reliable sources.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1628,
+      "kind": "p",
+      "text": "Wash fruits and vegetables thoroughly under safe running water.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wash fruits and vegetables thoroughly under safe running water.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1629,
+      "kind": "p",
+      "text": "Remove damaged or spoiled portions.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Remove damaged or spoiled portions.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1630,
+      "kind": "p",
+      "text": "Peel fruits and vegetables when appropriate.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Peel fruits and vegetables when appropriate.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1631,
+      "kind": "p",
+      "text": "Store perishable ingredients under refrigeration.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Store perishable ingredients under refrigeration.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1632,
+      "kind": "p",
+      "text": "Keep raw meat, fish and poultry separate from other foods.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep raw meat, fish and poultry separate from other foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1633,
+      "kind": "p",
+      "text": "Do not wash raw meat or poultry in the sink, as splashing can spread contamination to nearby surfaces.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Do not wash raw meat or poultry in the sink, as splashing can spread contamination to nearby surfaces.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1634,
+      "kind": "p",
+      "text": "5. Safe Drinking Water",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "5. Safe Drinking Water",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1635,
+      "kind": "p",
+      "text": "Water used for drinking, food preparation, washing ingredients and preparing infant feeds must be safe.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Water used for drinking, food preparation, washing ingredients and preparing infant feeds must be safe.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1636,
+      "kind": "p",
+      "text": "Recommended practices:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Recommended practices:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1637,
+      "kind": "p",
+      "text": "Use a reliable source of potable drinking water.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Use a reliable source of potable drinking water.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1638,
+      "kind": "p",
+      "text": "If water safety is uncertain, use an appropriate treatment method, such as boiling or an approved water purification method.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "If water safety is uncertain, use an appropriate treatment method, such as boiling or an approved water purification method.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1639,
+      "kind": "p",
+      "text": "Bring water to a rolling boil when boiling is used for disinfection, then cool it safely in a clean, covered container.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Bring water to a rolling boil when boiling is used for disinfection, then cool it safely in a clean, covered container.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1640,
+      "kind": "p",
+      "text": "Store drinking water in clean, covered vessels.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Store drinking water in clean, covered vessels.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1641,
+      "kind": "p",
+      "text": "Use a clean ladle or dispenser instead of dipping hands or cups into stored water.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Use a clean ladle or dispenser instead of dipping hands or cups into stored water.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1642,
+      "kind": "p",
+      "text": "Clean water storage containers regularly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Clean water storage containers regularly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1643,
+      "kind": "p",
+      "text": "Avoid using ice of uncertain origin.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid using ice of uncertain origin.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1644,
+      "kind": "p",
+      "text": "Do not assume that clear-looking water is microbiologically safe.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not assume that clear-looking water is microbiologically safe.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1645,
+      "kind": "p",
+      "text": "For infants below six months who are exclusively breastfed, do not introduce water unless medically advised. Formula-fed infants require safe water and preparation according to the formula manufacturer's instructions and healthcare guidance.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "For infants below six months who are exclusively breastfed, do not introduce water unless medically advised. Formula-fed infants require safe water and preparation according to the formula manufacturer's instructions and healthcare guidance.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1646,
+      "kind": "p",
+      "text": "6. Safe Cooking Practices",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "6. Safe Cooking Practices",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1647,
+      "kind": "p",
+      "text": "Thorough cooking destroys many harmful microorganisms that may be present in raw ingredients.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Thorough cooking destroys many harmful microorganisms that may be present in raw ingredients.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1648,
+      "kind": "tbl",
+      "T": 100,
+      "rows": [
+        [
+          "Food",
+          "Safe preparation practice"
+        ],
+        [
+          "Vegetables",
+          "Wash thoroughly and cook appropriately"
+        ],
+        [
+          "Rice and cereals",
+          "Cook completely until soft and suitable for the child's age"
+        ],
+        [
+          "Pulses and legumes",
+          "Cook thoroughly until soft"
+        ],
+        [
+          "Eggs",
+          "Cook until both white and yolk are firm"
+        ],
+        [
+          "Meat and poultry",
+          "Cook thoroughly throughout, including the centre"
+        ],
+        [
+          "Fish",
+          "Cook thoroughly and check carefully for bones"
+        ],
+        [
+          "Milk",
+          "Use pasteurised milk; if unpasteurised milk is used, boil it before consumption"
+        ],
+        [
+          "Soups and gravies",
+          "Heat thoroughly and bring to a proper boil"
+        ]
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1649,
+      "kind": "p",
+      "text": "Important cooking precautions:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Important cooking precautions:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1650,
+      "kind": "p",
+      "text": "Avoid serving raw or undercooked animal-source foods to young children.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid serving raw or undercooked animal-source foods to young children.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1651,
+      "kind": "p",
+      "text": "Do not taste food using the same spoon used to feed the child.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not taste food using the same spoon used to feed the child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1652,
+      "kind": "p",
+      "text": "Avoid partially cooking food and leaving it at room temperature before completing the cooking process.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid partially cooking food and leaving it at room temperature before completing the cooking process.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1653,
+      "kind": "p",
+      "text": "Prepare food using clean utensils and safe water.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Prepare food using clean utensils and safe water.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1654,
+      "kind": "p",
+      "text": "Avoid excessive charring or burning of food.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid excessive charring or burning of food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1655,
+      "kind": "p",
+      "text": "7. Food Storage and Refrigeration",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "7. Food Storage and Refrigeration",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1656,
+      "kind": "p",
+      "text": "Food can become unsafe when left at room temperature for extended periods, particularly in warm weather.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Food can become unsafe when left at room temperature for extended periods, particularly in warm weather.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1657,
+      "kind": "tbl",
+      "T": 101,
+      "rows": [
+        [
+          "Food type",
+          "Storage guidance"
+        ],
+        [
+          "Freshly prepared meals",
+          "Preferably serve immediately"
+        ],
+        [
+          "Cooked leftovers",
+          "Refrigerate promptly in clean, covered containers"
+        ],
+        [
+          "Milk and dairy products",
+          "Refrigerate according to product instructions"
+        ],
+        [
+          "Cut fruits and vegetables",
+          "Store covered under refrigeration"
+        ],
+        [
+          "Raw meat, poultry and fish",
+          "Keep sealed and separate from ready-to-eat foods"
+        ],
+        [
+          "Frozen food",
+          "Keep frozen until safely thawed"
+        ],
+        [
+          "Dry cereals and pulses",
+          "Store in clean, dry, airtight containers"
+        ]
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1658,
+      "kind": "p",
+      "text": "Temperature and time precautions:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Temperature and time precautions:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1659,
+      "kind": "p",
+      "text": "Keep the refrigerator at 5°C or below.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep the refrigerator at 5°C or below.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1660,
+      "kind": "p",
+      "text": "Keep frozen foods at approximately −18°C.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep frozen foods at approximately −18°C.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1661,
+      "kind": "p",
+      "text": "Do not leave cooked or perishable food at room temperature for more than two hours.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not leave cooked or perishable food at room temperature for more than two hours.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1662,
+      "kind": "p",
+      "text": "In very hot conditions, particularly above 32°C, reduce this limit to one hour.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "In very hot conditions, particularly above 32°C, reduce this limit to one hour.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1663,
+      "kind": "p",
+      "text": "Store raw meat and poultry below ready-to-eat foods in the refrigerator to prevent dripping and contamination.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Store raw meat and poultry below ready-to-eat foods in the refrigerator to prevent dripping and contamination.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1664,
+      "kind": "p",
+      "text": "Divide large quantities of cooked food into smaller, shallow containers to cool more quickly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Divide large quantities of cooked food into smaller, shallow containers to cool more quickly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1665,
+      "kind": "p",
+      "text": "Do not overcrowd the refrigerator.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not overcrowd the refrigerator.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1666,
+      "kind": "p",
+      "text": "Do not thaw frozen food on the kitchen counter. Thaw it in the refrigerator or using another safe method.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not thaw frozen food on the kitchen counter. Thaw it in the refrigerator or using another safe method.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1667,
+      "kind": "p",
+      "text": "Do not rely only on smell, taste or appearance to decide whether stored food is safe.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Do not rely only on smell, taste or appearance to decide whether stored food is safe.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1668,
+      "kind": "p",
+      "text": "8. Safe Reheating Practices",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "8. Safe Reheating Practices",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1669,
+      "kind": "p",
+      "text": "Reheating must be thorough enough to heat food throughout, not just on the surface.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Reheating must be thorough enough to heat food throughout, not just on the surface.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1670,
+      "kind": "p",
+      "text": "Reheat only food that has been stored safely.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Reheat only food that has been stored safely.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1671,
+      "kind": "p",
+      "text": "Heat food until it is steaming hot throughout.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Heat food until it is steaming hot throughout.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1672,
+      "kind": "p",
+      "text": "Stir food during microwave reheating to distribute heat evenly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Stir food during microwave reheating to distribute heat evenly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1673,
+      "kind": "p",
+      "text": "Allow the food to stand briefly after microwave heating, then check the temperature before serving.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Allow the food to stand briefly after microwave heating, then check the temperature before serving.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1674,
+      "kind": "p",
+      "text": "Check that food is not excessively hot before feeding the child.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Check that food is not excessively hot before feeding the child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1675,
+      "kind": "p",
+      "text": "Reheat only the quantity required for one serving.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Reheat only the quantity required for one serving.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1676,
+      "kind": "p",
+      "text": "Avoid repeatedly cooling and reheating the same food.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid repeatedly cooling and reheating the same food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1677,
+      "kind": "p",
+      "text": "Discard food that has been left out beyond safe time limits.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Discard food that has been left out beyond safe time limits.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1678,
+      "kind": "p",
+      "text": "For food safety, the FSSAI guidance for reheating certain prepared foods specifies a minimum internal temperature of 74°C. A food thermometer is the most reliable way to check this.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "For food safety, the FSSAI guidance for reheating certain prepared foods specifies a minimum internal temperature of 74°C. A food thermometer is the most reliable way to check this.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1679,
+      "kind": "p",
+      "text": "9. Special Precautions for Infants and Young Children",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "9. Special Precautions for Infants and Young Children",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1680,
+      "kind": "p",
+      "text": "Infants and young children need additional care because their feeding equipment, food textures and feeding practices create specific hygiene requirements.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Infants and young children need additional care because their feeding equipment, food textures and feeding practices create specific hygiene requirements.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1681,
+      "kind": "tbl",
+      "T": 102,
+      "rows": [
+        [
+          "Area",
+          "Recommended practice"
+        ],
+        [
+          "Complementary food",
+          "Prepare fresh, age-appropriate food using clean utensils"
+        ],
+        [
+          "Feeding bowls",
+          "Use clean bowls and spoons for each feeding"
+        ],
+        [
+          "Leftover food",
+          "Discard food remaining in a bowl or container from which the child has already eaten"
+        ],
+        [
+          "Breast milk",
+          "Express, store and handle according to established breast-milk storage guidance"
+        ],
+        [
+          "Infant formula",
+          "Prepare according to the manufacturer's instructions and current infant-feeding safety guidance"
+        ],
+        [
+          "Feeding bottles",
+          "Clean thoroughly and sterilise when required for the child's age and circumstances"
+        ],
+        [
+          "Finger foods",
+          "Wash hands before preparation and ensure foods are safely prepared and served"
+        ],
+        [
+          "Food consistency",
+          "Maintain safe, age-appropriate textures and avoid choking hazards"
+        ]
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1682,
+      "kind": "p",
+      "text": "Never save partially consumed food for the next meal. Saliva transferred from the child's mouth or spoon can introduce microorganisms into the food.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Never save partially consumed food for the next meal. Saliva transferred from the child's mouth or spoon can introduce microorganisms into the food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1683,
+      "kind": "p",
+      "text": "10. Food and Water Hygiene During Travel",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "10. Food and Water Hygiene During Travel",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1684,
+      "kind": "p",
+      "text": "Food safety requires additional attention during school outings, journeys, picnics and outdoor activities, particularly in warm weather.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Food safety requires additional attention during school outings, journeys, picnics and outdoor activities, particularly in warm weather.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1685,
+      "kind": "p",
+      "text": "Before travelling:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Before travelling:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1686,
+      "kind": "p",
+      "text": "Prepare food using clean hands, utensils and surfaces.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Prepare food using clean hands, utensils and surfaces.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1687,
+      "kind": "p",
+      "text": "Pack food in clean, food-grade, tightly covered containers.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Pack food in clean, food-grade, tightly covered containers.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1688,
+      "kind": "p",
+      "text": "Carry safe drinking water in clean, closed bottles.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Carry safe drinking water in clean, closed bottles.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1689,
+      "kind": "p",
+      "text": "Use insulated bags or coolers with ice packs for perishable foods.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Use insulated bags or coolers with ice packs for perishable foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1690,
+      "kind": "p",
+      "text": "Pack hot and cold foods separately.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Pack hot and cold foods separately.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1691,
+      "kind": "p",
+      "text": "Carry clean spoons, tissues and hand-cleaning supplies.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Carry clean spoons, tissues and hand-cleaning supplies.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1692,
+      "kind": "p",
+      "text": "During travel:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "During travel:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1693,
+      "kind": "p",
+      "text": "Keep perishable foods chilled.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep perishable foods chilled.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1694,
+      "kind": "p",
+      "text": "Avoid leaving food inside a parked vehicle or exposed to direct sunlight.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid leaving food inside a parked vehicle or exposed to direct sunlight.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1695,
+      "kind": "p",
+      "text": "Prefer freshly prepared food from reliable sources.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Prefer freshly prepared food from reliable sources.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1696,
+      "kind": "p",
+      "text": "Avoid uncovered street food, unsafe water and ice of uncertain origin.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid uncovered street food, unsafe water and ice of uncertain origin.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1697,
+      "kind": "p",
+      "text": "Wash hands before feeding the child.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wash hands before feeding the child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1698,
+      "kind": "p",
+      "text": "Do not share partially consumed food or feeding utensils.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not share partially consumed food or feeding utensils.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1699,
+      "kind": "p",
+      "text": "After travel:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "After travel:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1700,
+      "kind": "p",
+      "text": "Refrigerate perishable food promptly if it has remained within safe temperature limits.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Refrigerate perishable food promptly if it has remained within safe temperature limits.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1701,
+      "kind": "p",
+      "text": "Discard food that has been kept without temperature control beyond the recommended time.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Discard food that has been kept without temperature control beyond the recommended time.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1702,
+      "kind": "p",
+      "text": "Clean reusable containers and feeding equipment thoroughly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Clean reusable containers and feeding equipment thoroughly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1703,
+      "kind": "p",
+      "text": "11. Food Safety Checklist",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "11. Food Safety Checklist",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1704,
+      "kind": "tbl",
+      "T": 103,
+      "rows": [
+        [
+          "Practice",
+          "Completed"
+        ],
+        [
+          "Hands washed before food preparation",
+          ""
+        ],
+        [
+          "Kitchen surfaces and utensils cleaned",
+          ""
+        ],
+        [
+          "Ingredients washed using safe water",
+          ""
+        ],
+        [
+          "Raw and cooked foods kept separate",
+          ""
+        ],
+        [
+          "Food cooked thoroughly",
+          ""
+        ],
+        [
+          "Drinking water stored safely",
+          ""
+        ],
+        [
+          "Cooked food refrigerated promptly",
+          ""
+        ],
+        [
+          "Leftovers stored and reheated safely",
+          ""
+        ],
+        [
+          "Feeding utensils cleaned properly",
+          ""
+        ],
+        [
+          "Travel food packed safely",
+          ""
+        ]
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1705,
+      "kind": "p",
+      "text": "12. Personalised Food Hygiene Assessment",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "12. Personalised Food Hygiene Assessment",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1706,
+      "kind": "tbl",
+      "T": 104,
+      "rows": [
+        [
+          "Assessment area",
+          "Parent's information"
+        ],
+        [
+          "Primary drinking water source",
+          ""
+        ],
+        [
+          "Water purification method",
+          ""
+        ],
+        [
+          "Refrigerator available",
+          "Yes / No"
+        ],
+        [
+          "Food storage arrangements",
+          ""
+        ],
+        [
+          "Usual food preparation practices",
+          ""
+        ],
+        [
+          "Infant feeding equipment used",
+          ""
+        ],
+        [
+          "Food prepared in advance",
+          ""
+        ],
+        [
+          "Food carried during travel",
+          ""
+        ],
+        [
+          "Special hygiene concerns",
+          ""
+        ],
+        [
+          "Clinician's recommendations",
+          ""
+        ]
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1707,
+      "kind": "p",
+      "text": "13. A Note for Parents",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "13. A Note for Parents",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1708,
+      "kind": "p",
+      "text": "Food safety is not limited to cooking. Clean hands, safe water, hygienic preparation, proper storage and careful feeding practices are equally important.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Food safety is not limited to cooking. Clean hands, safe water, hygienic preparation, proper storage and careful feeding practices are equally important.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-57",
+      "D": 1709,
+      "kind": "p",
+      "text": "Make food hygiene a regular part of the household routine. Small precautions taken consistently can reduce the risk of foodborne illness and help protect your child's health.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Make food hygiene a regular part of the household routine. Small precautions taken consistently can reduce the risk of foodborne illness and help protect your child's health.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1722,
+      "kind": "p",
+      "text": "B1-58 | Allergy and Choking Safety",
+      "paragraph_style": "Heading1",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "B1-58 | Allergy and Choking Safety",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1723,
+      "kind": "p",
+      "text": "1. Understanding Food Allergies",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "1. Understanding Food Allergies",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1724,
+      "kind": "p",
+      "text": "A food allergy occurs when the immune system reacts to a particular food or ingredient. Reactions can range from mild symptoms to a severe, life-threatening reaction called anaphylaxis.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "A food allergy occurs when the immune system reacts to a particular food or ingredient. Reactions can range from mild symptoms to a severe, life-threatening reaction called anaphylaxis.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1725,
+      "kind": "p",
+      "text": "A food allergy is different from food intolerance. An intolerance generally causes digestive symptoms and does not involve the same immune response.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "A food allergy is different from food intolerance. An intolerance generally causes digestive symptoms and does not involve the same immune response.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1726,
+      "kind": "p",
+      "text": "Common food allergens include:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Common food allergens include:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1727,
+      "kind": "p",
+      "text": "Milk and milk products",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Milk and milk products",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1728,
+      "kind": "p",
+      "text": "Eggs",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Eggs",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1729,
+      "kind": "p",
+      "text": "Peanuts",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Peanuts",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1730,
+      "kind": "p",
+      "text": "Tree nuts such as almonds, cashews and walnuts",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Tree nuts such as almonds, cashews and walnuts",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1731,
+      "kind": "p",
+      "text": "Fish",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Fish",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1732,
+      "kind": "p",
+      "text": "Crustaceans such as prawns and crabs",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Crustaceans such as prawns and crabs",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1733,
+      "kind": "p",
+      "text": "Soy",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Soy",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1734,
+      "kind": "p",
+      "text": "Wheat and other gluten-containing cereals",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Wheat and other gluten-containing cereals",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1735,
+      "kind": "p",
+      "text": "A child may be allergic to one or more foods. Never assume that every child will react to the same allergens.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "A child may be allergic to one or more foods. Never assume that every child will react to the same allergens.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1736,
+      "kind": "p",
+      "text": "2. Recognising an Allergic Reaction",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "2. Recognising an Allergic Reaction",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1737,
+      "kind": "p",
+      "text": "Symptoms may appear within minutes to a few hours after eating an allergenic food. Some reactions, particularly certain food-related digestive or skin symptoms, may develop later.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Symptoms may appear within minutes to a few hours after eating an allergenic food. Some reactions, particularly certain food-related digestive or skin symptoms, may develop later.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1738,
+      "kind": "tbl",
+      "T": 105,
+      "rows": [
+        [
+          "Body area",
+          "Possible symptoms"
+        ],
+        [
+          "Skin",
+          "Itching, hives, redness or rash"
+        ],
+        [
+          "Face and mouth",
+          "Swelling of lips, tongue, face or eyes"
+        ],
+        [
+          "Respiratory system",
+          "Coughing, wheezing, noisy breathing or difficulty breathing"
+        ],
+        [
+          "Digestive system",
+          "Vomiting, abdominal pain or diarrhoea"
+        ],
+        [
+          "General condition",
+          "Dizziness, unusual weakness, fainting or reduced responsiveness"
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1739,
+      "kind": "p",
+      "text": "Recognising Anaphylaxis",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Recognising Anaphylaxis",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1740,
+      "kind": "p",
+      "text": "Anaphylaxis is a medical emergency. Warning signs include:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Anaphylaxis is a medical emergency. Warning signs include:",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1741,
+      "kind": "p",
+      "text": "Swelling of the tongue or throat.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Swelling of the tongue or throat.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1742,
+      "kind": "p",
+      "text": "Difficulty breathing or swallowing.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Difficulty breathing or swallowing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1743,
+      "kind": "p",
+      "text": "Sudden wheezing or noisy breathing.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Sudden wheezing or noisy breathing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1744,
+      "kind": "p",
+      "text": "Collapse, fainting or severe dizziness.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Collapse, fainting or severe dizziness.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1745,
+      "kind": "p",
+      "text": "A child becoming limp, unusually drowsy or unresponsive.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "A child becoming limp, unusually drowsy or unresponsive.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1746,
+      "kind": "p",
+      "text": "Immediate action:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Immediate action:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1747,
+      "kind": "p",
+      "text": "Stop feeding the suspected food.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Stop feeding the suspected food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1748,
+      "kind": "p",
+      "text": "Use the child's prescribed adrenaline auto-injector immediately, if available, according to the allergy action plan.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Use the child's prescribed adrenaline auto-injector immediately, if available, according to the allergy action plan.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1749,
+      "kind": "p",
+      "text": "Call emergency medical services (112 in India) and arrange immediate hospital assessment.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Call emergency medical services (112 in India) and arrange immediate hospital assessment.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1750,
+      "kind": "p",
+      "text": "Follow the child's prescribed emergency action plan. Do not wait for symptoms to worsen.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Follow the child's prescribed emergency action plan. Do not wait for symptoms to worsen.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1751,
+      "kind": "p",
+      "text": "Antihistamines are not a substitute for adrenaline in anaphylaxis.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Antihistamines are not a substitute for adrenaline in anaphylaxis.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1752,
+      "kind": "p",
+      "text": "3. Introducing New Foods and Managing Known Allergies",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "3. Introducing New Foods and Managing Known Allergies",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1753,
+      "kind": "p",
+      "text": "Introducing a variety of foods supports nutritional diversity. However, a child with a confirmed food allergy needs a carefully managed feeding plan.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Introducing a variety of foods supports nutritional diversity. However, a child with a confirmed food allergy needs a carefully managed feeding plan.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1754,
+      "kind": "p",
+      "text": "When introducing new foods:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "When introducing new foods:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1755,
+      "kind": "p",
+      "text": "Introduce age-appropriate foods in a safe texture and suitable quantity.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Introduce age-appropriate foods in a safe texture and suitable quantity.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1756,
+      "kind": "p",
+      "text": "Introduce potentially allergenic foods in an appropriate form, following current infant-feeding guidance.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Introduce potentially allergenic foods in an appropriate form, following current infant-feeding guidance.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1757,
+      "kind": "p",
+      "text": "Observe the child for possible reactions.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Observe the child for possible reactions.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1758,
+      "kind": "p",
+      "text": "Record the food, amount, time and any symptoms.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Record the food, amount, time and any symptoms.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1759,
+      "kind": "p",
+      "text": "Seek professional advice if a reaction occurs.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Seek professional advice if a reaction occurs.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1760,
+      "kind": "p",
+      "text": "Children with severe eczema, an existing food allergy or a previous suspected allergic reaction may need an individual introduction plan from a healthcare professional.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Children with severe eczema, an existing food allergy or a previous suspected allergic reaction may need an individual introduction plan from a healthcare professional.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1761,
+      "kind": "p",
+      "text": "Do not unnecessarily delay all common allergens or remove major food groups from a child's diet without medical advice.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Do not unnecessarily delay all common allergens or remove major food groups from a child's diet without medical advice.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1762,
+      "kind": "p",
+      "text": "4. Preventing Cross-Contact",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "4. Preventing Cross-Contact",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1763,
+      "kind": "p",
+      "text": "Cross-contact occurs when an allergen unintentionally transfers from one food, utensil, surface or preparation area to another.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Cross-contact occurs when an allergen unintentionally transfers from one food, utensil, surface or preparation area to another.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1764,
+      "kind": "p",
+      "text": "Even small amounts of an allergen may trigger a reaction in a highly sensitive child.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Even small amounts of an allergen may trigger a reaction in a highly sensitive child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1765,
+      "kind": "tbl",
+      "T": 106,
+      "rows": [
+        [
+          "Potential source",
+          "Preventive measure"
+        ],
+        [
+          "Cutting boards and knives",
+          "Wash thoroughly before preparing allergy-safe food"
+        ],
+        [
+          "Cooking utensils",
+          "Use separate, clean utensils where necessary"
+        ],
+        [
+          "Cooking oil",
+          "Do not reuse oil in which an allergenic food was cooked"
+        ],
+        [
+          "Frying pans and grills",
+          "Clean thoroughly before preparing the child's food"
+        ],
+        [
+          "Storage containers",
+          "Store allergen-free food in clean, sealed and clearly identified containers"
+        ],
+        [
+          "Serving spoons",
+          "Avoid sharing spoons between different dishes"
+        ],
+        [
+          "Hands",
+          "Wash hands with soap and water before handling allergy-safe food"
+        ],
+        [
+          "Kitchen surfaces",
+          "Clean preparation surfaces thoroughly"
+        ],
+        [
+          "Shared meals",
+          "Prepare and serve the child's food separately when required"
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1766,
+      "kind": "p",
+      "text": "Important: Simply removing an allergenic ingredient from a finished dish does not make the dish safe. The allergen may already have transferred into the food.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Important:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Simply removing an allergenic ingredient from a finished dish does not make the dish safe. The allergen may already have transferred into the food.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1767,
+      "kind": "p",
+      "text": "5. Reading Food Labels",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "5. Reading Food Labels",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1768,
+      "kind": "p",
+      "text": "Always check packaged food labels when a child has a confirmed food allergy.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Always check packaged food labels when a child has a confirmed food allergy.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1769,
+      "kind": "p",
+      "text": "Check the following:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Check the following:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1770,
+      "kind": "p",
+      "text": "Read the complete ingredient list.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Read the complete ingredient list.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1771,
+      "kind": "p",
+      "text": "Look for the child's known allergen and its alternative names.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Look for the child's known allergen and its alternative names.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1772,
+      "kind": "p",
+      "text": "Read allergen declarations such as \"Contains\".",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Read allergen declarations such as \"Contains\".",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1773,
+      "kind": "p",
+      "text": "Check precautionary declarations such as \"May contain\".",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Check precautionary declarations such as \"May contain\".",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1774,
+      "kind": "p",
+      "text": "Recheck labels when buying a product again because ingredients and manufacturing processes can change.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Recheck labels when buying a product again because ingredients and manufacturing processes can change.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1775,
+      "kind": "p",
+      "text": "Check labels on sauces, bakery products, snacks, packaged mixes and ready-to-eat foods.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Check labels on sauces, bakery products, snacks, packaged mixes and ready-to-eat foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1776,
+      "kind": "p",
+      "text": "Ask the manufacturer or food provider when allergen information is unclear.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ask the manufacturer or food provider when allergen information is unclear.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1777,
+      "kind": "p",
+      "text": "Under FSSAI food-labelling requirements, specified allergens must be declared separately. These include gluten-containing cereals, crustaceans, milk, eggs, fish, peanuts and tree nuts, soybeans and sulphites at regulated concentrations.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Under FSSAI food-labelling requirements, specified allergens must be declared separately. These include gluten-containing cereals, crustaceans, milk, eggs, fish, peanuts and tree nuts, soybeans and sulphites at regulated concentrations.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1778,
+      "kind": "p",
+      "text": "Packaged Food Label Checklist",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Packaged Food Label Checklist",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1779,
+      "kind": "tbl",
+      "T": 107,
+      "rows": [
+        [
+          "Label information",
+          "Checked"
+        ],
+        [
+          "Ingredient list",
+          ""
+        ],
+        [
+          "Known allergen names",
+          ""
+        ],
+        [
+          "\"Contains\" declaration",
+          ""
+        ],
+        [
+          "\"May contain\" declaration",
+          ""
+        ],
+        [
+          "Manufacturing or shared-facility warning",
+          ""
+        ],
+        [
+          "Expiry date and packaging condition",
+          ""
+        ],
+        [
+          "Updated label checked",
+          ""
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1780,
+      "kind": "p",
+      "text": "Do not assume that a product is safe merely because it was tolerated previously.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Do not assume that a product is safe merely because it was tolerated previously.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1781,
+      "kind": "p",
+      "text": "6. Eating Outside the Home and at School",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "6. Eating Outside the Home and at School",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1782,
+      "kind": "p",
+      "text": "Children with food allergies may be exposed to allergens through shared meals, snacks, utensils and food preparation areas.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Children with food allergies may be exposed to allergens through shared meals, snacks, utensils and food preparation areas.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1783,
+      "kind": "p",
+      "text": "Before eating outside:",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Before eating outside:",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1784,
+      "kind": "p",
+      "text": "Inform restaurant staff about the child's specific allergy.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Inform restaurant staff about the child's specific allergy.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1785,
+      "kind": "p",
+      "text": "Ask about ingredients, sauces, cooking oil and preparation surfaces.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ask about ingredients, sauces, cooking oil and preparation surfaces.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1786,
+      "kind": "p",
+      "text": "Explain the risk of cross-contact.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Explain the risk of cross-contact.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1787,
+      "kind": "p",
+      "text": "Avoid food when the ingredients or preparation process cannot be confirmed as safe.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid food when the ingredients or preparation process cannot be confirmed as safe.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1788,
+      "kind": "p",
+      "text": "Inform school staff, teachers, caregivers and other responsible adults.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Inform school staff, teachers, caregivers and other responsible adults.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1789,
+      "kind": "p",
+      "text": "Provide a written allergy action plan when prescribed.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Provide a written allergy action plan when prescribed.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1790,
+      "kind": "p",
+      "text": "Ensure prescribed emergency medication is accessible and that responsible adults know how to use it.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ensure prescribed emergency medication is accessible and that responsible adults know how to use it.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1791,
+      "kind": "p",
+      "text": "Never allow a child with a known allergy to exchange food or share eating utensils.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Never allow a child with a known allergy to exchange food or share eating utensils.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1792,
+      "kind": "p",
+      "text": "7. Understanding Choking Hazards",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "7. Understanding Choking Hazards",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1793,
+      "kind": "p",
+      "text": "Choking occurs when food or another object blocks the airway, preventing normal breathing.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Choking occurs when food or another object blocks the airway, preventing normal breathing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1794,
+      "kind": "p",
+      "text": "Young children are at greater risk because their chewing and swallowing skills are still developing. The size, shape, hardness and texture of food all affect choking risk.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Young children are at greater risk because their chewing and swallowing skills are still developing. The size, shape, hardness and texture of food all affect choking risk.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1795,
+      "kind": "p",
+      "text": "Common High-Risk Foods",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Common High-Risk Foods",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1796,
+      "kind": "tbl",
+      "T": 108,
+      "rows": [
+        [
+          "Food",
+          "Why it may cause choking",
+          "Safer preparation"
+        ],
+        [
+          "Whole grapes",
+          "Small, round and slippery",
+          "Cut lengthwise into quarters"
+        ],
+        [
+          "Cherry tomatoes",
+          "Round and slippery",
+          "Cut lengthwise into quarters"
+        ],
+        [
+          "Whole nuts",
+          "Hard and difficult to chew",
+          "Use a smooth, thin spread or finely ground form"
+        ],
+        [
+          "Popcorn",
+          "Hard pieces and kernels",
+          "Avoid for young children"
+        ],
+        [
+          "Raw carrot",
+          "Hard and difficult to break down",
+          "Cook until soft or prepare in an age-appropriate form"
+        ],
+        [
+          "Raw apple",
+          "Firm and difficult to chew",
+          "Cook until soft or prepare appropriately"
+        ],
+        [
+          "Whole peas or chickpeas",
+          "Round and may be inhaled",
+          "Cook thoroughly and flatten or mash when needed"
+        ],
+        [
+          "Hard sweets and jelly candies",
+          "Hard, sticky or slippery",
+          "Avoid"
+        ],
+        [
+          "Sausages",
+          "Round shape and firm texture",
+          "Avoid or prepare in thin, lengthwise strips if age-appropriate"
+        ],
+        [
+          "Large meat pieces",
+          "Tough and difficult to chew",
+          "Cook until tender and cut or shred into small pieces"
+        ],
+        [
+          "Sticky nut butter",
+          "Thick and difficult to swallow",
+          "Spread thinly; never offer a large spoonful"
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1797,
+      "kind": "p",
+      "text": "Whole nuts, popcorn and other high-risk foods should not be offered to young children. Preparation must also account for the child's chewing and swallowing ability, not age alone.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Whole nuts, popcorn and other high-risk foods should not be offered to young children. Preparation must also account for the child's chewing and swallowing ability, not age alone.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1798,
+      "kind": "p",
+      "text": "8. Safe Feeding Practices",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "8. Safe Feeding Practices",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1799,
+      "kind": "p",
+      "text": "Always seat the child upright during meals and snacks.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Always seat the child upright during meals and snacks.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1800,
+      "kind": "p",
+      "text": "Ensure the child is calm and alert before feeding.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ensure the child is calm and alert before feeding.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1801,
+      "kind": "p",
+      "text": "Supervise the child continuously while eating.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Supervise the child continuously while eating.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1802,
+      "kind": "p",
+      "text": "Offer small, age-appropriate pieces.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Offer small, age-appropriate pieces.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1803,
+      "kind": "p",
+      "text": "Allow adequate time for chewing and swallowing.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Allow adequate time for chewing and swallowing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1804,
+      "kind": "p",
+      "text": "Encourage the child to eat slowly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Encourage the child to eat slowly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1805,
+      "kind": "p",
+      "text": "Avoid feeding while the child is walking, running, playing or lying down.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid feeding while the child is walking, running, playing or lying down.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1806,
+      "kind": "p",
+      "text": "Do not force food into the child's mouth.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Do not force food into the child's mouth.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1807,
+      "kind": "p",
+      "text": "Avoid distractions that prevent the child from paying attention to eating.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid distractions that prevent the child from paying attention to eating.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1808,
+      "kind": "p",
+      "text": "Keep small objects and non-food items away from young children.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep small objects and non-food items away from young children.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1809,
+      "kind": "p",
+      "text": "Never leave an infant or young child alone while eating.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Never leave an infant or young child alone while eating.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1810,
+      "kind": "p",
+      "text": "9. Fish-Bone and Meat-Bone Safety",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "9. Fish-Bone and Meat-Bone Safety",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1811,
+      "kind": "p",
+      "text": "Fish and meat can provide valuable nutrients, but bones can cause choking, injury or obstruction.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Fish and meat can provide valuable nutrients, but bones can cause choking, injury or obstruction.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1812,
+      "kind": "p",
+      "text": "Fish Preparation",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Fish Preparation",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1813,
+      "kind": "p",
+      "text": "Select fish that can be cleaned and deboned carefully.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Select fish that can be cleaned and deboned carefully.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1814,
+      "kind": "p",
+      "text": "Remove the head, fins, spine and visible bones during preparation.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Remove the head, fins, spine and visible bones during preparation.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1815,
+      "kind": "p",
+      "text": "Cook the fish thoroughly.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Cook the fish thoroughly.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1816,
+      "kind": "p",
+      "text": "Separate the flesh from the bones.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Separate the flesh from the bones.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1817,
+      "kind": "p",
+      "text": "Flake the fish carefully and inspect it for remaining small bones.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Flake the fish carefully and inspect it for remaining small bones.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1818,
+      "kind": "p",
+      "text": "Check the portion again before serving it to the child.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Check the portion again before serving it to the child.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1819,
+      "kind": "p",
+      "text": "Do not assume that boneless fish is completely free of small bones.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Do not assume that boneless fish is completely free of small bones.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1820,
+      "kind": "p",
+      "text": "Meat and Poultry Preparation",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Meat and Poultry Preparation",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1821,
+      "kind": "p",
+      "text": "Remove bones completely before serving.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Remove bones completely before serving.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1822,
+      "kind": "p",
+      "text": "Check for small bone fragments, especially in chicken and meat prepared on the bone.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Check for small bone fragments, especially in chicken and meat prepared on the bone.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1823,
+      "kind": "p",
+      "text": "Remove tough skin, gristle and cartilage.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Remove tough skin, gristle and cartilage.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1824,
+      "kind": "p",
+      "text": "Cook meat until tender.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Cook meat until tender.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1825,
+      "kind": "p",
+      "text": "Cut or shred the edible portion into small, manageable pieces.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Cut or shred the edible portion into small, manageable pieces.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1826,
+      "kind": "p",
+      "text": "Inspect each serving before feeding.",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Inspect each serving before feeding.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1827,
+      "kind": "p",
+      "text": "Parent Safety Checklist",
+      "paragraph_style": "Heading3",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Parent Safety Checklist",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1828,
+      "kind": "tbl",
+      "T": 109,
+      "rows": [
+        [
+          "Food preparation check",
+          "Completed"
+        ],
+        [
+          "Fish bones removed",
+          ""
+        ],
+        [
+          "Small fish bones checked for",
+          ""
+        ],
+        [
+          "Meat and poultry bones removed",
+          ""
+        ],
+        [
+          "Bone fragments checked for",
+          ""
+        ],
+        [
+          "Tough skin and cartilage removed",
+          ""
+        ],
+        [
+          "Meat cut or shredded appropriately",
+          ""
+        ],
+        [
+          "Final serving inspected before feeding",
+          ""
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1829,
+      "kind": "p",
+      "text": "10. Gagging and Choking: Understanding the Difference",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "10. Gagging and Choking: Understanding the Difference",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1830,
+      "kind": "p",
+      "text": "Gagging is a protective reflex that helps move food away from the airway. It may occur while a child is learning to manage different food textures.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Gagging is a protective reflex that helps move food away from the airway. It may occur while a child is learning to manage different food textures.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1831,
+      "kind": "tbl",
+      "T": 110,
+      "rows": [
+        [
+          "Gagging",
+          "Choking"
+        ],
+        [
+          "Child may cough or retch loudly",
+          "Child may be unable to cough effectively"
+        ],
+        [
+          "Breathing generally continues",
+          "Breathing may be blocked or severely impaired"
+        ],
+        [
+          "Child may become red in the face",
+          "Child may become pale or develop blue/grey lips"
+        ],
+        [
+          "Noisy sounds may be present",
+          "Child may be silent or unable to make sounds"
+        ],
+        [
+          "Usually resolves as the child clears the food",
+          "Requires immediate emergency action if the airway is obstructed"
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1832,
+      "kind": "p",
+      "text": "Do not put fingers blindly into the child's mouth to remove food. This can push the obstruction further into the airway.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Do not put fingers blindly into the child's mouth to remove food. This can push the obstruction further into the airway.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1833,
+      "kind": "p",
+      "text": "If the child is choking, act immediately and use age-appropriate choking first aid. Call emergency medical services. Parents and caregivers should receive practical training in infant and child choking first aid and CPR.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "If the child is choking, act immediately and use age-appropriate choking first aid. Call emergency medical services. Parents and caregivers should receive practical training in infant and child choking first aid and CPR.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1834,
+      "kind": "p",
+      "text": "11. Personalised Allergy and Feeding Safety Record",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "11. Personalised Allergy and Feeding Safety Record",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1835,
+      "kind": "tbl",
+      "T": 111,
+      "rows": [
+        [
+          "Information",
+          "Details"
+        ],
+        [
+          "Known food allergy",
+          ""
+        ],
+        [
+          "Suspected allergen, if under assessment",
+          ""
+        ],
+        [
+          "Previous allergic reaction",
+          ""
+        ],
+        [
+          "Symptoms observed",
+          ""
+        ],
+        [
+          "Date of last reaction",
+          ""
+        ],
+        [
+          "Confirmed food restrictions",
+          ""
+        ],
+        [
+          "Cross-contact precautions",
+          ""
+        ],
+        [
+          "Prescribed emergency medication",
+          ""
+        ],
+        [
+          "Written allergy action plan available",
+          "Yes / No"
+        ],
+        [
+          "Emergency contact",
+          ""
+        ],
+        [
+          "Treating doctor / allergy specialist",
+          ""
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1836,
+      "kind": "p",
+      "text": "12. Food Choking and Safety Assessment",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "12. Food Choking and Safety Assessment",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1837,
+      "kind": "tbl",
+      "T": 112,
+      "rows": [
+        [
+          "Assessment area",
+          "Parent observations"
+        ],
+        [
+          "Foods the child struggles to chew",
+          ""
+        ],
+        [
+          "Foods the child struggles to swallow",
+          ""
+        ],
+        [
+          "Gagging episodes",
+          ""
+        ],
+        [
+          "Previous choking incidents",
+          ""
+        ],
+        [
+          "Fish and meat preparation practices",
+          ""
+        ],
+        [
+          "Feeding posture and supervision",
+          ""
+        ],
+        [
+          "Special texture requirements",
+          ""
+        ],
+        [
+          "Dentist / doctor / feeding specialist advice, if relevant",
+          ""
+        ]
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1838,
+      "kind": "p",
+      "text": "13. A Note for Parents",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "13. A Note for Parents",
+          "Bold": true,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1839,
+      "kind": "p",
+      "text": "Food allergies and choking are different safety concerns, but both require careful food selection, preparation and supervision.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Food allergies and choking are different safety concerns, but both require careful food selection, preparation and supervision.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1840,
+      "kind": "p",
+      "text": "Read labels, prevent cross-contact, follow the child's allergy action plan and prepare food according to the child's developmental abilities.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Read labels, prevent cross-contact, follow the child's allergy action plan and prepare food according to the child's developmental abilities.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    },
+    {
+      "module": "B1-58",
+      "D": 1841,
+      "kind": "p",
+      "text": "Always supervise meals, remove fish and meat bones carefully and seek professional guidance if the child has repeated gagging, coughing during meals or difficulty chewing and swallowing.",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Always supervise meals, remove fish and meat bones carefully and seek professional guidance if the child has repeated gagging, coughing during meals or difficulty chewing and swallowing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ]
+    }
+  ]
+}

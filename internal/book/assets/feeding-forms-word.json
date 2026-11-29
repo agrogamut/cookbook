@@ -1,0 +1,1342 @@
+{
+  "archive_sha256": "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95be7577b6ebae67487",
+  "member": "Book 1 Eng- FIXED content for all.docx",
+  "member_sha256": "61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467",
+  "locator": "D=one-based direct Word body child; T=one-based table count",
+  "blocks": [
+    {
+      "D": 421,
+      "kind": "p",
+      "paragraph_style": "Heading1",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "B1-29 \u2014 PICKY EATING",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "B1-29 \u2014 PICKY EATING"
+    },
+    {
+      "D": 422,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "1. Understanding Picky Eating",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "1. Understanding Picky Eating"
+    },
+    {
+      "D": 423,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Picky eating refers to a pattern of selective eating in which a child regularly accepts only certain foods, avoids unfamiliar foods or refuses particular tastes, textures, colours or smells.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Picky eating refers to a pattern of selective eating in which a child regularly accepts only certain foods, avoids unfamiliar foods or refuses particular tastes, textures, colours or smells."
+    },
+    {
+      "D": 424,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Food preferences may change with age and development. Patience and consistent, pressure-free exposure can help children become more comfortable with different foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Food preferences may change with age and development. Patience and consistent, pressure-free exposure can help children become more comfortable with different foods."
+    },
+    {
+      "D": 425,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "2. Common Reasons for Food Refusal",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "2. Common Reasons for Food Refusal"
+    },
+    {
+      "D": 426,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Unfamiliar taste, smell, colour or texture.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Unfamiliar taste, smell, colour or texture."
+    },
+    {
+      "D": 427,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Preference for familiar foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Preference for familiar foods."
+    },
+    {
+      "D": 428,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Reduced appetite or lack of hunger.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Reduced appetite or lack of hunger."
+    },
+    {
+      "D": 429,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Sensitivity to food temperature or consistency.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Sensitivity to food temperature or consistency."
+    },
+    {
+      "D": 430,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Discomfort during eating or previous negative mealtime experiences.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Discomfort during eating or previous negative mealtime experiences."
+    },
+    {
+      "D": 431,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Persistent refusal, restricted food variety or concerns about growth require professional assessment.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Persistent refusal, restricted food variety or concerns about growth require professional assessment."
+    },
+    {
+      "D": 432,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "3. Positive Food Exposure Practices",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "3. Positive Food Exposure Practices"
+    },
+    {
+      "D": 433,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Introduce unfamiliar foods in small, manageable quantities.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Introduce unfamiliar foods in small, manageable quantities."
+    },
+    {
+      "D": 434,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Offer new foods alongside familiar, accepted foods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Offer new foods alongside familiar, accepted foods."
+    },
+    {
+      "D": 435,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Allow the child to look at, touch, smell or taste food at their own pace.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Allow the child to look at, touch, smell or taste food at their own pace."
+    },
+    {
+      "D": 436,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Offer repeated opportunities without forcing the child to eat.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Offer repeated opportunities without forcing the child to eat."
+    },
+    {
+      "D": 437,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Involve the child in age-appropriate food preparation.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Involve the child in age-appropriate food preparation."
+    },
+    {
+      "D": 438,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid punishment, pressure or comparisons with other children.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Avoid punishment, pressure or comparisons with other children."
+    },
+    {
+      "D": 439,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "4. Understanding Sensory Preferences",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "4. Understanding Sensory Preferences"
+    },
+    {
+      "D": 440,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Children may respond differently to:",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Children may respond differently to:"
+    },
+    {
+      "D": 441,
+      "kind": "tbl",
+      "T": 21,
+      "rows": [
+        [
+          "Sensory feature",
+          "Possible response"
+        ],
+        [
+          "Texture",
+          "Rejects lumpy, crunchy or mixed-texture foods"
+        ],
+        [
+          "Smell",
+          "Avoids strongly scented foods"
+        ],
+        [
+          "Colour or appearance",
+          "Refuses foods based on visual appearance"
+        ],
+        [
+          "Temperature",
+          "Prefers foods at a particular temperature"
+        ],
+        [
+          "Taste",
+          "Avoids bitter, sour or unfamiliar flavours"
+        ]
+      ]
+    },
+    {
+      "D": 442,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "5. Your Child's Food Preference Profile",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "5. Your Child's Food Preference Profile"
+    },
+    {
+      "D": 443,
+      "kind": "tbl",
+      "T": 22,
+      "rows": [
+        [
+          "Assessment area",
+          "Child's profile"
+        ],
+        [
+          "Preferred foods",
+          ""
+        ],
+        [
+          "Frequently refused foods",
+          ""
+        ],
+        [
+          "Accepted food textures",
+          ""
+        ],
+        [
+          "Refused food textures",
+          ""
+        ],
+        [
+          "Taste preferences",
+          ""
+        ],
+        [
+          "Smell or appearance sensitivities",
+          ""
+        ],
+        [
+          "Mealtime difficulties",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 444,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "6. Personalised Food Exposure Plan",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "6. Personalised Food Exposure Plan"
+    },
+    {
+      "D": 445,
+      "kind": "tbl",
+      "T": 23,
+      "rows": [
+        [
+          "Food to introduce",
+          "Familiar food pairing",
+          "Exposure method",
+          "Child's response"
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 446,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Parent observations:\n",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": "[Record acceptance, refusal, sensory responses and changes over time.]",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Parent observations:\n[Record acceptance, refusal, sensory responses and changes over time.]"
+    },
+    {
+      "D": 447,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Remember:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " Food acceptance develops gradually. The aim is to encourage variety and a positive relationship with food without pressure or force-feeding.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Remember: Food acceptance develops gradually. The aim is to encourage variety and a positive relationship with food without pressure or force-feeding."
+    },
+    {
+      "D": 448,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 449,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 450,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 451,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 452,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 453,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 454,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 455,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 456,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 457,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 458,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 459,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 460,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 461,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 462,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 463,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 464,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 465,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 466,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 467,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 468,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 469,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 470,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 471,
+      "kind": "p",
+      "paragraph_style": "Heading1",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "B1-30 \u2014 MEALTIME ROUTINE",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "B1-30 \u2014 MEALTIME ROUTINE"
+    },
+    {
+      "D": 472,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "1. Establishing Healthy Mealtime Habits",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "1. Establishing Healthy Mealtime Habits"
+    },
+    {
+      "D": 473,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "A consistent mealtime routine helps children develop healthy eating habits. Regular meal timings, comfortable seating and a calm environment make eating more enjoyable.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "A consistent mealtime routine helps children develop healthy eating habits. Regular meal timings, comfortable seating and a calm environment make eating more enjoyable."
+    },
+    {
+      "D": 474,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "2. Recommended Mealtime Practices",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "2. Recommended Mealtime Practices"
+    },
+    {
+      "D": 475,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Maintain reasonably consistent meal and snack timings.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Maintain reasonably consistent meal and snack timings."
+    },
+    {
+      "D": 476,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Provide a comfortable, safe and age-appropriate seating arrangement.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Provide a comfortable, safe and age-appropriate seating arrangement."
+    },
+    {
+      "D": 477,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ensure the child sits upright and is appropriately supported while eating.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Ensure the child sits upright and is appropriately supported while eating."
+    },
+    {
+      "D": 478,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep mealtimes calm and free from unnecessary distractions.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Keep mealtimes calm and free from unnecessary distractions."
+    },
+    {
+      "D": 479,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Encourage independent eating according to the child's abilities.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Encourage independent eating according to the child's abilities."
+    },
+    {
+      "D": 480,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Allow the child to eat at a comfortable pace.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Allow the child to eat at a comfortable pace."
+    },
+    {
+      "D": 481,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid force-feeding, rushing or prolonged mealtimes.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Avoid force-feeding, rushing or prolonged mealtimes."
+    },
+    {
+      "D": 482,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Keep televisions, mobile phones and other screens away during meals.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Keep televisions, mobile phones and other screens away during meals."
+    },
+    {
+      "D": 483,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "3. Mealtime Duration and Seating",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "3. Mealtime Duration and Seating"
+    },
+    {
+      "D": 484,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Allow sufficient time for the child to eat without rushing.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Allow sufficient time for the child to eat without rushing."
+    },
+    {
+      "D": 485,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Avoid keeping the child seated for excessively long periods.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Avoid keeping the child seated for excessively long periods."
+    },
+    {
+      "D": 486,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Use a stable chair or high chair with appropriate support.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Use a stable chair or high chair with appropriate support."
+    },
+    {
+      "D": 487,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Ensure food is served in an age-appropriate texture and consistency.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Ensure food is served in an age-appropriate texture and consistency."
+    },
+    {
+      "D": 488,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": true,
+      "runs": [
+        {
+          "Text": "Supervise the child throughout meals.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Supervise the child throughout meals."
+    },
+    {
+      "D": 489,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "4. Screen-Free Mealtime Plan",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "4. Screen-Free Mealtime Plan"
+    },
+    {
+      "D": 490,
+      "kind": "tbl",
+      "T": 24,
+      "rows": [
+        [
+          "Mealtime habit",
+          "Family practice"
+        ],
+        [
+          "Television switched off",
+          ""
+        ],
+        [
+          "Mobile phones kept away",
+          ""
+        ],
+        [
+          "Child seated comfortably",
+          ""
+        ],
+        [
+          "Family meals encouraged",
+          ""
+        ],
+        [
+          "Calm eating environment maintained",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 491,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "5. Daily Mealtime Tracker",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "5. Daily Mealtime Tracker"
+    },
+    {
+      "D": 492,
+      "kind": "tbl",
+      "T": 25,
+      "rows": [
+        [
+          "Meal",
+          "Planned time",
+          "Actual time",
+          "Screen-free",
+          "Parent observations"
+        ],
+        [
+          "Breakfast",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Mid-morning snack",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Lunch",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Evening snack",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Dinner",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "D": 493,
+      "kind": "p",
+      "paragraph_style": "Heading2",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "6. Building Consistency",
+          "Bold": true,
+          "Italic": false
+        }
+      ],
+      "text": "6. Building Consistency"
+    },
+    {
+      "D": 494,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Healthy routines develop through regular practice. Parents and caregivers can support children by maintaining predictable meal timings, eating together when possible and responding positively to the child's hunger and fullness cues.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Healthy routines develop through regular practice. Parents and caregivers can support children by maintaining predictable meal timings, eating together when possible and responding positively to the child's hunger and fullness cues."
+    },
+    {
+      "D": 495,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [
+        {
+          "Text": "Remember:",
+          "Bold": true,
+          "Italic": false
+        },
+        {
+          "Text": " The goal is not to make every meal perfect, but to create a safe, calm and consistent eating environment.",
+          "Bold": false,
+          "Italic": false
+        }
+      ],
+      "text": "Remember: The goal is not to make every meal perfect, but to create a safe, calm and consistent eating environment."
+    },
+    {
+      "D": 496,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 497,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 498,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 499,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 500,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 501,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 502,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 503,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 504,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 505,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 506,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 507,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 508,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 509,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 510,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 511,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 512,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 513,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 514,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 515,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 516,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 517,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 518,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 519,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 520,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 521,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 522,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 523,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 524,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 525,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 526,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 527,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 528,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 529,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 530,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 531,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    },
+    {
+      "D": 532,
+      "kind": "p",
+      "paragraph_style": "",
+      "list_item": false,
+      "runs": [],
+      "text": ""
+    }
+  ]
+}

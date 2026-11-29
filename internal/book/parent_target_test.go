@@ -106,7 +106,7 @@ func TestParentTargetReasonsPreserveMarkerSelectionAndRejection(t *testing.T) {
 		`operator-selected marker "overweight_5to19" was NOT applied: its target NT05 covers 60-228 months and this child is 8; fell back to age 6-23 months, complementary-feeding target auto-activated`,
 	} {
 		b1, b2 := targetParentBooks(reason)
-		options := ReaderOptions{Book1: &b1, Book2: &b2}
+		options := ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}
 		before, _ := json.Marshal(options)
 		labels, err := newParentLabels(options)
 		if err != nil {
@@ -135,7 +135,7 @@ func TestParentTargetReasonsPreserveMarkerSelectionAndRejection(t *testing.T) {
 			if number == 2 {
 				kind, metadata, model = Kind2, b2.Metadata, &b2
 			}
-			if err := RenderHTML(&legacy, kind, metadata, model); err != nil {
+			if err := RenderHTMLWithBook1SourceContract(&legacy, kind, metadata, model, Book1SourceLegacyUnbound); err != nil {
 				t.Fatal(err)
 			}
 			for _, output := range []string{native.String(), legacy.String()} {
@@ -182,15 +182,31 @@ func TestParentTargetUnknownAndUntypedMarkersStayBlocked(t *testing.T) {
 				warning.Source = "exact supplied source"
 				doc.Nodes[0].Module.Content.Blocks = append(doc.Nodes[0].Module.Content.Blocks, warning)
 			}
+			options := ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}
+			marker, nativeLocation, legacyLocation := "iron_deficiency", "", "legacy/"
+			switch test {
+			case "unknown":
+				marker, nativeLocation = "unknown_marker", "B1-06/block/"
+			case "name":
+				nativeLocation, legacyLocation = "recorded/book1/child", "recorded/book1/child"
+			case "note":
+				nativeLocation, legacyLocation = "recorded/book1/section/0/row/0/note", "recorded/book1/section/0/row/0/note"
+			case "source warning":
+				nativeLocation = "B2-02/block/1"
+			}
+			_, targetErr := PrepareParentReader(doc, options)
+			if targetErr == nil || !strings.Contains(targetErr.Error(), nativeLocation) || !strings.Contains(targetErr.Error(), marker) {
+				t.Fatalf("target guard rejected a different location or marker: %v", targetErr)
+			}
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err == nil || native.Len() != 0 {
-				t.Fatalf("unsafe native marker accepted: %v", err)
+			if err := RenderReaderHTML(&native, doc, options); err == nil || err.Error() != targetErr.Error() || native.Len() != 0 {
+				t.Fatalf("unsafe native marker accepted or rejected at another guard: %v", err)
 			}
 			kind, metadata, model := Kind1, b1.Metadata, any(b1)
 			if number == 2 {
 				kind, metadata, model = Kind2, b2.Metadata, b2
 			}
-			if err := RenderHTML(&legacy, kind, metadata, model); err == nil || legacy.Len() != 0 {
+			if err := RenderHTMLWithBook1SourceContract(&legacy, kind, metadata, model, Book1SourceLegacyUnbound); err == nil || !strings.Contains(err.Error(), legacyLocation) || !strings.Contains(err.Error(), marker) || legacy.Len() != 0 {
 				t.Fatalf("unsafe legacy marker accepted: %v", err)
 			}
 		})
@@ -200,7 +216,7 @@ func TestParentTargetUnknownAndUntypedMarkersStayBlocked(t *testing.T) {
 		doc := targetParentDocument(1, b1, b2)
 		doc.Nodes = []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: code, Content: bookdocx.Module{Blocks: []bookdocx.Block{nativeText(b1.Sections[len(b1.Sections)-1].Prose[0])}}}}}
 		var out bytes.Buffer
-		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err == nil || out.Len() != 0 {
+		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &b1, Book2: &b2, Book1SourceContract: Book1SourceLegacyUnbound}); err == nil || !strings.Contains(err.Error(), code+"/block/0") || !strings.Contains(err.Error(), "iron_deficiency") || out.Len() != 0 {
 			t.Fatal(fmt.Sprintf("untyped slot %s accepted marker: %v", code, err))
 		}
 	}

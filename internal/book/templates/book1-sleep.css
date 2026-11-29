@@ -1,0 +1,11 @@
+.book1-sleep-source h3 { break-after: avoid; }
+.book1-sleep-source ul { padding-left: 5mm; }
+.book1-sleep-source .sleep-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 3mm 0 5mm; }
+.book1-sleep-source .sleep-table th,
+.book1-sleep-source .sleep-table td { border: 0.2mm solid #777; padding: 2mm; vertical-align: top; overflow-wrap: anywhere; }
+.book1-sleep-source .sleep-table thead { display: table-header-group; }
+.book1-sleep-source .sleep-table tr { break-inside: avoid; }
+.book1-sleep-source .sleep-table[data-sleep-table="80"] th,
+.book1-sleep-source .sleep-table[data-sleep-table="80"] td { font-size: 8.5pt; letter-spacing: normal; padding: 1.5mm; }
+.book1-sleep-source .write-line { display: block; height: 6mm; min-width: 0; border-bottom: 0.2mm solid #999; }
+.book1-sleep-source .sleep-warning { border-left: 1mm solid #555; padding: 2mm 3mm; margin: 3mm 0; break-inside: avoid; }
