@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 	"golang.org/x/net/html"
 )
 
@@ -43,17 +44,28 @@ func TestRecipeCoverageConsistentNativeAndLegacy(t *testing.T) {
 			if !reflect.DeepEqual(card.NutritionTags, []string{"Clinical tag: Recorded source category", "Growth target: Recorded source target", wantTag}) {
 				t.Fatalf("source tags or percentage changed: %v", card.NutritionTags)
 			}
+			set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatal(err)
+			}
 			before, err := json.Marshal(set)
 			if err != nil {
 				t.Fatal(err)
 			}
 			native := NativeBindings(s, set)
+			pair := native.PairedReferenceExpectation()
+			if pair.State != "available" || len(pair.References) != 1 {
+				t.Fatalf("selected pair unavailable: %+v", pair)
+			}
 			doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 			if err != nil {
 				t.Fatal(err)
 			}
 			var reader, legacy bytes.Buffer
-			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+			if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
+				t.Fatal(err)
+			}
 			if err := RenderReaderHTML(&reader, doc, options); err != nil {
 				t.Fatal(err)
 			}

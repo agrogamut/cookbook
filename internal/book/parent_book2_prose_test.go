@@ -10,6 +10,7 @@ import (
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
+	"github.com/madamgy/recipie/internal/models"
 )
 
 func TestParentBook2ProseActualNativeOutput(t *testing.T) {
@@ -19,8 +20,16 @@ func TestParentBook2ProseActualNativeOutput(t *testing.T) {
 	card.Safety = "Recorded warning: suspected concerns need review."
 	card.ReviewStatus = "Recorded review status"
 	card.Nutrition = &RecipeNutrition{EnergyKcal: "252", ProteinG: "13.9", IronMg: "6.7", CalciumMg: "166", BasisG: "205 g", Coverage: 1, CoveragePct: 100, Formula: "sum(quantity_g / 100 * ingredient value per 100 g) over ingredient_nutrition_corrected"}
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatal(err)
+	}
 	beforeSet, _ := json.Marshal(set)
 	native := NativeBindings(s, set)
+	pair := native.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 1 {
+		t.Fatalf("selected pair unavailable: %+v", pair)
+	}
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +43,11 @@ func TestParentBook2ProseActualNativeOutput(t *testing.T) {
 		}
 	}
 	var rendered bytes.Buffer
-	if err := RenderReaderHTML(&rendered, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
+		t.Fatal(err)
+	}
+	if err := RenderReaderHTML(&rendered, doc, options); err != nil {
 		t.Fatal(err)
 	}
 	visible := compactNodeText(parseParentHTML(t, rendered.String()))
@@ -95,8 +108,20 @@ func TestParentBook2ProsePartialCoverageAndMissingNutrition(t *testing.T) {
 	if len(omissions) != 0 || len(set.RecipeReferences) != 3 {
 		t.Fatalf("fixture references: %v", omissions)
 	}
+	var selected []models.RankedRecipe
+	for _, card := range set.Book2.MealSections[0].Recipes {
+		selected = append(selected, models.RankedRecipe{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source})
+	}
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: selected}}}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatal(err)
+	}
 	beforeSet, _ := json.Marshal(set)
 	native := NativeBindings(s, set)
+	pair := native.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 3 {
+		t.Fatalf("selected pair unavailable: %+v", pair)
+	}
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +131,11 @@ func TestParentBook2ProsePartialCoverageAndMissingNutrition(t *testing.T) {
 		t.Fatal("actual nutrition summary source missing")
 	}
 	var rendered bytes.Buffer
-	if err := RenderReaderHTML(&rendered, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
+		t.Fatal(err)
+	}
+	if err := RenderReaderHTML(&rendered, doc, options); err != nil {
 		t.Fatal(err)
 	}
 	visible := compactNodeText(parseParentHTML(t, rendered.String()))
@@ -149,29 +178,77 @@ func TestParentBook2ProseMasterIdentityAndDrift(t *testing.T) {
 	}
 	for _, kind := range []string{"hash", "paragraph", "table-question"} {
 		t.Run(kind, func(t *testing.T) {
-			doc := readerFixture(t, 2, "en")
-			if kind == "hash" {
-				doc.TemplateSHA256 = "changed"
+			s, set := pairReferenceFixture(t)
+			card := set.Book2.MealSections[0].Recipes[0]
+			set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatal(err)
 			}
-			for _, node := range doc.Nodes {
-				if kind == "paragraph" && node.Paragraph != nil && node.Paragraph.SourceSlot == "master/book2/en/v1/p58" {
-					node.Paragraph.Runs[0].Text += " changed"
+			native := NativeBindings(s, set)
+			pair := native.PairedReferenceExpectation()
+			if pair.State != "available" || len(pair.References) != 1 {
+				t.Fatalf("expected one paired recipe reference, got %+v", pair)
+			}
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+			doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
+				t.Fatal(err)
+			}
+			var positive bytes.Buffer
+			if err := RenderReaderHTML(&positive, doc, options); err != nil || positive.Len() == 0 {
+				t.Fatalf("valid source produced no parent output: %v", err)
+			}
+			mutate := func(doc *bookdocx.ReaderDocument) int {
+				if kind == "hash" {
+					doc.TemplateSHA256 = "changed"
+					return 1
 				}
-				if kind == "table-question" && node.Table != nil {
-					for ri := range node.Table.Rows {
-						for ci := range node.Table.Rows[ri].Cells {
-							for pi := range node.Table.Rows[ri].Cells[ci] {
-								p := &node.Table.Rows[ri].Cells[ci][pi]
-								if p.SourceSlot == "master/book2/en/v1/t11/r2/c2/p1" {
-									p.Runs[0].Text += " changed"
+				changed := 0
+				for _, node := range doc.Nodes {
+					if kind == "paragraph" && node.Paragraph != nil && node.Paragraph.SourceSlot == "master/book2/en/v1/p58" {
+						node.Paragraph.Runs[0].Text += " changed"
+						changed++
+					}
+					if kind == "table-question" && node.Table != nil {
+						for ri := range node.Table.Rows {
+							for ci := range node.Table.Rows[ri].Cells {
+								for pi := range node.Table.Rows[ri].Cells[ci] {
+									p := &node.Table.Rows[ri].Cells[ci][pi]
+									if p.SourceSlot == "master/book2/en/v1/t11/r2/c2/p1" {
+										p.Runs[0].Text += " changed"
+										changed++
+									}
 								}
 							}
 						}
 					}
 				}
+				return changed
+			}
+			direct, err := bookdocx.ReadContent(context.Background(), native.Books[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mutate(&direct) != 1 || mutate(&doc) != 1 {
+				t.Fatalf("expected one %s source mutation", kind)
+			}
+			directErr := prepareParentBook2Prose(&direct)
+			wantDirect := "parent Book 2 source changed at master/book2/en/v1/"
+			if directErr == nil || !strings.HasPrefix(directErr.Error(), wantDirect) {
+				t.Fatalf("changed %s bypassed source guard: %v", kind, directErr)
+			}
+			if kind == "paragraph" && directErr.Error() != wantDirect+"p58" || kind == "table-question" && directErr.Error() != wantDirect+"t11/r2/c2/p1" {
+				t.Fatalf("changed %s reached an unexpected source guard: %v", kind, directErr)
+			}
+			wantPublic := directErr.Error()
+			if kind == "hash" {
+				wantPublic = "parent claim source changed at master/book2/en/v1/p18"
 			}
 			var out bytes.Buffer
-			if err := RenderReaderHTML(&out, doc, ReaderOptions{Book2: &Book2{}}); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, doc, options); err == nil || err.Error() != wantPublic || out.Len() != 0 {
 				t.Fatalf("changed %s produced parent output: %v", kind, err)
 			}
 		})
