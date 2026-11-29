@@ -20,7 +20,7 @@ func TestParentPairedMasterNavigationUsesExactTitles(t *testing.T) {
 		doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Paragraph: &bookdocx.ReaderParagraph{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: text}}}, SourceSlot: "test/navigation"}})
 		before, _ := json.Marshal(doc)
 		var out bytes.Buffer
-		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &Book1{}, Book2: &Book2{}}); err != nil {
+		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &Book1{}, Book2: &Book2{}, Book1SourceContract: Book1SourceLegacyUnbound}); err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(compactNodeText(parseParentHTML(t, out.String())), want) {
@@ -68,7 +68,7 @@ func TestParentObsoleteNavigationOmissionIsExactAndScoped(t *testing.T) {
 	for _, unknown := range []string{"See B2-99.", "Clinical context: CLD-01 | CLR-001; CLR-002."} {
 		navigation.Content.Blocks = []bookdocx.Block{nativeText(unknown)}
 		var out bytes.Buffer
-		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &Book1{}}); err == nil || out.Len() != 0 {
+		if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &Book1{}, Book1SourceContract: Book1SourceLegacyUnbound}); err == nil || out.Len() != 0 {
 			t.Fatalf("unknown reference or clinical identifier escaped: %q (%v)", unknown, err)
 		}
 	}
@@ -77,5 +77,27 @@ func TestParentObsoleteNavigationOmissionIsExactAndScoped(t *testing.T) {
 	navigation.Content.Blocks = []bookdocx.Block{source}
 	if _, err := PrepareParentReader(doc, ReaderOptions{}); err == nil {
 		t.Fatal("source-tagged body was omitted or rewritten")
+	}
+}
+
+func TestParentNavigationUsesPinnedTitlesForMissingModules(t *testing.T) {
+	doc := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 1, Language: "en", Version: "v1"}}
+	labels := &parentLabels{aliases: map[string]string{}, known: map[string]bool{}}
+	if err := prepareParentNavigation(&doc, labels, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, book := range []int{1, 2} {
+		titles, err := bookdocx.ModuleTitles(book, "en", "v1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(titles) == 0 {
+			t.Fatalf("book %d has no pinned module titles", book)
+		}
+		for code := range titles {
+			if !labels.known[code] {
+				t.Fatalf("book %d missing pinned title identity %s", book, code)
+			}
+		}
 	}
 }

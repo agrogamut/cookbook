@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,80 @@ import (
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
+
+func TestHeldSetUsesOneAuthoritativeHold(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		profile profile.Stored
+		held    bool
+	}{
+		{"no concern", profile.Stored{}, false},
+		{"recorded no", profile.Stored{Conditions: []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "No"}}}, false},
+		{"recorded yes", profile.Stored{Conditions: []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}}, true},
+		{"linked concern", profile.Stored{LinkedSwallowingConcern: true}, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			input := Set{Book2: Book2{MealSections: []MealSection{{Title: "recorded selection"}}}}
+			got := heldSet(test.profile, input)
+			if (got.Book1.RecipeHold != nil) != test.held || (got.Book2.RecipeHold != nil) != test.held {
+				t.Fatalf("book hold states disagree: book1=%v book2=%v", got.Book1.RecipeHold, got.Book2.RecipeHold)
+			}
+			if test.held && (len(got.Book2.MealSections) != 0 || got.Book1.RecipeHold.Message != models.SwallowingReviewMessage || got.Book2.RecipeHold.Message != models.SwallowingReviewMessage) {
+				t.Fatal("held set retained a recipe selection or lost the hold notice")
+			}
+			if !test.held && len(got.Book2.MealSections) != 1 {
+				t.Fatal("unheld set lost its recipe selection")
+			}
+			if !test.held && !reflect.DeepEqual(input, got) {
+				t.Fatal("unheld normalization changed the assembled set")
+			}
+			if !reflect.DeepEqual(got, heldSet(test.profile, got)) {
+				t.Fatal("hold normalization is not idempotent")
+			}
+		})
+	}
+}
+
+func TestHeldAssemblyRejectsExecutedWork(t *testing.T) {
+	hold := (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+	profileWithHold := profile.Stored{LinkedSwallowingConcern: true}
+	skipped := SelectionRun{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}
+	forged := skipped
+	forged.Result.Steps = append([]models.StepResult(nil), skipped.Result.Steps...)
+	forged.Result.Steps[0].Name = "unexpected"
+	extraStep := skipped
+	extraStep.Result.Steps = append(append([]models.StepResult(nil), skipped.Result.Steps...), models.StepResult{Execution: "ran"})
+	for _, test := range []struct {
+		name    string
+		profile profile.Stored
+		book1   Book1
+		book2   Book2
+		valid   bool
+	}{
+		{"ordinary", profile.Stored{}, Book1{}, Book2{}, true},
+		{"unheld with held result", profile.Stored{}, Book1{}, Book2{SelectionRuns: []SelectionRun{{Result: models.EngineResult{RecipeHold: hold}}}, MealSections: []MealSection{{Recipes: []RecipeCard{{RecipeID: "selected"}}}}}, false},
+		{"unheld with skipped selection", profile.Stored{}, Book1{}, Book2{SelectionRuns: []SelectionRun{{State: "selection_not_run_due_to_hold"}}, MealSections: []MealSection{{Recipes: []RecipeCard{{RecipeID: "selected"}}}}}, false},
+		{"unheld with skipped step", profile.Stored{}, Book1{}, Book2{SelectionRuns: []SelectionRun{{Result: models.EngineResult{Steps: []models.StepResult{{Execution: "not_run_due_to_hold"}}}}}}, false},
+		{"unheld with skipped fallback", profile.Stored{}, Book1{}, Book2{FallbackAttempts: []FallbackAttempt{{State: "not_run_due_to_hold"}}}, false},
+		{"held skipped", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{skipped}}, true},
+		{"missing hold", profileWithHold, Book1{}, Book2{}, false},
+		{"missing telemetry", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold}, false},
+		{"selection ran", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{{State: "ran_with_zero_candidates"}}}, false},
+		{"false skipped marker", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold}}}}, false},
+		{"forged step", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{forged}}, false},
+		{"extra step", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{extraStep}}, false},
+		{"fallback ran", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{skipped}, FallbackAttempts: []FallbackAttempt{{State: "no_match"}}}, false},
+		{"stale recipe chapter", profileWithHold, Book1{RecipeHold: hold}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{skipped}, MealSections: []MealSection{{Title: "stale"}}}, false},
+		{"stale recipe reference", profileWithHold, Book1{RecipeHold: hold, Sections: []Section{{BlockID: "B1-RECIPEINDEX-01"}}}, Book2{RecipeHold: hold, SelectionRuns: []SelectionRun{skipped}}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := validateHeldAssembly(test.profile, test.book1, test.book2)
+			if (err == nil) != test.valid {
+				t.Fatalf("valid=%t err=%v", test.valid, err)
+			}
+		})
+	}
+}
 
 func TestRecipeHoldRemovesStaleCardsAndBlankPlans(t *testing.T) {
 	s := storedProfileAged(36)
@@ -31,6 +106,7 @@ func TestRecipeHoldRemovesStaleCardsAndBlankPlans(t *testing.T) {
 				t.Fatal("held set retained recipe output")
 			}
 			n := NativeBindings(s, set)
+			pair := n.PairedReferenceExpectation()
 			if err := NativeIndices(context.Background(), nil, set, &n); err != nil {
 				t.Fatal(err)
 			}
@@ -40,7 +116,7 @@ func TestRecipeHoldRemovesStaleCardsAndBlankPlans(t *testing.T) {
 					t.Fatal(err)
 				}
 				var html bytes.Buffer
-				if err := RenderReaderHTML(&html, content, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+				if err := RenderReaderHTML(&html, content, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: req.Book, ExpectedLanguage: language, PairedReferences: &pair}); err != nil {
 					t.Fatal(err)
 				}
 				for _, bad := range []string{"STALE-RECIPE", "STALE-DISH", "STALE-WHY-FIT", "STALE-INDEX", "Dish (from Book 2)", "This week&#39;s plan"} {

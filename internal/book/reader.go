@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/bookmasters"
 )
 
 const ReaderLayoutVersion = "ruled-flow-v6"
@@ -25,6 +26,7 @@ type ReaderOptions struct {
 	Book1SourceContract Book1SourceContract
 	ExpectedBook        int
 	ExpectedLanguage    string
+	PairedReferences    *PairedReferenceExpectation `json:"-"`
 }
 
 type Book1SourceContract uint8
@@ -59,11 +61,58 @@ func validateReaderIdentity(book int, language string, options ReaderOptions) er
 	return nil
 }
 
+func validateReaderContext(options ReaderOptions) error {
+	current, err := book1FixedSourceRequired(options)
+	if err != nil || !current {
+		return err
+	}
+	if options.ExpectedLanguage == "" {
+		return fmt.Errorf("reader generation language is unavailable")
+	}
+	switch options.ExpectedBook {
+	case 1:
+		if options.Book1 == nil || options.Book1.Metadata.Language != options.ExpectedLanguage {
+			return fmt.Errorf("reader Book 1 generation metadata does not match its expected language")
+		}
+	case 2:
+		if options.Book2 == nil || options.Book2.Metadata.Language != options.ExpectedLanguage {
+			return fmt.Errorf("reader Book 2 generation metadata does not match its expected language")
+		}
+	default:
+		return fmt.Errorf("reader generation context has an unknown book")
+	}
+	return nil
+}
+
+func validateReaderMaster(content bookdocx.ReaderDocument, options ReaderOptions) error {
+	current, err := book1FixedSourceRequired(options)
+	if err != nil {
+		return err
+	}
+	if !current || options.ExpectedBook != 1 {
+		return nil
+	}
+	if content.Version != "v1" {
+		return fmt.Errorf("reader Book 1 source version is unavailable")
+	}
+	_, master, err := bookmasters.Read(options.ExpectedBook, options.ExpectedLanguage, "v1")
+	if err != nil {
+		return fmt.Errorf("reader Book 1 source master: %w", err)
+	}
+	if content.TemplateSHA256 != master.SHA256 {
+		return fmt.Errorf("reader Book 1 source master does not match")
+	}
+	return nil
+}
+
 type ReaderResult struct {
 	PreparedDocument *bookdocx.ReaderDocument `json:"-"`
 	bookdocx.Result
-	HTML          []byte
-	LayoutVersion string
+	HTML             []byte
+	LayoutVersion    string
+	DOCXAvailability ReaderDOCXAvailability
+	SourceDOCXSHA256 string
+	SourceDOCXBytes  int
 }
 
 type readerView struct {
@@ -107,11 +156,23 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if err := validateReaderIdentity(request.Book, request.Language, options); err != nil {
 		return ReaderResult{}, err
 	}
+	if err := validateReaderContext(options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validatePairedReferences(request.RecipeReferences, options); err != nil {
+		return ReaderResult{}, err
+	}
 	content, err := bookdocx.ReadContent(ctx, request)
 	if err != nil {
 		return ReaderResult{}, fmt.Errorf("reader content: %w", err)
 	}
 	if err := validateReaderIdentity(content.Book, content.Language, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateReaderMaster(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validatePairedReferences(content.RecipeReferences, options); err != nil {
 		return ReaderResult{}, err
 	}
 	if err := validateResponsiveSource(content, options); err != nil {
@@ -128,6 +189,9 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	}
 	content, err = PrepareParentReader(content, options)
 	if err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validatePairedReferences(content.RecipeReferences, options); err != nil {
 		return ReaderResult{}, err
 	}
 	var out bytes.Buffer
@@ -156,7 +220,11 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if len(pdf) > bookdocx.MaxPDFBytes {
 		return ReaderResult{}, fmt.Errorf("reader PDF exceeds size limit")
 	}
-	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, PreparedDocument: &content}, nil
+	availability, sourceHash, sourceBytes, err := applyReaderDOCXBoundary(&content)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, PreparedDocument: &content, DOCXAvailability: availability, SourceDOCXSHA256: sourceHash, SourceDOCXBytes: sourceBytes}, nil
 }
 
 func readerMetadata(book int, language string, options ReaderOptions) (Metadata, error) {
@@ -182,6 +250,15 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 	if err := validateReaderIdentity(content.Book, content.Language, options); err != nil {
 		return err
 	}
+	if err := validateReaderContext(options); err != nil {
+		return err
+	}
+	if err := validateReaderMaster(content, options); err != nil {
+		return err
+	}
+	if err := validatePairedReferences(content.RecipeReferences, options); err != nil {
+		return err
+	}
 	if err := validateResponsiveSource(content, options); err != nil {
 		return err
 	}
@@ -196,6 +273,9 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 	}
 	prepared, err := PrepareParentReader(content, options)
 	if err != nil {
+		return err
+	}
+	if err := validatePairedReferences(prepared.RecipeReferences, options); err != nil {
 		return err
 	}
 	return renderPreparedParentHTML(w, prepared, options)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
@@ -23,6 +24,52 @@ type RecipeIdentity struct {
 type RecipePairReference struct {
 	Identity RecipeIdentity           `json:"identity"`
 	Pointer  bookdocx.RecipeReference `json:"pointer"`
+}
+
+type PairedReferenceExpectation struct {
+	State      string                     `json:"state"`
+	Reason     string                     `json:"reason,omitempty"`
+	References []bookdocx.RecipeReference `json:"references,omitempty"`
+}
+
+func (n NativeSet) PairedReferenceExpectation() PairedReferenceExpectation {
+	out := n.pairedReferences
+	out.References = append([]bookdocx.RecipeReference(nil), out.References...)
+	return out
+}
+
+func validatePairedReferences(actual []bookdocx.RecipeReference, options ReaderOptions) error {
+	current, err := book1FixedSourceRequired(options)
+	if err != nil || !current {
+		return err
+	}
+	expected := options.PairedReferences
+	if expected == nil {
+		return fmt.Errorf("paired recipe reference outcome is unavailable")
+	}
+	held := options.Book1 != nil && options.Book1.RecipeHold != nil || options.Book2 != nil && options.Book2.RecipeHold != nil
+	switch expected.State {
+	case "held":
+		if !held || expected.Reason == "" || len(expected.References) != 0 {
+			return fmt.Errorf("paired recipe reference hold is inconsistent")
+		}
+	case "none_selected":
+		if held || expected.Reason == "" || len(expected.References) != 0 {
+			return fmt.Errorf("paired recipe reference outcome is inconsistent")
+		}
+	case "available":
+		if held || len(expected.References) == 0 {
+			return fmt.Errorf("paired recipe reference outcome is inconsistent")
+		}
+	case "unavailable":
+		return fmt.Errorf("paired recipe reference outcome is unavailable: %s", expected.Reason)
+	default:
+		return fmt.Errorf("paired recipe reference outcome is unknown")
+	}
+	if !slices.Equal(actual, expected.References) {
+		return fmt.Errorf("paired recipe references do not match the generation snapshot")
+	}
+	return nil
 }
 
 var numberedRecipeName = regexp.MustCompile(`(?:^|\s)#[0-9]+(?:\s|$)`)
@@ -121,21 +168,47 @@ func recipeReferenceLabel(meal, title string) string {
 }
 
 func bindRecipeReferences(n *NativeSet, set Set) {
+	n.pairedReferences = PairedReferenceExpectation{State: "unavailable", Reason: "The paired reference outcome is unavailable."}
 	for i := range n.Books {
 		n.Books[i].RecipeReferences = nil
 	}
-	if set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil || n.recipeHold != nil {
+	hold := set.Book1.RecipeHold
+	if hold == nil {
+		hold = set.Book2.RecipeHold
+	}
+	if hold == nil {
+		hold = n.recipeHold
+	}
+	if hold != nil {
+		n.pairedReferences = PairedReferenceExpectation{State: "held", Reason: hold.Message}
+		return
+	}
+	if hasHeldSelectionTrace(set.Book2) {
+		n.pairedReferences.Reason = "Selection hold telemetry conflicts with the assembled hold state."
 		return
 	}
 	if len(set.RecipeReferences) == 0 {
+		expected, omissions := buildRecipeReferences(set.Book2)
+		empty, reason := completedEmptyRecipeSelection(set.Book2)
+		switch {
+		case len(expected) != 0:
+			n.pairedReferences.Reason = "The selected recipe reference snapshot is unavailable."
+		case len(omissions) != 0:
+			n.pairedReferences.Reason = strings.Join(omissions, " ")
+		case empty:
+			n.pairedReferences = PairedReferenceExpectation{State: "none_selected", Reason: "No recipes appear in the generated book."}
+		default:
+			n.pairedReferences.Reason = reason
+		}
 		return
 	}
 	reject := func(reason string) {
+		n.pairedReferences = PairedReferenceExpectation{State: "unavailable", Reason: "Recipe pair references withheld: " + reason}
 		for i := range n.Omissions {
 			n.Omissions[i] = append(n.Omissions[i], "Recipe pair references withheld: "+reason)
 		}
 	}
-	expected, _ := buildRecipeReferences(set.Book2)
+	expected, omissions := buildRecipeReferences(set.Book2)
 	if !reflect.DeepEqual(set.RecipeReferences, expected) {
 		reject("selected recipe snapshot changed.")
 		return
@@ -161,4 +234,44 @@ func bindRecipeReferences(n *NativeSet, set Set) {
 	for i := range n.Books {
 		n.Books[i].RecipeReferences = append([]bookdocx.RecipeReference(nil), pointers...)
 	}
+	n.pairedReferences = PairedReferenceExpectation{State: "available", Reason: strings.Join(omissions, " "), References: append([]bookdocx.RecipeReference(nil), pointers...)}
+}
+
+func completedEmptyRecipeSelection(b Book2) (bool, string) {
+	if len(b.SelectionRuns) == 0 {
+		return false, "The recipe selection outcome is unavailable."
+	}
+	for _, run := range b.SelectionRuns {
+		if run.Result.RecipeHold != nil || run.State == "selection_not_run_due_to_hold" {
+			return false, "A recipe selection was skipped because of a hold."
+		}
+		if run.State == "ran_with_selected_ids" || len(run.Result.Recipes) != 0 {
+			return false, "Recipe selection returned candidates but no recipe cards are available."
+		}
+		if run.State != "ran_with_zero_candidates" || len(run.Result.Steps) == 0 {
+			return false, "The recipe selection outcome is incomplete."
+		}
+		last := run.Result.Steps[len(run.Result.Steps)-1]
+		if last.Step != 13 || last.Name != "Recipe count target" || last.Kind != "target" || last.Execution != "" || last.CandidatesIn < 0 || last.CandidatesOut != 0 {
+			return false, "The recipe selection outcome is incomplete or inconsistent."
+		}
+	}
+	for _, attempt := range b.FallbackAttempts {
+		switch {
+		case attempt.State == "error":
+			return false, "A recipe fallback reported an error."
+		case attempt.State == "returned_record":
+			return false, "A fallback returned a record but no recipe cards are available."
+		case attempt.RecipeID != "":
+			return false, "A recipe fallback recorded an identifier without a completed result."
+		case attempt.State != "no_match":
+			return false, "The recipe fallback outcome is unavailable."
+		}
+	}
+	for _, section := range b.MealSections {
+		if len(section.Recipes) != 0 {
+			return false, "Recipe cards are present but their references are unavailable."
+		}
+	}
+	return true, ""
 }

@@ -115,22 +115,30 @@ func TestSwallowingGuidanceRetainsProviderAndExactSource(t *testing.T) {
 	}
 }
 
-func swallowingReader(t *testing.T, selected bool) bookdocx.ReaderDocument {
+func swallowingReader(t *testing.T, selected bool) (bookdocx.ReaderDocument, ReaderOptions) {
 	t.Helper()
-	n := NativeBindings(profile.Stored{LinkedSwallowingConcern: selected}, swallowingSet())
+	s := profile.Stored{LinkedSwallowingConcern: selected}
+	set := swallowingSet()
+	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	if selected {
+		hold := (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+		set.Book2.SelectionRuns = []SelectionRun{{State: "selection_not_run_due_to_hold", Result: models.EngineResult{RecipeHold: hold, TargetReason: "Target not selected: recipe selection is on hold.", Steps: []models.StepResult{{Step: 3, Name: "Swallowing specialist review", Kind: "hard_filter", Execution: "not_run_due_to_hold", CandidatesIn: -1, CandidatesOut: -1, Note: hold.Message}}}}}
+	}
+	set = heldSet(s, set)
+	n := NativeBindings(s, set)
+	pair := n.PairedReferenceExpectation()
 	d, err := bookdocx.ReadContent(context.Background(), n.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	return d
+	return d, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
 }
 
 func TestSwallowingGuidanceActualReaderContent(t *testing.T) {
 	for _, selected := range []bool{false, true} {
-		d := swallowingReader(t, selected)
+		d, opts := swallowingReader(t, selected)
 		var out bytes.Buffer
-		set := swallowingSet()
-		if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1}); err != nil {
+		if err := RenderReaderHTML(&out, d, opts); err != nil {
 			t.Fatal(err)
 		}
 		nodes := compactHTMLNodes(t, out.String(), func(n *html.Node) bool {
@@ -199,7 +207,7 @@ func TestSwallowingGuidanceRejectsSourceDrift(t *testing.T) {
 		{"destination", func(_ *bookdocx.ReaderDocument, m *bookdocx.ReaderModule) { m.Code = "B1-54" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			d := swallowingReader(t, true)
+			d, opts := swallowingReader(t, true)
 			for _, node := range d.Nodes {
 				if node.Module != nil && node.Module.Code == "B1-08" {
 					tc.edit(&d, node.Module)
@@ -207,8 +215,7 @@ func TestSwallowingGuidanceRejectsSourceDrift(t *testing.T) {
 				}
 			}
 			var out bytes.Buffer
-			set := swallowingSet()
-			if err := RenderReaderHTML(&out, d, ReaderOptions{Book1: &set.Book1}); err == nil || out.Len() != 0 {
+			if err := RenderReaderHTML(&out, d, opts); err == nil || out.Len() != 0 {
 				t.Fatal("changed source produced a parent document")
 			}
 		})

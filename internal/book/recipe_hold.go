@@ -12,6 +12,52 @@ import (
 	"github.com/madamgy/recipie/internal/profile"
 )
 
+func validateHeldAssembly(s profile.Stored, b1 Book1, b2 Book2) error {
+	if !s.HasRecordedSwallowingConcern() && b1.RecipeHold == nil && b2.RecipeHold == nil {
+		if hasHeldSelectionTrace(b2) {
+			return fmt.Errorf("book: selection hold telemetry conflicts with the assembled hold state")
+		}
+		return nil
+	}
+	canonical := (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold()
+	if b1.RecipeHold == nil || b2.RecipeHold == nil || *b1.RecipeHold != *canonical || *b2.RecipeHold != *canonical || len(b2.SelectionRuns) != 1 || len(b2.FallbackAttempts) != 0 || len(b2.MealSections) != 0 || b2.RotationPlan != nil {
+		return fmt.Errorf("book: held assembly has inconsistent selection or fallback telemetry")
+	}
+	run := b2.SelectionRuns[0]
+	if run.MealCategoryID != "" || run.State != "selection_not_run_due_to_hold" || run.Result.RecipeHold == nil || *run.Result.RecipeHold != *canonical || len(run.Result.Recipes) != 0 || run.Result.ActiveTarget != "" || run.Result.TargetReason != "Target not selected: recipe selection is on hold." || len(run.Result.Steps) != 1 {
+		return fmt.Errorf("book: held assembly has inconsistent selection or fallback telemetry")
+	}
+	step := run.Result.Steps[0]
+	if step.Step != 3 || step.Name != "Swallowing specialist review" || step.Kind != "hard_filter" || step.Execution != "not_run_due_to_hold" || step.CandidatesIn != -1 || step.CandidatesOut != -1 || step.Note != canonical.Message {
+		return fmt.Errorf("book: held assembly has inconsistent selection or fallback telemetry")
+	}
+	for _, section := range b1.Sections {
+		if section.BlockID == "B1-WHYFIT-01" || section.BlockID == "B1-RECIPEINDEX-01" || len(section.WeeklyMealPlan) != 0 || len(section.RecipeLinkIndex) != 0 {
+			return fmt.Errorf("book: held assembly contains a recipe plan or reference")
+		}
+	}
+	return nil
+}
+
+func hasHeldSelectionTrace(b Book2) bool {
+	for _, run := range b.SelectionRuns {
+		if run.Result.RecipeHold != nil || run.State == "selection_not_run_due_to_hold" {
+			return true
+		}
+		for _, step := range run.Result.Steps {
+			if step.Execution == "not_run_due_to_hold" {
+				return true
+			}
+		}
+	}
+	for _, attempt := range b.FallbackAttempts {
+		if attempt.State == "not_run_due_to_hold" {
+			return true
+		}
+	}
+	return false
+}
+
 func heldSet(s profile.Stored, set Set) Set {
 	hold := set.Book1.RecipeHold
 	if hold == nil {

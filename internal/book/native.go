@@ -13,11 +13,12 @@ import (
 )
 
 type NativeSet struct {
-	recipeHold    *models.RecipeHold
-	Books         [2]bookdocx.Request
-	Omissions     [2][]string
-	SourceLocales map[string]*casesource.Locale
-	fallback      *nativeFallbackContext
+	recipeHold       *models.RecipeHold
+	pairedReferences PairedReferenceExpectation
+	Books            [2]bookdocx.Request
+	Omissions        [2][]string
+	SourceLocales    map[string]*casesource.Locale
+	fallback         *nativeFallbackContext
 }
 
 func nativeText(text string) bookdocx.Block {

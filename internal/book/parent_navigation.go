@@ -7,17 +7,23 @@ import (
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
-func prepareParentNavigation(content *bookdocx.ReaderDocument, labels *parentLabels) error {
+func prepareParentNavigation(content *bookdocx.ReaderDocument, labels *parentLabels, current bool) error {
 	if content.Version != "" {
 		if content.Book != 1 && content.Book != 2 {
 			return fmt.Errorf("parent navigation requires book 1 or 2")
 		}
-		titles, err := bookdocx.ModuleTitles(3-content.Book, content.Language, content.Version)
-		if err != nil {
-			return fmt.Errorf("parent paired navigation titles: %w", err)
+		books := []int{3 - content.Book}
+		if current {
+			books = append(books, content.Book)
 		}
-		for code, title := range titles {
-			labels.add(code, title)
+		for _, book := range books {
+			titles, err := bookdocx.ModuleTitles(book, content.Language, content.Version)
+			if err != nil {
+				return fmt.Errorf("parent navigation titles: %w", err)
+			}
+			for code, title := range titles {
+				labels.add(code, title)
+			}
 		}
 	}
 	for i := range content.Nodes {

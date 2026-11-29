@@ -57,6 +57,9 @@ func AssembleSet(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, asOf
 	if err != nil {
 		return Set{}, fmt.Errorf("book2: %w", err)
 	}
+	if err := validateHeldAssembly(s, b1, b2); err != nil {
+		return Set{}, err
+	}
 
 	// The Recipe Link Index only exists here, in AssembleSet, and nowhere inside
 	// AssembleBook1 itself: it cross-references a real Book 2, which a standalone
@@ -91,7 +94,7 @@ func AssembleSet(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, asOf
 	references, referenceOmissions := buildRecipeReferences(b2)
 	shared = append(shared, referenceOmissions...)
 
-	return Set{
+	return heldSet(s, Set{
 		ChildID:          s.ChildID,
 		AsOf:             asOf,
 		Book1:            b1,
@@ -100,7 +103,7 @@ func AssembleSet(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, asOf
 		ProfileOmissions: shared,
 		Book1Omissions:   only1,
 		Book2Omissions:   only2,
-	}, nil
+	}), nil
 }
 
 // partitionOmissions splits two books' omission lists into the ones both reported and the

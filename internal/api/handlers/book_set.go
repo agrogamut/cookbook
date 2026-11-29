@@ -102,12 +102,13 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 		ProfileOmissions: set.ProfileOmissions,
 		Book1Omissions:   append(set.Book1Omissions, bindings.Omissions[0]...),
 		Book2Omissions:   append(set.Book2Omissions, bindings.Omissions[1]...)}
+	pairReferences := bindings.PairedReferenceExpectation()
 	for i, request := range bindings.Books {
 		language := set.Book1.Metadata.Language
 		if i == 1 {
 			language = set.Book2.Metadata.Language
 		}
-		result, err := h.reader(ctx, request, book.ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: i + 1, ExpectedLanguage: language})
+		result, err := h.reader(ctx, request, book.ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: i + 1, ExpectedLanguage: language, PairedReferences: &pairReferences})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, fmt.Sprintf("book%d reader render failed: %v", i+1, err))
 			return bookSetResponse{}, book.Set{}, false

@@ -52,7 +52,11 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 	if err := prepareParentHeldContext(&out); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
-	if err := prepareParentNavigation(&out, labels); err != nil {
+	current, err := book1FixedSourceRequired(options)
+	if err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
+	if err := prepareParentNavigation(&out, labels, current); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
 	for _, node := range out.Nodes {
