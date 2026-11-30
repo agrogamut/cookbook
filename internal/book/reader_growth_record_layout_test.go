@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -136,9 +137,10 @@ func assertGrowthRecordWritingSpace(t *testing.T, doc bookdocx.ReaderDocument, c
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	var metrics struct {
-		Fields, Rows                           int
-		MinRowHeight, MinFieldHeight, RowWidth float64
-		Overflow                               bool
+		Fields, Rows                                          int
+		MinRowHeight, MinFieldHeight, RowWidth                float64
+		RecordFont, DataFont, OtherWidthFont, OtherModuleFont float64
+		Overflow                                              bool
 	}
 	err = chromedp.Run(ctx,
 		emulation.SetEmulatedMedia().WithMedia("print"),
@@ -154,7 +156,20 @@ func assertGrowthRecordWritingSpace(t *testing.T, doc bookdocx.ReaderDocument, c
 		chromedp.Evaluate(`(() => {
 const table = document.querySelector('[data-module="`+code+`"] .reader-writing');
 const rows = [...table.tBodies[0].rows], fields = [...table.querySelectorAll('.write-line')];
-return {Fields:fields.length, Rows:rows.length,
+const recordFont = parseFloat(getComputedStyle(table.tHead.rows[0].cells[0]).fontSize);
+const dataFont = parseFloat(getComputedStyle(rows[0].cells[0]).fontSize);
+const widthControl = table.cloneNode(true);
+widthControl.querySelector('col').style.width = '15%';
+table.parentElement.append(widthControl);
+const otherWidthFont = parseFloat(getComputedStyle(widthControl.tHead.rows[0].cells[0]).fontSize);
+widthControl.remove();
+const moduleControl = table.closest('[data-module]').cloneNode(true);
+moduleControl.dataset.module = 'B1-08';
+table.closest('[data-module]').after(moduleControl);
+const otherModuleFont = parseFloat(getComputedStyle(moduleControl.querySelector('.reader-writing th')).fontSize);
+moduleControl.remove();
+return {Fields:fields.length, Rows:rows.length, RecordFont:recordFont, DataFont:dataFont,
+ OtherWidthFont:otherWidthFont, OtherModuleFont:otherModuleFont,
  MinRowHeight:Math.min(...rows.map(r=>r.getBoundingClientRect().height)),
  MinFieldHeight:Math.min(...fields.map(f=>f.getBoundingClientRect().height)),
  RowWidth:[...rows.at(-1).querySelectorAll('.write-line')].reduce((n,f)=>n+f.getBoundingClientRect().width,0),
@@ -166,5 +181,72 @@ return {Fields:fields.length, Rows:rows.length,
 	}
 	if metrics.Fields != 35 || metrics.Rows != 6 || metrics.MinRowHeight < 7.4*96/25.4-.1 || metrics.MinFieldHeight < 5*96/25.4-.1 || metrics.RowWidth < 149*96/25.4-.1 || metrics.Overflow {
 		t.Fatalf("growth writing space changed: %+v", metrics)
+	}
+	if metrics.RecordFont < 11.0*96/72-.1 || metrics.RecordFont > 11.0*96/72+.1 || metrics.DataFont < 11.0*96/72-.1 || metrics.DataFont > 11.0*96/72+.1 || metrics.OtherWidthFont <= metrics.RecordFont || metrics.OtherModuleFont <= metrics.RecordFont {
+		t.Fatalf("growth record font scope changed: %+v", metrics)
+	}
+}
+
+func TestReaderGrowthLongRecordNative(t *testing.T) {
+	defer ShutdownBrowser()
+	var sentences []string
+	for i := 1; i <= 100; i++ {
+		sentences = append(sentences, fmt.Sprintf("Synthetic observation record %03d.", i))
+	}
+	want := strings.Join(sentences, " ")
+	section := Section{BlockID: "B1-003", TemplateID: "B1-GROWTH-01", Growth: []GrowthRow{{
+		MeasuredOn: "2026-11-23", Interpretation: want,
+	}}}
+	before, _ := json.Marshal(section)
+	var body strings.Builder
+	readerBlocks(&body, nativeSectionRows(section), "B1-09", readerTestLocale(t, "en"))
+	if !strings.Contains(body.String(), "reader-field-value") || strings.Count(body.String(), `class="write-line"`) != 26 {
+		t.Fatal("long record or blank writing fields changed")
+	}
+	pdf, pages := readerNativePDF(t, "en", `<section class="reader-module" data-module="B1-09"><table class="reader-context"><tbody>`+body.String()+`</tbody></table></section>`)
+	if len(pages) < 2 {
+		t.Fatal("long record did not exercise page continuation")
+	}
+	var text strings.Builder
+	notePages := 0
+	for _, page := range pages {
+		inNote := false
+		previous := ""
+		for _, line := range strings.Split(page, "\n") {
+			label := strings.TrimSpace(line)
+			if label == "" {
+				continue
+			}
+			if label == "Recorded note" {
+				if previous != "1. 2026-11-23" {
+					t.Fatal("long record continuation lost its date")
+				}
+				inNote = true
+				notePages++
+				continue
+			}
+			if inNote && (label == "1. 2026-11-23" || label == "Measured by") {
+				break
+			}
+			if inNote {
+				text.WriteString(line)
+				text.WriteByte(' ')
+			}
+			previous = label
+		}
+	}
+	if notePages < 2 || strings.Join(strings.Fields(text.String()), " ") != want {
+		t.Fatal("long record text was lost or duplicated")
+	}
+	for _, page := range pageBoxes(t, pdf) {
+		for _, word := range page.Words {
+			if word.XMin < 20*72/25.4-1 || word.XMax > 190*72/25.4+1 || word.YMin < 22*72/25.4-2 || word.YMax > 277*72/25.4+1 {
+				t.Errorf("long record text outside page margins: %q", word.Text)
+			}
+		}
+	}
+	after, _ := json.Marshal(section)
+	if !bytes.Equal(before, after) {
+		t.Fatal("layout changed the source record")
 	}
 }
