@@ -7,5 +7,7 @@
 .book1-sleep-source .sleep-table tr { break-inside: avoid; }
 .book1-sleep-source .sleep-table[data-sleep-table="80"] th,
 .book1-sleep-source .sleep-table[data-sleep-table="80"] td { font-size: 8.5pt; letter-spacing: normal; padding: 1.5mm; }
+.book1-sleep-source[data-sleep-module="B1-47"] .sleep-table[data-sleep-table="75"] th { width: 18%; letter-spacing: normal; }
+.book1-sleep-source[data-sleep-module="B1-47"] .sleep-table[data-sleep-table="75"] th:last-child { width: 28%; }
 .book1-sleep-source .write-line { display: block; height: 6mm; min-width: 0; border-bottom: 0.2mm solid #999; }
-.book1-sleep-source .sleep-warning { border-left: 1mm solid #555; padding: 2mm 3mm; margin: 3mm 0; break-inside: avoid; }
+.book1-sleep-source .sleep-warning { padding: 0; margin: 3mm 0; break-inside: avoid; }

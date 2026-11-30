@@ -148,7 +148,7 @@ var readerTemplateCopyKeys = map[string][]string{
 	"templates/book1/cover.html": strings.Fields("growth_kicker growth_cover_summary date_of_birth age_at_generation section_count_label section_count_unit"),
 	"templates/book1/end.html":   strings.Fields("about_copy version_generation generation_date"),
 	"templates/book2/cover.html": strings.Fields("recipe_kicker recipes_for age_at_generation food_practice not_recorded recipe_count_label"),
-	"templates/book2/end.html":   strings.Fields("about_copy sources_version book_label generated_label"),
+	"templates/book2/end.html":   strings.Fields("about_copy book_label generated_label"),
 }
 
 func readerCopyTemplate(path string, source []byte) (string, error) {

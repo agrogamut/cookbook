@@ -1360,6 +1360,10 @@ td .write-line, th .write-line { min-width: 0; width: 100%; }
   break-inside: avoid;
   max-width: none;
 }
+.recipe .safety-band { border: 0; background: transparent; padding: 0; }
+.book2-profile .note.warning { border: 0; background: transparent; padding: 0; }
+.oral-source:is([data-module="B1-44"], [data-module="B1-46"]) .oral-warning,
+.dental-source:is([data-module="B1-42"], [data-module="B1-45"]) .dental-warning { border: 0; padding-left: 0; }
 .safety-band .label { color: var(--warning-strong); margin-right: 2mm; }
 
 .chosen {

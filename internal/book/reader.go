@@ -27,6 +27,7 @@ type ReaderOptions struct {
 	ExpectedBook        int
 	ExpectedLanguage    string
 	PairedReferences    *PairedReferenceExpectation `json:"-"`
+	Book2Signoff        *Book2SignoffExpectation    `json:"-"`
 }
 
 type Book1SourceContract uint8
@@ -159,6 +160,11 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	}
 	if err := validateReaderContext(options); err != nil {
 		return ReaderResult{}, err
+	}
+	if request.Book == 1 {
+		if err := validateParentOpeningSources(options.Book1, options.Book1SourceContract != Book1SourceLegacyUnbound); err != nil {
+			return ReaderResult{}, err
+		}
 	}
 	if err := validatePairedReferences(request.RecipeReferences, options); err != nil {
 		return ReaderResult{}, err
@@ -315,6 +321,11 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 	}
 	if err := validateReaderContext(options); err != nil {
 		return err
+	}
+	if content.Book == 1 {
+		if err := validateParentOpeningSources(options.Book1, options.Book1SourceContract != Book1SourceLegacyUnbound); err != nil {
+			return err
+		}
 	}
 	if err := validateReaderMaster(content, options); err != nil {
 		return err
@@ -492,7 +503,7 @@ func renderReaderDocument(w io.Writer, content bookdocx.ReaderDocument, options 
 	if _, err = t.ParseFS(templateFS, "templates/reader.html"); err != nil {
 		return err
 	}
-	view := readerView{Options: options, Cover: readerCover(content, options), Content: readerBody(content, copy), Book: content.Book, LayoutVersion: ReaderLayoutVersion}
+	view := readerView{Options: options, Cover: readerCover(content, options), Content: readerBody(content, copy, options), Book: content.Book, LayoutVersion: ReaderLayoutVersion}
 	bookClass := fmt.Sprintf("book%d", content.Book)
 	name := ""
 	if content.Book == 1 && options.Book1 != nil {
@@ -550,7 +561,7 @@ func readerRuns(p bookdocx.Paragraph) string {
 	return out.String()
 }
 
-func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML {
+func readerBody(d bookdocx.ReaderDocument, copy map[string]string, readerOptions ...ReaderOptions) template.HTML {
 	context := readerBlockContext{language: d.Language, recipes: map[string]bool{}, recipeTitles: map[string]string{}}
 	for _, node := range d.Nodes {
 		if node.Module != nil {
@@ -640,6 +651,20 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 			readerFixedTable(&out, *t, nil)
 		}
 		if m := n.Module; m != nil {
+			blocks := m.Content.Blocks
+			if d.Book == 2 && m.Code == "B2-56" {
+				start := -1
+				for j, block := range blocks {
+					if block.Role == "signoff-heading" {
+						start = j
+						break
+					}
+				}
+				if start < 0 {
+					continue
+				}
+				blocks = blocks[start:]
+			}
 			if readerFixedMealtimeModule(&out, *m, copy, context) {
 				continue
 			}
@@ -676,11 +701,25 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 				title.WriteString(readerRuns(p.Paragraph))
 			}
 			heading := "<span" + readerSlotAttributes(m.Code+".title", "module-title") + ">" + title.String() + "</span>"
+			if d.Book == 2 && m.Code == "B2-56" {
+				heading = map[string]string{"en": "Sign-off", "bn": "স্বাক্ষর", "hi": "हस्ताक्षर"}[d.Language]
+			}
 			if pairIndex && len(fixedGuidanceParts(m.Content.Blocks)) == 0 {
 				heading = "Recipe links"
 			}
 			out.WriteString(`<section class="reader-module" data-module="` + html.EscapeString(m.Code) + `"` + readerSlotAttributes(m.Code, "module") + `>`)
-			fmt.Fprintf(&out, `<table class="reader-context reader-module-context"><thead><tr><th><h3>%s</h3></th></tr></thead><tbody%s>`, heading, readerSlotAttributes(m.Code+".output.blocks", "module-output"))
+			subject := ""
+			tableClass := ""
+			if d.Book == 2 && m.Code == "B2-56" {
+				tableClass = " reader-signoff-context"
+			}
+			if d.Book == 2 && m.Code == "B2-56" && len(readerOptions) > 0 && readerOptions[0].Book2 != nil {
+				name := readerOptions[0].Book2.Child.DisplayName
+				if name != "" {
+					subject = "<p>" + html.EscapeString(name) + "</p>"
+				}
+			}
+			fmt.Fprintf(&out, `<table class="reader-context reader-module-context%s"><thead><tr><th><h3>%s</h3>%s</th></tr></thead><tbody%s>`, tableClass, heading, subject, readerSlotAttributes(m.Code+".output.blocks", "module-output"))
 			if m.Content.Gap != "" {
 				readerRow(&out, "<p"+readerSlotAttributes(m.Code+".output.gap", "gap")+">"+html.EscapeString(m.Content.Gap)+"</p>")
 			}
@@ -691,7 +730,7 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 				}
 				readerPairIndex(&out, d.RecipeReferences)
 			} else {
-				readerBlocks(&out, m.Content.Blocks, m.Code, copy, context)
+				readerBlocks(&out, blocks, m.Code, copy, context)
 			}
 			out.WriteString("</tbody></table>")
 			for entryIndex, e := range m.Content.Entries {
@@ -726,6 +765,9 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string) template.HTML
 func readerFixedTable(out *strings.Builder, table bookdocx.ReaderTable, context []bookdocx.ReaderNode) {
 	rows := func(rows []bookdocx.ReaderRow) {
 		for _, row := range rows {
+			if readerOmittedProvenanceRow(row) {
+				continue
+			}
 			out.WriteString("<tr>")
 			for _, cell := range row.Cells {
 				out.WriteString("<td>")
@@ -761,6 +803,17 @@ func readerFixedTable(out *strings.Builder, table bookdocx.ReaderTable, context 
 	}
 	rows(body)
 	out.WriteString("</tbody></table>")
+}
+
+func readerOmittedProvenanceRow(row bookdocx.ReaderRow) bool {
+	for _, language := range []string{"en", "bn", "hi"} {
+		if language != "en" && len(row.Cells) == 2 && len(row.Cells[0]) == 1 && len(row.Cells[1]) == 1 &&
+			row.Cells[0][0].SourceSlot == "master/book2/"+language+"/v1/t12/r6/c1/p1" &&
+			readerRuns(row.Cells[0][0].Paragraph) == "" && readerRuns(row.Cells[1][0].Paragraph) == "" {
+			return true
+		}
+	}
+	return false
 }
 
 func readerSlotAttributes(slot, region string) string {
@@ -846,6 +899,10 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 			continue
 		}
 		if b.Role == "intro-heading" {
+			if code == "B1-62" && b.Paragraph != nil && strings.TrimSpace(parentBook2Runs(b.Paragraph.Runs)) == ":" && i+2 < len(blocks) && blocks[i+1].Role == "intro-body" && blocks[i+1].Paragraph != nil && parentBook2Runs(blocks[i+1].Paragraph.Runs) == "" && blocks[i+2].Role == "intro-body" && blocks[i+2].Paragraph != nil && parentBook2Runs(blocks[i+2].Paragraph.Runs) == "" {
+				i += 2
+				continue
+			}
 			var paragraphs []bookdocx.Paragraph
 			for i+1 < len(blocks) && blocks[i+1].Role == "intro-body" {
 				i++
@@ -882,6 +939,9 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 		if b.Role == "safety-record" {
 			row := append(append([]string(nil), b.Table.Rows[0]...), b.Table.Rows[1]...)
 			headers := []string{"Safety practice", "Area", "Rule", "Status", "Evidence title", "Evidence authority", "Evidence year", "Source URL"}
+			if code == "B2-07" && len(row) == len(headers) {
+				row, headers = row[:4], headers[:4]
+			}
 			readerRow(out, readerDetailedRecord(headers, row))
 			continue
 		}
@@ -936,9 +996,49 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 			readerRow(out, fmt.Sprintf(`<figure class="reader-upload"><img src="%s" alt="%s" style="%s"></figure>`, html.EscapeString(uri), html.EscapeString(img.Alt), limits))
 		}
 		if b.Table != nil {
-			readerRow(out, readerTable(*b.Table))
+			table := *b.Table
+			if code == "B1-01" || code == "B2-01" {
+				table.Rows = append([][]string(nil), table.Rows...)
+				for row, cells := range table.Rows {
+					if len(cells) == 2 && (cells[0] == "Recorded language" || code == "B1-01" && cells[0] == "Language") {
+						if label := map[string]string{"en": "English", "bn": "বাংলা", "hi": "हिन्दी"}[cells[1]]; label != "" {
+							table.Rows[row] = []string{cells[0], label}
+						}
+					}
+				}
+			}
+			if comparison, ok := readerStageComparison(table, code); ok {
+				readerRow(out, comparison)
+			} else {
+				readerRow(out, readerTable(table))
+			}
 		}
 	}
+}
+
+func readerStageComparison(table bookdocx.Table, code string) (string, bool) {
+	if (code != "B1-08" && code != "B1-26" && code != "B1-27") || !table.Header || table.Writable || len(table.Rows) < 2 {
+		return "", false
+	}
+	headers := []string{"Stage", "Age", "Meals", "Texture", "Self-feeding", "Variety"}
+	if len(table.Rows[0]) != len(headers) {
+		return "", false
+	}
+	for i := range headers {
+		if table.Rows[0][i] != headers[i] {
+			return "", false
+		}
+	}
+	var out strings.Builder
+	out.WriteString(`<div class="reader-stage-comparison">`)
+	for _, row := range table.Rows[1:] {
+		if len(row) != len(headers) {
+			return "", false
+		}
+		out.WriteString(readerDetailedRecord(headers, row))
+	}
+	out.WriteString(`</div>`)
+	return out.String(), true
 }
 
 func readerIntro(heading, body bookdocx.Paragraph) string {

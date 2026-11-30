@@ -28,7 +28,7 @@ func sleepFixture(age int, held bool) (profile.Stored, Set) {
 	asOf := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
 	s := profile.Stored{DisplayName: "Synthetic sleep form", DateOfBirth: asOf.AddDate(0, -age, 0), LanguageID: "en", LinkedSwallowingConcern: held}
 	set := Set{AsOf: asOf, Book1: Book1{Metadata: Metadata{Language: "en"}, Child: ChildSummary{AgeMonths: age}, Sections: []Section{
-		{BlockID: "B1-025", TemplateID: "B1-DAILY-01", Title: "Sleep & Routine", Part: "K", Domains: []DailyDomain{{Domain: "Sleep routine", Reference: "Existing provider sleep reference.", RedFlag: "Existing provider sleep warning.", AgeContext: "Provider age context retained."}}},
+		{BlockID: "B1-025", TemplateID: "B1-DAILY-01", Title: "Sleep & Routine", Subtitle: "Sleep habits and sleep-quality monitoring", Purpose: "Support healthy daily routine and identify sleep concerns affecting growth, behaviour or feeding", Covers: []string{"Bedtime/wake routine", "naps when age-relevant", "sleep environment", "screen-before-bed habit", "night waking", "snoring/mouth breathing and daytime sleepiness"}, Part: "K", Domains: []DailyDomain{{Domain: "Sleep routine", Reference: "Existing provider sleep reference.", RedFlag: "Existing provider sleep warning.", AgeContext: "Provider age context retained."}}},
 	}}, Book2: Book2{Metadata: Metadata{Language: "en"}}}
 	set = heldSet(s, set)
 	if held {

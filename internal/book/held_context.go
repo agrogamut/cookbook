@@ -29,6 +29,30 @@ func heldStageScope(stage *AgeStage) string {
 }
 
 func parentSectionContext(s Section) Section {
+	if s.BlockID == "B1-001" && s.Purpose == "Create child's personalized opening profile" &&
+		strings.Join(s.Covers, "\x00") == "Child name\x00DOB\x00age\x00sex\x00location\x00language\x00family food pattern\x00school/activity context" {
+		s.Purpose, s.Covers = "", nil
+	}
+	if s.BlockID == "B1-002" && s.Purpose == "Translate consultation into measurable goals" &&
+		strings.Join(s.Covers, "\x00") == "Top 3\u20135 goals\x00priority problems\x00follow-up date\x00who approved the plan" {
+		s.Purpose, s.Covers = "", nil
+	}
+	if s.BlockID == "B1-007" && s.Subtitle == "Responsive feeding" && s.Purpose == "Guide HOW parents feed, not just what" &&
+		strings.Join(s.Covers, "\x00") == "Hunger/satiety cues\x00low-pressure feeding\x00repeated exposure\x00family mealtime approach" {
+		s.Purpose = ""
+	}
+	if s.BlockID == "B1-013" && s.Subtitle == "What to monitor now" && s.Purpose == "Place age-relevant monitoring beside reference/normal parameter" &&
+		strings.Join(s.Covers, "\x00") == "Age-specific table: domain/parameter\x00reference expectation\x00child's actual\x00parent note\x00when concerning" {
+		s.Purpose, s.Covers = "", nil
+	}
+	if s.BlockID == "B1-025" && s.Subtitle == "Sleep habits and sleep-quality monitoring" && s.Purpose == "Support healthy daily routine and identify sleep concerns affecting growth, behaviour or feeding" &&
+		strings.Join(s.Covers, "\x00") == "Bedtime/wake routine\x00naps when age-relevant\x00sleep environment\x00screen-before-bed habit\x00night waking\x00snoring/mouth breathing and daytime sleepiness" {
+		s.Purpose = ""
+	}
+	if s.BlockID == "B1-022" && s.Subtitle == "Evidence/version page" && s.Purpose == "Make commercial book auditable" &&
+		strings.Join(s.Covers, "\x00") == "Guideline/version list\x00generation date\x00reviewer names/roles\x00limitations\x00emergency disclaimer" {
+		s.Subtitle, s.Purpose, s.Covers = "", "", nil
+	}
 	if s.BlockID == "B1-DATAQUALITY-01" && s.Purpose == "What this book actually has on file for this child, checked against the stored record rather than assumed." {
 		s.Purpose = "Information included in the profile used to generate this copy."
 	}
@@ -40,6 +64,44 @@ func parentSectionContext(s Section) Section {
 		}
 	}
 	return s
+}
+
+func validateParentOpeningSources(book *Book1, required bool) error {
+	if book == nil {
+		return nil
+	}
+	for _, section := range book.Sections {
+		if !required && section.Purpose == "" && len(section.Covers) == 0 && (section.BlockID != "B1-022" || section.Subtitle == "") {
+			continue
+		}
+		switch section.BlockID {
+		case "B1-001":
+			if section.Purpose != "Create child's personalized opening profile" || strings.Join(section.Covers, "\x00") != "Child name\x00DOB\x00age\x00sex\x00location\x00language\x00family food pattern\x00school/activity context" {
+				return fmt.Errorf("Book 1 opening profile source is unavailable or changed")
+			}
+		case "B1-002":
+			if section.Purpose != "Translate consultation into measurable goals" || strings.Join(section.Covers, "\x00") != "Top 3\u20135 goals\x00priority problems\x00follow-up date\x00who approved the plan" {
+				return fmt.Errorf("Book 1 consultation source is unavailable or changed")
+			}
+		case "B1-007":
+			if section.Subtitle != "Responsive feeding" || section.Purpose != "Guide HOW parents feed, not just what" || strings.Join(section.Covers, "\x00") != "Hunger/satiety cues\x00low-pressure feeding\x00repeated exposure\x00family mealtime approach" {
+				return fmt.Errorf("Book 1 feeding approach source is unavailable or changed")
+			}
+		case "B1-013":
+			if section.Subtitle != "What to monitor now" || section.Purpose != "Place age-relevant monitoring beside reference/normal parameter" || strings.Join(section.Covers, "\x00") != "Age-specific table: domain/parameter\x00reference expectation\x00child's actual\x00parent note\x00when concerning" {
+				return fmt.Errorf("Book 1 monitoring outline source is unavailable or changed")
+			}
+		case "B1-025":
+			if section.Subtitle != "Sleep habits and sleep-quality monitoring" || section.Purpose != "Support healthy daily routine and identify sleep concerns affecting growth, behaviour or feeding" || strings.Join(section.Covers, "\x00") != "Bedtime/wake routine\x00naps when age-relevant\x00sleep environment\x00screen-before-bed habit\x00night waking\x00snoring/mouth breathing and daytime sleepiness" {
+				return fmt.Errorf("Book 1 sleep outline source is unavailable or changed")
+			}
+		case "B1-022":
+			if section.Subtitle != "Evidence/version page" || section.Purpose != "Make commercial book auditable" || strings.Join(section.Covers, "\x00") != "Guideline/version list\x00generation date\x00reviewer names/roles\x00limitations\x00emergency disclaimer" {
+				return fmt.Errorf("Book 1 reference outline source is unavailable or changed")
+			}
+		}
+	}
+	return nil
 }
 
 func nativeHeldSection(s Section, blocks []bookdocx.Block) []bookdocx.Block {

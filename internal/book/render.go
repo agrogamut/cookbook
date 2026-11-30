@@ -115,6 +115,9 @@ func RenderHTMLWithBook1SourceContract(w io.Writer, kind Kind, meta Metadata, da
 		if required && (book == nil || meta.Language == "" || book.Metadata.Language != meta.Language) {
 			return fmt.Errorf("book: Book 1 generation metadata does not match its expected language")
 		}
+		if err := validateParentOpeningSources(book, required); err != nil {
+			return err
+		}
 	}
 	if err := validateLegacyObservationSources(data, required); err != nil {
 		return err

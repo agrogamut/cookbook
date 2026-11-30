@@ -73,6 +73,17 @@ func heldContextFixture(t *testing.T) (profile.Stored, Set) {
 		other.Subtitle = ""
 		other.Purpose = ""
 		other.Covers = nil
+		if other.BlockID == "B1-007" {
+			fields := make([]string, 4)
+			for i, column := range []string{"C", "D", "H", "I"} {
+				value, err := f.GetCellValue("Book 1 Content Master", column+"11")
+				if err != nil {
+					t.Fatal(err)
+				}
+				fields[i] = value
+			}
+			other.Title, other.Subtitle, other.Purpose, other.Covers = fields[0], fields[1], fields[2], splitDeclared(fields[3])
+		}
 		set.Book1.Sections = append(set.Book1.Sections, other)
 	}
 	set.Book1.Sections = append(set.Book1.Sections, nutritionTargetSection("NT00", "no applicable clinical marker, routine age-appropriate default", nutritionTargetRow{TargetName: "Routine age-appropriate nutrition", Book1Output: "Source target action"}), dataQualitySection(dataQualityChecklist(s)))

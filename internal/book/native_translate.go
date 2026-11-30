@@ -38,6 +38,15 @@ func localizeNativeWithCatalog(ctx context.Context, n *NativeSet, drafter aidraf
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if err := n.verifyInternalReferences(); err != nil {
+		return err
+	}
+	if n.book2SignoffCount > 0 {
+		blocks := n.Books[1].Modules["B2-56"].Blocks
+		if len(blocks) < n.book2SignoffCount || nativeObjectHash(blocks[len(blocks)-n.book2SignoffCount:]) != n.book2SignoffOriginalHash {
+			return fmt.Errorf("Book 2 sign-off source changed before localization")
+		}
+	}
 	work := *n
 	encoded, err := json.Marshal(n.Books)
 	if err != nil {
@@ -90,6 +99,15 @@ func localizeNativeWithCatalog(ctx context.Context, n *NativeSet, drafter aidraf
 		for _, cell := range cells {
 			if err := ctx.Err(); err != nil {
 				return err
+			}
+			if bi == 1 {
+				internal, err := work.checkInternalReference(cell)
+				if err != nil {
+					return err
+				}
+				if internal {
+					continue
+				}
 			}
 			text := *cell.Value
 			var binding nativeFallbackBinding
@@ -151,6 +169,13 @@ func localizeNativeWithCatalog(ctx context.Context, n *NativeSet, drafter aidraf
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if n.book2SignoffCount > 0 {
+		blocks := work.Books[1].Modules["B2-56"].Blocks
+		if len(blocks) < n.book2SignoffCount {
+			return fmt.Errorf("Book 2 sign-off source is unavailable")
+		}
+		n.book2SignoffLocalizedHash = nativeObjectHash(blocks[len(blocks)-n.book2SignoffCount:])
 	}
 	n.Books, n.Omissions = work.Books, work.Omissions
 	return nil

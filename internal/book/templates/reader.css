@@ -67,6 +67,14 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-situation { margin-bottom: 7mm; }
 .reader-flow .callout { break-inside: avoid; break-before: auto; }
 .reader-flow .domain-limit { font-size: 14pt; font-weight: 700; font-style: normal; }
+.reader-flow .reader-module:is([data-module="B1-07"], [data-module="B1-08"], [data-module="B1-13"], [data-module="B1-27"], [data-module="B1-28"], [data-module="B1-33"], [data-module="B1-34"], [data-module="B1-35"], [data-module="B1-36"], [data-module="B1-43"], [data-module="B1-44"], [data-module="B1-46"], [data-module="B1-47"], [data-module="B1-48"], [data-module="B1-54"], [data-module="B1-56"], [data-module="B2-02"]) .callout.warning,
+.reader-flow .reader-module:is([data-module="B1-07"], [data-module="B1-08"], [data-module="B1-27"], [data-module="B1-28"], [data-module="B1-33"], [data-module="B1-34"], [data-module="B1-35"], [data-module="B1-36"], [data-module="B1-43"], [data-module="B1-44"], [data-module="B1-46"], [data-module="B1-47"], [data-module="B1-48"], [data-module="B1-54"], [data-module="B1-56"], [data-module="B2-02"]) .note.warning,
+.reader-flow .reader-responsive[data-module="B1-28"] .callout.warning {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.reader-flow .reader-module:is([data-module="B1-07"], [data-module="B1-08"], [data-module="B1-27"], [data-module="B1-28"], [data-module="B1-33"], [data-module="B1-34"], [data-module="B1-35"], [data-module="B1-36"], [data-module="B1-43"], [data-module="B1-44"], [data-module="B1-46"], [data-module="B1-47"], [data-module="B1-48"], [data-module="B1-54"], [data-module="B1-56"], [data-module="B2-02"]) .callout:not(.warning) { font-size: var(--small-size); }
 .reader-flow .reader-data { margin: 0 0 4mm; break-inside: auto; }
 .reader-flow .reader-data tr { break-inside: avoid; }
 /* Clinical column labels are the first source row, rather than a thead. */
@@ -109,6 +117,8 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-compact > tbody > tr.reader-long-field { break-inside: auto; }
 .reader-flow .reader-details > tbody > tr > th { width: 24%; font-weight: 600; }
 .reader-flow .reader-details > tbody > tr > td { width: 76%; }
+.reader-flow .reader-stage-comparison .reader-details { margin-bottom: 2mm; break-inside: avoid; }
+.reader-flow .reader-stage-comparison .reader-details > :is(thead, tbody) > tr > :is(th, td) { padding-top: 0.7mm; padding-bottom: 0.7mm; }
 .reader-flow .reader-provenance .reader-data { margin: 0; }
 .reader-flow .reader-fixed td { vertical-align: top; }
 .reader-flow .reader-fixed td:first-child { width: 26%; }
@@ -125,6 +135,14 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-writing-label { flex: none; }
 .reader-flow .reader-writing-rule { flex: 1; min-width: 0; height: 18mm; font-size: 0; line-height: 0; border-bottom: 0.3mm solid var(--rule-strong); }
 .reader-flow .reader-signoff { break-inside: avoid; }
+.reader-flow .reader-signoff-context > thead { display: table-header-group; break-inside: avoid; break-after: avoid; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th:nth-child(1) { width: 11%; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th:nth-child(2) { width: 19%; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th:nth-child(3) { width: 12%; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th:nth-child(4) { width: 13%; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th:nth-child(5) { width: 24%; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th:nth-child(6) { width: 21%; }
+.reader-flow .oral-source[data-module="B1-46"] table[data-source$="/T70"] th { letter-spacing: normal; }
 .reader-flow .reader-upload { margin: 3mm 0; break-inside: avoid; }
 .reader-flow .reader-upload img { display: block; max-width: 100%; max-height: 180mm; width: auto; height: auto; object-fit: contain; }
 .reader-flow .reader-recipe { break-before: auto; }

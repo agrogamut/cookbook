@@ -157,7 +157,7 @@ func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := compactNodeText(parseParentHTML(t, output.String()))
-	if strings.Contains(text, promise) || strings.Count(text, "No 400-record collection is claimed.") != 8 {
+	if strings.Contains(text, "400-beverage") || strings.Count(text, "No eligible selected beverage records or dedicated source master support") != 8 {
 		t.Fatal("promise survived or honest gaps lost")
 	}
 	after, _ := json.Marshal(doc)
@@ -188,5 +188,31 @@ func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
 	afterOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	if !bytes.Equal(beforeOptions, afterOptions) {
 		t.Fatal("beverage promise rendering changed the reader context")
+	}
+	cellDoc, _ := beverageGapDocument(t, s, set)
+	changed := false
+	for _, node := range cellDoc.Nodes {
+		if node.Table == nil {
+			continue
+		}
+		for ri := range node.Table.Rows {
+			for ci := range node.Table.Rows[ri].Cells {
+				for pi := range node.Table.Rows[ri].Cells[ci] {
+					p := &node.Table.Rows[ri].Cells[ci][pi]
+					if p.SourceSlot == "master/book2/en/v1/t1/r8/c3/p1" {
+						p.Runs[0].Text += " changed"
+						changed = true
+					}
+				}
+			}
+		}
+	}
+	if !changed {
+		t.Fatal("contents source control missing")
+	}
+	output.Reset()
+	const cellError = "parent Book 2 source changed at master/book2/en/v1/t1/r8/c3/p1"
+	if err := RenderReaderHTML(&output, cellDoc, options); err == nil || err.Error() != cellError || output.Len() != 0 {
+		t.Fatalf("changed contents produced parent output: %v", err)
 	}
 }

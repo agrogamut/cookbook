@@ -11,6 +11,21 @@ import (
 // PrepareParentReader leaves the audit document intact and returns the exact parent view.
 // Unknown identities block output; clinical text is never discarded to make a page pass.
 func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions) (bookdocx.ReaderDocument, error) {
+	if err := validateParentBook2References(content, options); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
+	if content.Book == 1 {
+		required, err := book1FixedSourceRequired(options)
+		if err != nil {
+			return bookdocx.ReaderDocument{}, err
+		}
+		if err := validateParentOpeningSources(options.Book1, required); err != nil {
+			return bookdocx.ReaderDocument{}, err
+		}
+	}
+	if err := validateParentBook2Signoff(content, options); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	options = parentSourceOptions(options)
 	labels, err := newParentLabels(options)
 	if err != nil {

@@ -117,22 +117,22 @@ func TestReaderDesignSamples(t *testing.T) {
 			t.Fatalf("book %d: %v", i+1, err)
 		}
 		if i == 0 {
-			found := false
+			var visible strings.Builder
 			for _, page := range pageBoxes(t, result.PDF) {
 				var words []string
 				for _, word := range page.Words {
 					words = append(words, word.Text)
 				}
-				text := strings.Join(words, " ")
-				if strings.Contains(text, "Guide HOW parents feed, not just what") {
-					found = true
-					if !strings.Contains(text, "Feeding Approach") {
-						t.Fatal("provider heading separated from its first paragraph")
-					}
-				}
+				visible.WriteString(strings.Join(words, " "))
+				visible.WriteByte(' ')
 			}
-			if !found {
-				t.Fatal("responsive provider introduction absent")
+			if strings.Contains(visible.String(), "Guide HOW parents feed, not just what") {
+				t.Fatal("responsive authoring purpose printed")
+			}
+			for _, value := range []string{"Feeding Approach", "Hunger/satiety cues", "low-pressure feeding", "repeated exposure", "family mealtime approach"} {
+				if !strings.Contains(visible.String(), value) {
+					t.Fatalf("responsive source topic missing: %s", value)
+				}
 			}
 		} else {
 			for _, page := range pageBoxes(t, result.PDF) {

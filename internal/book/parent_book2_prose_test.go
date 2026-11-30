@@ -16,6 +16,7 @@ import (
 func TestParentBook2ProseActualNativeOutput(t *testing.T) {
 	s, set := pairReferenceFixture(t)
 	card := &set.Book2.MealSections[0].Recipes[0]
+	set.Book2.SignoffCredits = []CreditRow{{Role: "Clinical reviewer", Name: "Recorded reviewer"}}
 	card.Ingredients = []IngredientLine{{Name: "Recorded ingredient", Quantity: "0.30 g"}}
 	card.Safety = "Recorded warning: suspected concerns need review."
 	card.ReviewStatus = "Recorded review status"
@@ -51,15 +52,18 @@ func TestParentBook2ProseActualNativeOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	visible := compactNodeText(parseParentHTML(t, rendered.String()))
-	for _, forbidden := range []string{"crosswalk", "occurrence IDs", "occurrence ordinals", "Immutable revision", "raw source IDs", "numeric ingredient suffix", "codes cross-validated", "FAQ framework", "The final personalized edition", "sum(", "Derived formula", "Keep every generated entry"} {
+	for _, forbidden := range []string{"crosswalk", "occurrence IDs", "occurrence ordinals", "Immutable revision", "raw source IDs", "numeric ingredient suffix", "codes cross-validated", "FAQ framework", "The final personalized edition", "sum(", "Derived formula", "Keep every generated entry", "400-beverage", "Evidence and version", "Sources and version", "B2-56", "Version, date and evidence identifiers present", "Final release date and version"} {
 		if strings.Contains(visible, forbidden) {
 			t.Errorf("technical prose printed: %s", forbidden)
 		}
 	}
-	for _, want := range []string{card.Title, card.MethodSteps[0], card.Safety, card.ReviewStatus, "0.30 g", "252", "13.9", "6.7", "166", "205 g", "100%", "Ingredient substitutions have not been verified.", "The selected ingredients have not been verified as belonging to the egg group.", "Required assessments and other prerequisites still apply.", "Book 1 and Book 2 references checked"} {
+	for _, want := range []string{card.Title, card.MethodSteps[0], card.Safety, card.ReviewStatus, "0.30 g", "252", "13.9", "6.7", "166", "205 g", "100%", "Ingredient substitutions have not been verified.", "The selected ingredients have not been verified as belonging to the egg group.", "Required assessments and other prerequisites still apply.", "Book 1 and Book 2 references checked", "Clinical reviewer", "Recorded reviewer", "Signature", "Date", "Final release date"} {
 		if !strings.Contains(visible, want) {
 			t.Errorf("lost recorded content or meaningful gap: %s", want)
 		}
+	}
+	if strings.Count(rendered.String(), `class="write-line"`) < 2 || !bytes.Contains(beforeDoc, []byte("Immutable revision and source locator: B2-56")) {
+		t.Fatal("signature fields or raw source locator missing")
 	}
 	original := claimParagraphs(doc)
 	questions := 0

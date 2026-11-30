@@ -73,7 +73,7 @@ func beverageGapDocument(t *testing.T, s profile.Stored, set Set) (bookdocx.Read
 		if title.Len() == 0 {
 			t.Fatalf("%s has no source title", m.Code)
 		}
-		want := fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q. No 400-record collection is claimed.", title.String())
+		want := fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q.", title.String())
 		bound := req.Modules[m.Code]
 		if bound.Gap != want || m.Content.Gap != want || len(bound.Entries) != 0 || len(bound.Blocks) != 0 || bound.Suppressed {
 			t.Fatalf("%s heading %q has mismatched or populated gap: %+v", m.Code, title.String(), bound)

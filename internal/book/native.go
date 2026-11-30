@@ -13,12 +13,16 @@ import (
 )
 
 type NativeSet struct {
-	recipeHold       *models.RecipeHold
-	pairedReferences PairedReferenceExpectation
-	Books            [2]bookdocx.Request
-	Omissions        [2][]string
-	SourceLocales    map[string]*casesource.Locale
-	fallback         *nativeFallbackContext
+	recipeHold                *models.RecipeHold
+	pairedReferences          PairedReferenceExpectation
+	Books                     [2]bookdocx.Request
+	Omissions                 [2][]string
+	SourceLocales             map[string]*casesource.Locale
+	fallback                  *nativeFallbackContext
+	book2SignoffCount         int
+	book2SignoffOriginalHash  string
+	book2SignoffLocalizedHash string
+	internalReferences        map[string]nativeInternalReference
 }
 
 func nativeText(text string) bookdocx.Block {
@@ -325,7 +329,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	}
 	gap(2, 34, "No validated allergy-specific ingredient substitutions or replacement quantities were supplied.")
 	for module, subject := range nativeBeverageSubjects() {
-		gap(2, module, fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q. No 400-record collection is claimed.", subject))
+		gap(2, module, fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q.", subject))
 	}
 	put(2, 43, nativeText("Each complete recipe entry in B2-09 through B2-14 carries its original ID, source, meal category, region and source review status. Immutable revision locators are in B2-56; B2-03 indexes exactly the same selected IDs."))
 	put(2, 44, nativeText("Ingredient occurrence ordinals, raw source IDs, names and decimal gram quantities are printed once in each complete meal entry. B2-54 indexes those ingredients by the same recipe IDs. No household measures or cooked yields are inferred."))
@@ -390,6 +394,19 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 			module.Gap = ""
 		}
 		n.nativeOwnBlocks(nativeModulePath(form.book, key), form.blocks, len(module.Blocks), nativeFallbackOwner{Source: "assembled-form", Revision: nativeContentHash(form.blocks), Field: key}, true)
+		for i, block := range form.blocks {
+			if block.Role != "signoff-table" || block.Table == nil || len(block.Table.Rows) < 2 || len(block.Table.Rows[1]) == 0 {
+				continue
+			}
+			name := block.Table.Rows[1][0]
+			if name == "" {
+				continue
+			}
+			path := fmt.Sprintf("%s/Blocks/%d/Table/Rows/1/0", nativeModulePath(form.book, key), len(module.Blocks)+i)
+			binding := n.fallback.Bindings[path]
+			binding.Identity = &nativeIdentitySpan{0, len(name), name, true}
+			n.fallback.Bindings[path] = binding
+		}
 		module.Blocks = append(module.Blocks, form.blocks...)
 		n.Books[form.book-1].Modules[key] = module
 	}
@@ -409,8 +426,14 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	applyNativeRecipeHold(set, &n)
 	n.nativeFixedGuidance(set)
 	n.nativeCaptureBindings(s, set)
+	n.captureInternalReferences()
 	n.nativeBook1SafetyOwnership()
 	bindRecipeReferences(&n, set)
+	n.book2SignoffCount = len(nativeSignoff(set.Book2.Child, set.Book2.Metadata, set.Book2.SignoffCredits))
+	blocks := n.Books[1].Modules["B2-56"].Blocks
+	if len(blocks) >= n.book2SignoffCount {
+		n.book2SignoffOriginalHash = nativeObjectHash(blocks[len(blocks)-n.book2SignoffCount:])
+	}
 	return n
 }
 
