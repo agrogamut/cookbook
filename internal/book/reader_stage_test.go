@@ -20,24 +20,41 @@ import (
 
 func TestReaderStageFullFixture(t *testing.T) {
 	path := os.Getenv("BOOK_STAGE_FIXTURE")
-	if path == "" {
+	live := readerLiveRequested(t)
+	if path == "" && !live {
 		t.Skip("set BOOK_STAGE_FIXTURE to the retained assembled source fixture")
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	if path != "" && live {
+		t.Fatal("choose one reader fixture source")
 	}
 	var fixture struct {
 		Stored profile.Stored
 		Set    Set
 	}
-	if err := json.Unmarshal(data, &fixture); err != nil {
-		t.Fatal(err)
+	var data []byte
+	var prepare func(*NativeSet)
+	if live {
+		stored, set, pool := readerLiveFixture(t)
+		fixture.Stored, fixture.Set = stored, set
+		prepare = func(n *NativeSet) { readerLiveBindings(t, pool, fixture.Set, n) }
+	} else {
+		var err error
+		data, err = os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, &fixture); err != nil {
+			t.Fatal(err)
+		}
 	}
 	before, _ := json.Marshal(fixture)
+	beforeLive := readerLiveState(fixture.Stored, fixture.Set)
 	bindings := NativeBindings(fixture.Stored, fixture.Set)
 	if err := NativePhotos(&bindings, fixture.Set); err != nil {
 		t.Fatal(err)
+	}
+	if prepare != nil {
+		prepare(&bindings)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -47,14 +64,18 @@ func TestReaderStageFullFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dir := os.Getenv("BOOK_STAGE_OUTPUT"); dir != "" {
+	dir := os.Getenv("BOOK_STAGE_OUTPUT")
+	if live {
+		dir = t.TempDir()
+	}
+	if dir != "" {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "book1.pdf"), result.PDF, 0600); err != nil {
+		if err := readerFixtureWrite(live, filepath.Join(dir, "book1.pdf"), result.PDF); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "book1.html"), result.HTML, 0600); err != nil {
+		if err := readerFixtureWrite(live, filepath.Join(dir, "book1.html"), result.HTML); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -81,7 +102,14 @@ func TestReaderStageFullFixture(t *testing.T) {
 	if !bytes.Equal(before, after) {
 		t.Fatal("stage rendering changed the assembled source")
 	}
-	t.Logf("STAGE_FIXTURE sha256=%x PDF sha256=%x", sha256.Sum256(data), sha256.Sum256(result.PDF))
+	if live && beforeLive != readerLiveState(fixture.Stored, fixture.Set) {
+		t.Fatal("stage rendering changed in-memory source context")
+	}
+	if live {
+		t.Logf("STAGE_FIXTURE fresh in-process assembly PDF sha256=%x", sha256.Sum256(result.PDF))
+	} else {
+		t.Logf("STAGE_FIXTURE sha256=%x PDF sha256=%x", sha256.Sum256(data), sha256.Sum256(result.PDF))
+	}
 }
 
 func stageLayoutBlocks(t *testing.T) []bookdocx.Block {

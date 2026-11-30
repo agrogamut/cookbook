@@ -18,12 +18,23 @@ import (
 
 func TestBook1CombinedFixture(t *testing.T) {
 	path, output := os.Getenv("BOOK1_COMBINED_FIXTURE"), os.Getenv("BOOK1_COMBINED_OUTPUT")
-	if path == "" || output == "" {
+	live := readerLiveRequested(t)
+	if live {
+		output = t.TempDir()
+	}
+	if (path == "" && !live) || output == "" {
 		t.Skip("set BOOK1_COMBINED_FIXTURE and BOOK1_COMBINED_OUTPUT for private Book 1 verification")
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	if path != "" && live {
+		t.Fatal("choose one reader fixture source")
+	}
+	var data []byte
+	if !live {
+		var err error
+		data, err = os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := os.MkdirAll(output, 0700); err != nil {
 		t.Fatal(err)
@@ -35,7 +46,12 @@ func TestBook1CombinedFixture(t *testing.T) {
 				Stored profile.Stored
 				Set    Set
 			}
-			if err := json.Unmarshal(data, &fixture); err != nil {
+			var prepare func(*NativeSet)
+			if live {
+				stored, set, pool := readerLiveFixture(t)
+				fixture.Stored, fixture.Set = stored, set
+				prepare = func(n *NativeSet) { readerLiveBindings(t, pool, fixture.Set, n) }
+			} else if err := json.Unmarshal(data, &fixture); err != nil {
 				t.Fatal(err)
 			}
 			if fixture.Set.AsOf.IsZero() || len(fixture.Set.Book1.Sections) == 0 || len(fixture.Set.RecipeReferences) == 0 {
@@ -50,9 +66,13 @@ func TestBook1CombinedFixture(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			beforeLive := readerLiveState(fixture.Stored, fixture.Set)
 			bindings := NativeBindings(fixture.Stored, fixture.Set)
 			if err := NativePhotos(&bindings, fixture.Set); err != nil {
 				t.Fatal(err)
+			}
+			if prepare != nil {
+				prepare(&bindings)
 			}
 			request := bindings.Books[0]
 			if held && (len(request.RecipeReferences) != 0 || len(fixture.Set.Book2.MealSections) != 0 || len(fixture.Set.RecipeReferences) != 0) {
@@ -70,7 +90,7 @@ func TestBook1CombinedFixture(t *testing.T) {
 			}
 			name := fmt.Sprintf("book1-held-%t", held)
 			for ext, content := range map[string][]byte{"pdf": result.PDF, "html": result.HTML} {
-				if err := os.WriteFile(filepath.Join(output, name+"."+ext), content, 0600); err != nil {
+				if err := readerFixtureWrite(live, filepath.Join(output, name+"."+ext), content); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -99,7 +119,14 @@ func TestBook1CombinedFixture(t *testing.T) {
 			if err != nil || !bytes.Equal(before, after) {
 				t.Fatal("Book 1 rendering changed the input model")
 			}
-			t.Logf("BOOK1_COMPONENT fixture=%x held=%t input=%x pdf=%x html=%x", sha256.Sum256(data), held, sha256.Sum256(before), sha256.Sum256(result.PDF), sha256.Sum256(result.HTML))
+			if live && beforeLive != readerLiveState(fixture.Stored, fixture.Set) {
+				t.Fatal("Book 1 rendering changed in-memory source context")
+			}
+			if live {
+				t.Logf("BOOK1_COMPONENT fresh in-process assembly held=%t input=%x pdf=%x html=%x", held, sha256.Sum256(before), sha256.Sum256(result.PDF), sha256.Sum256(result.HTML))
+			} else {
+				t.Logf("BOOK1_COMPONENT fixture=%x held=%t input=%x pdf=%x html=%x", sha256.Sum256(data), held, sha256.Sum256(before), sha256.Sum256(result.PDF), sha256.Sum256(result.HTML))
+			}
 		})
 	}
 }

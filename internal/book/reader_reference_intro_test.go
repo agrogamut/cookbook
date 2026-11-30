@@ -17,24 +17,41 @@ import (
 
 func TestReaderReferenceIntroFullFixture(t *testing.T) {
 	path := os.Getenv("BOOK_REFERENCE_FIXTURE")
-	if path == "" {
+	live := readerLiveRequested(t)
+	if path == "" && !live {
 		t.Skip("set BOOK_REFERENCE_FIXTURE to the retained assembled source fixture")
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	if path != "" && live {
+		t.Fatal("choose one reader fixture source")
 	}
 	var fixture struct {
 		Stored profile.Stored
 		Set    Set
 	}
-	if err := json.Unmarshal(data, &fixture); err != nil {
-		t.Fatal(err)
+	var data []byte
+	var prepare func(*NativeSet)
+	if live {
+		stored, set, pool := readerLiveFixture(t)
+		fixture.Stored, fixture.Set = stored, set
+		prepare = func(n *NativeSet) { readerLiveBindings(t, pool, fixture.Set, n) }
+	} else {
+		var err error
+		data, err = os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, &fixture); err != nil {
+			t.Fatal(err)
+		}
 	}
 	before, _ := json.Marshal(fixture)
+	beforeLive := readerLiveState(fixture.Stored, fixture.Set)
 	bindings := NativeBindings(fixture.Stored, fixture.Set)
 	if err := NativePhotos(&bindings, fixture.Set); err != nil {
 		t.Fatal(err)
+	}
+	if prepare != nil {
+		prepare(&bindings)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -44,12 +61,16 @@ func TestReaderReferenceIntroFullFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dir := os.Getenv("BOOK_REFERENCE_OUTPUT"); dir != "" {
+	dir := os.Getenv("BOOK_REFERENCE_OUTPUT")
+	if live {
+		dir = t.TempDir()
+	}
+	if dir != "" {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
 		for name, contents := range map[string][]byte{"book1.pdf": result.PDF, "book1.html": result.HTML} {
-			if err := os.WriteFile(filepath.Join(dir, name), contents, 0600); err != nil {
+			if err := readerFixtureWrite(live, filepath.Join(dir, name), contents); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -79,7 +100,14 @@ func TestReaderReferenceIntroFullFixture(t *testing.T) {
 	if !bytes.Equal(before, after) {
 		t.Fatal("reader changed the assembled source")
 	}
-	t.Logf("REFERENCE_FIXTURE sha256=%x PDF sha256=%x", sha256.Sum256(data), sha256.Sum256(result.PDF))
+	if live && beforeLive != readerLiveState(fixture.Stored, fixture.Set) {
+		t.Fatal("reader changed in-memory source context")
+	}
+	if live {
+		t.Logf("REFERENCE_FIXTURE fresh in-process assembly PDF sha256=%x", sha256.Sum256(result.PDF))
+	} else {
+		t.Logf("REFERENCE_FIXTURE sha256=%x PDF sha256=%x", sha256.Sum256(data), sha256.Sum256(result.PDF))
+	}
 }
 
 func TestReaderReferenceIntroNative(t *testing.T) {
