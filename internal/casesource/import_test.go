@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -124,11 +125,9 @@ func TestImport(t *testing.T) {
 	if !r.Inserted || r.Workbooks != 60 || r.Recipes != 6000 || r.Audits != 6000 || r.Occurrences != 60106 {
 		t.Fatalf("unexpected intake: %+v", r)
 	}
-	a, err := Parse(ctx, b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	verifyStored(t, pool, a, b)
+	case26Member := verifyStoredDelivery(t, pool, b)
+	// Release the verified source graph before the repeated full parse.
+	runtime.GC()
 	stored := digestTables(t, pool, true)
 	again, err := Import(ctx, pool, b)
 	if err != nil || again.Inserted || again.ArchiveSHA256 != r.ArchiveSHA256 {
@@ -142,36 +141,31 @@ func TestImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var corrected []byte
-	for _, w := range a.Workbooks {
-		if w.Case != 26 {
-			continue
-		}
-		member, err := readMember(files[w.Name])
-		if err != nil {
-			t.Fatal(err)
-		}
-		f, err := excelize.OpenReader(bytes.NewReader(member))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, sheet := range []string{"Recipe_Master", "Uniqueness_Audit"} {
-			setCell(t, f, sheet, "B5", "correction fixture")
-		}
-		buf, err := f.WriteToBuffer()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := f.Close(); err != nil {
-			t.Fatal(err)
-		}
-		corrected = zipBytes(t, zipEntry{name: w.Name, data: buf.Bytes()})
+	member, err := readMember(files[case26Member])
+	if err != nil {
+		t.Fatal(err)
 	}
+	f, err := excelize.OpenReader(bytes.NewReader(member))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sheet := range []string{"Recipe_Master", "Uniqueness_Audit"} {
+		setCell(t, f, sheet, "B5", "correction fixture")
+	}
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	corrected := zipBytes(t, zipEntry{name: case26Member, data: buf.Bytes()})
 	correction, err := Import(ctx, pool, corrected)
 	if err != nil || !correction.Inserted || correction.Recipes != 100 || correction.ArchiveSHA256 == r.ArchiveSHA256 {
 		t.Fatalf("correction: %+v %v", correction, err)
 	}
-	verifyStored(t, pool, a, b)
+	runtime.GC()
+	verifyStoredDelivery(t, pool, b)
 	var revisions int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM case_source_row WHERE case_number=26 AND sheet_name='Recipe_Master' AND recipe_id='MG-WB-C26-001'`).Scan(&revisions); err != nil || revisions != 2 {
 		t.Fatalf("revision history: %d %v", revisions, err)
@@ -239,6 +233,22 @@ func TestImport(t *testing.T) {
 		t.Fatal("staging migration rollback changed old tables")
 	}
 	t.Logf("STAGING_DATABASE_OK original=%+v unchanged_tables_and_views=%d candidates=%s revisions=%d", r, len(before), before["engine_candidate"], revisions)
+}
+
+func verifyStoredDelivery(t *testing.T, pool *pgxpool.Pool, original []byte) string {
+	t.Helper()
+	a, err := Parse(context.Background(), original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifyStored(t, pool, a, original)
+	for _, w := range a.Workbooks {
+		if w.Case == 26 {
+			return w.Name
+		}
+	}
+	t.Fatal("case 26 source workbook missing")
+	return ""
 }
 
 func verifyStored(t *testing.T, pool *pgxpool.Pool, a *Archive, original []byte) {
