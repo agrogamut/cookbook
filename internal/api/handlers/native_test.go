@@ -18,9 +18,35 @@ import (
 )
 
 // Policy-route tests validate real content without printing every condition.
-func bindingReader(ctx context.Context, request bookdocx.Request, _ book.ReaderOptions) (book.ReaderResult, error) {
-	doc, err := bookdocx.ReadContent(ctx, request)
-	return book.ReaderResult{Result: bookdocx.Result{Document: doc.Document, PDF: []byte("%PDF-1.4\n% route policy fixture\n%%EOF")}, LayoutVersion: book.ReaderLayoutVersion}, err
+func bindingReader(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
+	raw, err := bookdocx.ReadContent(ctx, request)
+	if err != nil {
+		return book.ReaderResult{}, err
+	}
+	var html bytes.Buffer
+	if err := book.RenderReaderHTML(&html, raw, options); err != nil {
+		return book.ReaderResult{}, err
+	}
+	prepared, err := book.PrepareParentReader(raw, options)
+	if err != nil {
+		return book.ReaderResult{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return book.ReaderResult{}, err
+	}
+	sourceHash, sourceBytes := bytesSHA256(raw.DOCX), len(raw.DOCX)
+	availability := book.ReaderDOCXAvailable
+	if prepared.Book == 1 {
+		prepared.DOCX = nil
+		availability = book.ReaderDOCXUnavailableParentProjection
+	}
+	raw.DOCX = nil
+	return book.ReaderResult{
+		Result: bookdocx.Result{Document: prepared.Document, PDF: []byte("%PDF-1.4\n% route policy fixture\n%%EOF")},
+		HTML:   html.Bytes(), LayoutVersion: book.ReaderLayoutVersion,
+		RawDocument: &raw, PreparedDocument: &prepared,
+		DOCXAvailability: availability, SourceDOCXSHA256: sourceHash, SourceDOCXBytes: sourceBytes,
+	}, nil
 }
 
 func previewPDF(t *testing.T, doc string) []byte {

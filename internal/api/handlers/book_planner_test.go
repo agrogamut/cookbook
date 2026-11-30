@@ -139,15 +139,7 @@ func TestPlannerGenerationRoutes(t *testing.T) {
 		if request.Book == 1 {
 			seen = *options.Book1
 		}
-		d, err := bookdocx.ReadContent(ctx, request)
-		if err != nil {
-			return book.ReaderResult{}, err
-		}
-		d, err = book.PrepareParentReader(d, options)
-		if err != nil {
-			return book.ReaderResult{}, err
-		}
-		return book.ReaderResult{PreparedDocument: &d, Result: bookdocx.Result{Document: d.Document, PDF: []byte("%PDF-1.4\n% planner route component fixture\n%%EOF")}, LayoutVersion: book.ReaderLayoutVersion}, nil
+		return bindingReader(ctx, request, options)
 	}
 	for _, held := range []bool{false, true} {
 		stored := s

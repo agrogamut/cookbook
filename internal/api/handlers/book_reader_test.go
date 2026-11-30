@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -90,6 +91,20 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/api/books/generate", nil).WithContext(ctx)
 			recordInlineBookInput(req, s)
 			response, _, ok := h.renderSetWithPhotos(rec, req, s, photo, photo, nil)
+			if language != "en" {
+				if ok || calls != 0 || rec.Code != http.StatusInternalServerError || !reflect.DeepEqual(response, bookSetResponse{}) {
+					t.Fatalf("unavailable source returned output: reader calls=%d success=%t status=%d", calls, ok, rec.Code)
+				}
+				var failure map[string]string
+				if err := json.Unmarshal(rec.Body.Bytes(), &failure); err != nil {
+					t.Fatal(err)
+				}
+				want := fmt.Sprintf("Book 1 oral care forms source is unavailable in %q: no verified translation is available", language)
+				if len(failure) != 1 || failure["error"] != want {
+					t.Fatalf("unexpected source refusal: %s", rec.Body.String())
+				}
+				return
+			}
 			if !ok || calls != 2 {
 				t.Fatalf("reader calls=%d success=%t response=%s", calls, ok, rec.Body.String())
 			}
@@ -97,6 +112,12 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 				t.Fatal("unlinked reader fixture acquired saved-record provenance")
 			}
 			for i, result := range results {
+				if result.RawDocument == nil || result.PreparedDocument == nil || result.RawDocument == result.PreparedDocument || len(result.RawDocument.DOCX) != 0 {
+					t.Fatalf("book%d lost distinct raw and prepared observations", i+1)
+				}
+				if response.Audit.Books[i].PreparedState != "prepared_document_observed" || response.Audit.Books[i].PDFSHA256 != bytesSHA256(result.PDF) {
+					t.Fatalf("book%d observed document or returned bytes were not audited", i+1)
+				}
 				if !bytes.Equal(response.pdfs[i], result.PDF) || !bytes.Equal(response.docx[i], result.DOCX) {
 					t.Fatalf("book%d PDF or DOCX changed after rendering", i+1)
 				}
@@ -127,6 +148,66 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 						t.Fatalf("book%d %s=%q want=%q error=%v", i+1, suffix, got, want, err)
 					}
 				}
+			}
+		})
+	}
+}
+
+func TestBindingReaderAuditRequiresObservedDocuments(t *testing.T) {
+	h := New(testPool(t), aidraft.Disabled)
+	body := fmt.Sprintf(`{"display_name":"Synthetic audit reader","date_of_birth":%q,"language_id":"en"}`, time.Now().UTC().AddDate(0, -36, 0).Format(dateLayout))
+	run := func(t *testing.T) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h.BookGenerate(w, httptest.NewRequest(http.MethodPost, "/api/books/generate", strings.NewReader(body)))
+		return w
+	}
+	h.reader = bindingReader
+	positive := run(t)
+	if positive.Code != http.StatusOK {
+		t.Fatalf("positive control status=%d: %s", positive.Code, positive.Body.String())
+	}
+	var accepted bookSetResponse
+	if err := json.Unmarshal(positive.Body.Bytes(), &accepted); err != nil {
+		t.Fatal(err)
+	}
+	if accepted.Audit == nil || accepted.Audit.PairedReferences == nil || accepted.Audit.PairedReferences.State != "available" || len(accepted.Audit.PairedReferences.References) == 0 {
+		t.Fatal("positive control lacks observed selected recipe references")
+	}
+	for _, tc := range []struct {
+		name    string
+		mutate  func(*testing.T, *book.ReaderResult)
+		wantErr string
+	}{
+		{"missing raw", func(_ *testing.T, result *book.ReaderResult) { result.RawDocument = nil }, "fixed guidance raw observation is unavailable or contains document bytes"},
+		{"missing prepared", func(_ *testing.T, result *book.ReaderResult) { result.PreparedDocument = nil }, "book1 prepared paired reference observation is unavailable"},
+		{"changed paired reference", func(t *testing.T, result *book.ReaderResult) {
+			refs := result.PreparedDocument.RecipeReferences
+			if len(refs) == 0 {
+				t.Fatal("negative control lacks its selected reference")
+			}
+			refs[0].Title += " changed"
+		}, "prepared paired recipe references do not match the generation snapshot"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h.reader = func(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
+				result, err := bindingReader(ctx, request, options)
+				if err == nil && request.Book == 1 {
+					tc.mutate(t, &result)
+				}
+				return result, err
+			}
+			w := run(t)
+			var response map[string]json.RawMessage
+			if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+				t.Fatal(err)
+			}
+			var message string
+			if err := json.Unmarshal(response["error"], &message); err != nil {
+				t.Fatal(err)
+			}
+			if w.Code != http.StatusInternalServerError || len(response) != 1 || message != "generation audit failed: "+tc.wantErr {
+				t.Fatalf("invalid observation escaped audit: status=%d response=%s", w.Code, w.Body.String())
 			}
 		})
 	}

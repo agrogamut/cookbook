@@ -57,13 +57,7 @@ func TestPairReferencesRequestSelectedOnOff(t *testing.T) {
 		if printPDF {
 			result, err = book.RenderReader(ctx, req, options)
 		} else {
-			var doc bookdocx.ReaderDocument
-			doc, err = bookdocx.ReadContent(ctx, req)
-			if err == nil {
-				var html bytes.Buffer
-				err = book.RenderReaderHTML(&html, doc, options)
-				result = book.ReaderResult{Result: bookdocx.Result{Document: doc.Document, PDF: []byte("%PDF-1.4\n% synthetic route test only\n%%EOF")}, HTML: html.Bytes()}
-			}
+			result, err = bindingReader(ctx, req, options)
 		}
 		htmlBooks[req.Book-1] = string(result.HTML)
 		pdfBooks[req.Book-1] = result.PDF
