@@ -19,7 +19,10 @@ import (
 func TestDentalPrivatePDF(t *testing.T) {
 	dir := os.Getenv("BOOK_DENTAL_PDF_DIR")
 	if dir == "" {
-		t.Skip("set BOOK_DENTAL_PDF_DIR for private source-form PDF checks")
+		if os.Getenv("BOOK_DENTAL_PDF") != "1" {
+			t.Skip("set BOOK_DENTAL_PDF=1 or BOOK_DENTAL_PDF_DIR for private source-form PDF checks")
+		}
+		dir = t.TempDir()
 	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)

@@ -68,9 +68,12 @@ class CheckTest(unittest.TestCase):
             self.assertFalse((root/'safe.log').exists())
 
     def test_environment_has_no_implicit_credentials(self):
-        result = environment({"PATH": "/bin", "UNRELATED_SECRET": "discarded", "BOOK_READER_NATIVE": "0"})
+        result = environment({"PATH": "/bin", "UNRELATED_SECRET": "discarded", "BOOK_READER_NATIVE": "0",
+                              "BOOK_DENTAL_PDF_DIR": "/untrusted", "BOOK_GROWTH_LOG_EVIDENCE": "/untrusted"})
         self.assertNotIn("UNRELATED_SECRET", result)
         self.assertNotIn("BOOK_READER_NATIVE", result)
+        self.assertNotIn("BOOK_DENTAL_PDF_DIR", result)
+        self.assertNotIn("BOOK_GROWTH_LOG_EVIDENCE", result)
         with self.assertRaises(ValueError):
             environment({"GEMINI_API_KEY": "test-value"})
 
