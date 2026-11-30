@@ -73,9 +73,14 @@ func TestBengaliPDFUsesNotoAndRetainsBengaliText(t *testing.T) {
 			Rows:       []Row{{Label: fixture, Note: fixture}},
 		}},
 	}
+	var current bytes.Buffer
+	const currentError = "fixed observation source and its gap have no approved translation for bn"
+	if err := RenderHTML(&current, Kind1, meta, data); err == nil || err.Error() != currentError || current.Len() != 0 {
+		t.Fatalf("current source guard: got %v and %d bytes, want %q and zero bytes", err, current.Len(), currentError)
+	}
 	var doc bytes.Buffer
-	if err := RenderHTML(&doc, Kind1, meta, data); err != nil {
-		t.Fatalf("render Bengali fixture: %v", err)
+	if err := RenderHTMLWithBook1SourceContract(&doc, Kind1, meta, data, Book1SourceLegacyUnbound); err != nil {
+		t.Fatalf("render source-free Bengali fixture: %v", err)
 	}
 	pdf, err := PrintPDF(context.Background(), doc.Bytes(), meta)
 	if err != nil {
@@ -255,7 +260,8 @@ func widestBook1() Book1 {
 		Sections: []Section{
 			{
 				BlockID: "B1-022", TemplateID: "B1-REFS-01",
-				Title: "Reference & Disclaimer", Subtitle: "Evidence/version page",
+				Title: "Reference & Disclaimer", Subtitle: "Evidence/version page", Purpose: "Make commercial book auditable",
+				Covers: []string{"Guideline/version list", "generation date", "reviewer names/roles", "limitations", "emergency disclaimer"},
 				// Several rows, not one. An auto-layout table sizes its columns from the
 				// widest cell in each, so a single row understates the width the real
 				// thirteen-row table reaches -- the fixture has to carry the longest value
@@ -300,6 +306,8 @@ func widestBook1() Book1 {
 			{
 				BlockID: "B1-025", TemplateID: "B1-TRACKER-01",
 				Title: "Sleep & Routine", Subtitle: "Sleep habits and sleep-quality monitoring",
+				Purpose: "Support healthy daily routine and identify sleep concerns affecting growth, behaviour or feeding",
+				Covers:  []string{"Bedtime/wake routine", "naps when age-relevant", "sleep environment", "screen-before-bed habit", "night waking", "snoring/mouth breathing and daytime sleepiness"},
 				Trackers: []TrackerSpec{{
 					Title:     "Sleep diary",
 					Reference: "Family/age-appropriate target",
