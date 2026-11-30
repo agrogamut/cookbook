@@ -1333,6 +1333,14 @@ func TestBook1SleepSourcePagination(t *testing.T) {
 	if os.Getenv("BOOK_SLEEP_PDF") != "1" {
 		t.Skip("set BOOK_SLEEP_PDF=1 and BOOK_READER_NATIVE=1 for source-only pagination")
 	}
+	originalEvidence, evidenceSet := os.LookupEnv("BOOK_READER_EVIDENCE_DIR")
+	t.Cleanup(func() {
+		restored, restoredSet := os.LookupEnv("BOOK_READER_EVIDENCE_DIR")
+		if restored != originalEvidence || restoredSet != evidenceSet {
+			t.Error("reader evidence environment was not restored")
+		}
+	})
+	t.Setenv("BOOK_READER_EVIDENCE_DIR", "")
 	defer ShutdownBrowser()
 	compact := func(text string) string { return strings.ToLower(strings.Join(strings.Fields(text), "")) }
 	for _, held := range []bool{false, true} {
