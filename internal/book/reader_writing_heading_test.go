@@ -100,6 +100,10 @@ func TestReaderParentProvenanceNames(t *testing.T) {
 	if head.Role != "provenance-heading" || head.Paragraph == nil || parentBook2Runs(head.Paragraph.Runs) != card.RecipeID {
 		t.Fatal("raw provenance heading lost its source identity")
 	}
+	rawBlocks, err := json.Marshal(blocks)
+	if err != nil || !strings.Contains(string(rawBlocks), "Source review status: Exact status") {
+		t.Fatal("raw provenance lost the recorded source status")
+	}
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 	if err != nil {
 		t.Fatal(err)
@@ -109,13 +113,17 @@ func TestReaderParentProvenanceNames(t *testing.T) {
 	if err := RenderReaderHTML(&out, doc, options); err != nil {
 		t.Fatal(err)
 	}
-	records := compactHTMLNodes(t, out.String(), func(n *html.Node) bool { return compactClass(n, "reader-provenance") })
-	if len(records) != 1 {
-		t.Fatalf("provenance record count: %d", len(records))
+	if records := compactHTMLNodes(t, out.String(), func(n *html.Node) bool { return compactClass(n, "reader-provenance") }); len(records) != 0 {
+		t.Fatalf("parent output exposed %d provenance records", len(records))
 	}
-	text := compactNodeText(records[0])
-	if !strings.Contains(text, "Recipe: Exact recipe title") || !strings.Contains(text, "Source review status: Exact status") {
-		t.Fatal("parent name projection lost source-record grouping")
+	sections := compactHTMLNodes(t, out.String(), func(n *html.Node) bool { return n.Data == "section" && compactAttr(n, "data-module") == "B2-56" })
+	for _, section := range sections {
+		if strings.Contains(compactNodeText(section), "Source review status: Exact status") {
+			t.Fatal("signoff exposed the removed provenance section")
+		}
+	}
+	if !strings.Contains(readerVisibleText(t, out.String()), card.Title) {
+		t.Fatal("parent output lost the selected recipe name")
 	}
 	if strings.Contains(compactNodeText(parseParentHTML(t, out.String())), card.RecipeID) {
 		t.Fatal("private recipe code leaked")

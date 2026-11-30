@@ -32,7 +32,7 @@ func formattingReaderHTML(t *testing.T, number int, language, name string) strin
 		}
 	}
 	var document bytes.Buffer
-	if err := RenderReaderHTML(&document, d, ReaderOptions{Book1: b1, Book2: b2}); err != nil {
+	if err := RenderReaderHTML(&document, d, ReaderOptions{Book1: b1, Book2: b2, Book1SourceContract: Book1SourceLegacyUnbound, ExpectedBook: number, ExpectedLanguage: language}); err != nil {
 		t.Fatal(err)
 	}
 	return document.String()

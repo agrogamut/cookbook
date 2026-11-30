@@ -324,7 +324,7 @@ func TestReaderDesignLongCoverNative(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/book%d", language, number), func(t *testing.T) {
 				name := strings.TrimSpace(strings.Repeat("Fictional Long Name ", 6))
 				child := ChildSummary{DisplayName: name, AgeLabel: "3 years"}
-				options := ReaderOptions{Book1: &Book1{Child: child}, Book2: &Book2{Child: child}}
+				options := ReaderOptions{Book1: &Book1{Child: child}, Book2: &Book2{Child: child}, Book1SourceContract: Book1SourceLegacyUnbound, ExpectedBook: number, ExpectedLanguage: language}
 				doc := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: number, Language: language}}
 				var rendered bytes.Buffer
 				if err := RenderReaderHTML(&rendered, doc, options); err != nil {

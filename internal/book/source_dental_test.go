@@ -238,7 +238,7 @@ func TestDentalOrdinaryHeldNativeLegacy(t *testing.T) {
 				if blank != 85 || reference != 2 || forms != 8 {
 					t.Fatalf("%s: blanks=%d reference=%d forms=%d", route, blank, reference, forms)
 				}
-				visible := compactNodeText(parseParentHTML(t, output))
+				visible := readerVisibleText(t, output)
 				if !strings.Contains(visible, "Recorded source warning retained.") || held && !strings.Contains(visible, models.SwallowingReviewMessage) {
 					t.Fatalf("%s: warning or hold lost", route)
 				}

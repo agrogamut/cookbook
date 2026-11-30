@@ -577,9 +577,12 @@ func TestWelcomePageSharesSpaceWithContents(t *testing.T) {
 		t.Errorf("welcome printed on page %d, want page 2 after the cover", welcomePage+1)
 	}
 	text := strings.Join(printedWords, " ")
-	for _, paragraph := range set.Set.Book1.Letter.Body {
-		if want := strings.Join(strings.Fields(paragraph), " "); !strings.Contains(text, want) {
-			t.Errorf("printed letter lost paragraph: %q", paragraph)
+	for _, block := range fixedGuidanceExpected("B1-02") {
+		if block.Paragraph == nil {
+			t.Fatal("welcome source contains a non-paragraph block")
+		}
+		if want := strings.Join(strings.Fields(parentBook2Runs(block.Paragraph.Runs)), " "); !strings.Contains(text, want) {
+			t.Errorf("printed letter lost paragraph: %q", want)
 		}
 	}
 }

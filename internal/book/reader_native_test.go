@@ -139,7 +139,7 @@ func TestReaderMixedScriptNativeFonts(t *testing.T) {
 				d := readerFixture(t, number, language)
 				d.Nodes = []bookdocx.ReaderNode{{Paragraph: &bookdocx.ReaderParagraph{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "LatinRetention নব্য 72 व्यक्तिगत 0.005 g"}}}}}}
 				child := ChildSummary{DisplayName: "নব্য 72 व्यक्तिगत"}
-				opts := ReaderOptions{Book1: &Book1{Child: child}, Book2: &Book2{Child: child}}
+				opts := ReaderOptions{Book1: &Book1{Child: child}, Book2: &Book2{Child: child}, Book1SourceContract: Book1SourceLegacyUnbound, ExpectedBook: number, ExpectedLanguage: language}
 				var html bytes.Buffer
 				if err := RenderReaderHTML(&html, d, opts); err != nil {
 					t.Fatal(err)
@@ -785,6 +785,8 @@ func TestCompactShortCitationFieldsNative(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
 			r, opts := compactFixture(t, 1, language)
+			opts.Book1SourceContract = Book1SourceLegacyUnbound
+			opts.ExpectedBook, opts.ExpectedLanguage = 1, language
 			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			defer cancel()
 			result, err := RenderReader(ctx, r, opts)

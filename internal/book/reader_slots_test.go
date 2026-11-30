@@ -16,7 +16,13 @@ func TestReaderSlotsPreservePlacementAcrossContentLengths(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		for _, number := range []int{1, 2} {
 			t.Run(fmt.Sprintf("%s/book%d", language, number), func(t *testing.T) {
-				r, _ := compactFixture(t, number, language)
+				r, options := compactFixture(t, number, language)
+				if number == 2 {
+					options.Book2.Child.DisplayName = "Recorded child"
+					m := r.Modules["B2-56"]
+					m.Blocks = append(m.Blocks, nativeSignoff(ChildSummary{DisplayName: "Recorded child"}, Metadata{}, []CreditRow{{Role: "Recorded reviewer", Name: "Recorded name"}})...)
+					r.Modules["B2-56"] = m
+				}
 				code := fmt.Sprintf("B%d-01", number)
 				entryID := `R/001 <exact & "value">`
 				r.Modules[code] = bookdocx.Module{Blocks: []bookdocx.Block{nativeText("SHORT-VALUE 0.005 g")}, Entries: []bookdocx.Entry{{ID: entryID, Blocks: []bookdocx.Block{nativeText("EXACT-ENTRY-TEXT")}}}}
@@ -32,7 +38,7 @@ func TestReaderSlotsPreservePlacementAcrossContentLengths(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					body := string(readerBody(d, readerTestLocale(t, language)))
+					body := string(readerBody(d, readerTestLocale(t, language), options))
 					nodes := compactHTMLNodes(t, body, func(n *html.Node) bool { return compactAttr(n, "data-slot") != "" })
 					bySlot := map[string]*html.Node{}
 					fixed, slots := map[string]string{}, map[string]bool{}
@@ -57,6 +63,18 @@ func TestReaderSlotsPreservePlacementAcrossContentLengths(t *testing.T) {
 							}
 						}
 						if m := node.Module; m != nil {
+							if number == 2 && m.Code == "B2-56" {
+								if bySlot[m.Code] == nil || bySlot[m.Code+".output.blocks"] == nil || bySlot[m.Code+".title"] != nil {
+									t.Fatal("signoff lost its section or output slot")
+								}
+								text := compactNodeText(bySlot[m.Code])
+								for _, want := range []string{map[string]string{"en": "Sign-off", "bn": "স্বাক্ষর", "hi": "हस्ताक्षर"}[language], "Recorded child", "Recorded reviewer", "Recorded name", "Signature", "Date"} {
+									if !strings.Contains(text, want) {
+										t.Fatalf("signoff lost %q", want)
+									}
+								}
+								continue
+							}
 							var title strings.Builder
 							for _, p := range m.Title {
 								for _, run := range p.Runs {

@@ -157,6 +157,12 @@ func TestReaderCopyAllPresentationSites(t *testing.T) {
 				text := readerVisibleText(t, output.String())
 				for _, path := range []string{fmt.Sprintf("templates/book%d/cover.html", book), fmt.Sprintf("templates/book%d/end.html", book)} {
 					for _, key := range readerTemplateCopyKeys[path] {
+						if book == 2 && path == "templates/book2/end.html" {
+							if key == "about_copy" && strings.Contains(text, values[key]) {
+								t.Fatalf("removed imprint copy remains visible: %s", key)
+							}
+							continue
+						}
 						if !strings.Contains(text, values[key]) {
 							t.Fatalf("missing %s: %q", key, values[key])
 						}

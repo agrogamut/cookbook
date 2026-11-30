@@ -232,14 +232,21 @@ func TestCompactSemanticRecords(t *testing.T) {
 						t.Fatal("index lost or reordered fields")
 					}
 					provenance := compactHTMLNodes(t, body, func(n *html.Node) bool { return n.Data == "table" && compactClass(n, "reader-provenance") })
-					if len(provenance) != 24 {
-						t.Fatalf("provenance records=%d", len(provenance))
+					if len(provenance) != 0 {
+						t.Fatalf("reader exposed %d provenance records", len(provenance))
 					}
-					for i, record := range provenance {
-						text := compactNodeText(record)
+					blocks := r.Modules["B2-56"].Blocks
+					if len(blocks) != 24*5 {
+						t.Fatalf("raw provenance block count: %d", len(blocks))
+					}
+					for i := 0; i < 24; i++ {
+						raw, err := json.Marshal(blocks[i*5 : (i+1)*5])
+						if err != nil {
+							t.Fatal(err)
+						}
 						for _, marker := range []string{fmt.Sprintf("SYNTHETIC-R-%03d", i), "Source review status: SYNTHETIC-UNREVIEWED", "Revision: synthetic-v1", "Data_Quality", "SYNTHETIC-UNVERIFIED"} {
-							if !strings.Contains(text, marker) {
-								t.Fatalf("provenance lost %q", marker)
+							if !strings.Contains(string(raw), marker) {
+								t.Fatalf("raw provenance lost %q", marker)
 							}
 						}
 					}

@@ -225,7 +225,7 @@ func TestIdentityFactsReachTheProfilePage(t *testing.T) {
 		DisplayName: "Identity Child",
 		DateOfBirth: time.Date(2022, 5, 1, 0, 0, 0, 0, time.UTC),
 		Sex:         "female",
-		LanguageID:  "bn",
+		LanguageID:  "en",
 	}
 
 	b, _, err := AssembleBook1(context.Background(), pool, s, asOf)
@@ -242,12 +242,22 @@ func TestIdentityFactsReachTheProfilePage(t *testing.T) {
 	for label, want := range map[string]string{
 		"date of birth": "2022-05-01",
 		"sex":           "female",
-		"language":      "bn",
+		"language":      "English",
 		"name":          "Identity Child",
 	} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("the profile page must print the child's %s (%q)", label, want)
 		}
+	}
+	s.LanguageID = "bn"
+	b, _, err = AssembleBook1(context.Background(), pool, s, asOf)
+	if err != nil {
+		t.Fatalf("AssembleBook1 for Bengali: %v", err)
+	}
+	out.Reset()
+	const wantRefusal = "fixed observation source and its gap have no approved translation for bn"
+	if err := RenderHTML(&out, Kind1, b.Metadata, b); err == nil || err.Error() != wantRefusal || out.Len() != 0 {
+		t.Fatalf("Bengali current-source refusal: got %v and %d bytes", err, out.Len())
 	}
 }
 

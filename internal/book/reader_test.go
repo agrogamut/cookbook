@@ -46,12 +46,24 @@ func TestReaderHTMLUsesOriginalThemeAndAllModules(t *testing.T) {
 				if !strings.Contains(s, string(css)) {
 					t.Fatal("original CSS not preserved")
 				}
-				want := 63
-				if book == 2 {
-					want = 56
+				want := map[string]bool{}
+				for _, node := range d.Nodes {
+					if m := node.Module; m != nil && !(book == 2 && m.Code == "B2-56") {
+						want[m.Code] = true
+					}
 				}
-				if got := strings.Count(s, `data-module="`); got != want {
-					t.Fatalf("modules %d want %d", got, want)
+				sections := compactHTMLNodes(t, s, func(n *html.Node) bool {
+					return n.Type == html.ElementNode && n.Data == "section" && compactAttr(n, "data-module") != ""
+				})
+				for _, section := range sections {
+					code := compactAttr(section, "data-module")
+					if !want[code] {
+						t.Fatalf("unexpected or duplicated module %q", code)
+					}
+					delete(want, code)
+				}
+				if len(want) != 0 {
+					t.Fatalf("missing modules: %v", want)
 				}
 				for _, text := range []string{"&lt;source &amp; exact&gt; 0.005 g / 0007", "12.50 g", "method &amp; &lt;source&gt;", `data-layout="` + ReaderLayoutVersion + `"`, `data-recipe="R-001"`} {
 					if !strings.Contains(s, text) {

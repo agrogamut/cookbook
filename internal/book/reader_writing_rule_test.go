@@ -114,6 +114,8 @@ func assertReaderWritingRuleGeometry(t *testing.T, doc bookdocx.ReaderDocument) 
 	if doc.Book == 2 {
 		options = ReaderOptions{Book2: &Book2{Metadata: Metadata{Language: doc.Language, Title: readerCatalog.Items["recipe_metadata_title"].Canonical}}}
 	}
+	options.Book1SourceContract = Book1SourceLegacyUnbound
+	options.ExpectedBook, options.ExpectedLanguage = doc.Book, doc.Language
 	if err := RenderReaderHTML(&document, doc, options); err != nil {
 		t.Fatal(err)
 	}

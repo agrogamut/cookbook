@@ -846,7 +846,10 @@ func TestFeedingFormsRejectProviderDrift(t *testing.T) {
 						case "extra":
 							provider = append(provider, nativeText("Unsupported feeding instruction"))
 						case "duplicate":
-							provider = append(provider, provider[0])
+							if len(provider) < 2 || provider[0].Role != "intro-heading" || provider[1].Role != "intro-body" {
+								t.Fatal("provider fixture lacks its complete introductory pair")
+							}
+							provider = append(provider, provider[:2]...)
 						}
 						m.Blocks = append(provider, source...)
 						req.Modules[code] = m
