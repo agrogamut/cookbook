@@ -81,6 +81,9 @@ func TestNativeFallbackReviewedNormalPath(t *testing.T) {
 				wants := map[string]string{}
 				// Keep real builder paths and owners, isolating the reviewed cells from unrelated translations.
 				for _, cell := range nativeFallbackTestCells(&n) {
+					if _, ok := n.internalReferences[cell.Path]; ok {
+						continue
+					}
 					if identity := n.fallback.Bindings[cell.Path].Identity; identity != nil && identity.Passthrough {
 						continue
 					}
@@ -117,8 +120,14 @@ func TestNativeFallbackReviewedNormalPath(t *testing.T) {
 				if len(matched) != 11 || len(owners) != 14 {
 					t.Fatalf("normal builder matches=%d owners=%d, want11/14; entries=%v", len(matched), len(owners), matched)
 				}
+				if err := n.verifyInternalReferences(); err != nil {
+					t.Fatal(err)
+				}
 				d := &translateFakeDrafter{fail: true}
 				if err := LocalizeNative(context.Background(), &n, d); err != nil {
+					t.Fatal(err)
+				}
+				if err := n.verifyInternalReferences(); err != nil {
 					t.Fatal(err)
 				}
 				if d.calls != 0 || nativeObjectHash(set) != before {
@@ -407,7 +416,13 @@ func TestNativeFallbackTypedValuesAndUnits(t *testing.T) {
 func TestNativeFallbackSuppliedBengaliPrecedesCatalog(t *testing.T) {
 	r := finalLocaleCard()
 	n := NativeBindings(profile.Stored{}, Set{Book2: Book2{Metadata: Metadata{Language: "bn"}, MealSections: []MealSection{{Title: "Breakfast", Recipes: []RecipeCard{r}}}}})
-	n.Books[1].Modules = map[string]bookdocx.Module{"B2-09": n.Books[1].Modules["B2-09"]}
+	n.Books[1].Modules = map[string]bookdocx.Module{
+		"B2-09": n.Books[1].Modules["B2-09"],
+		"B2-43": n.Books[1].Modules["B2-43"],
+	}
+	if err := n.verifyInternalReferences(); err != nil {
+		t.Fatal(err)
+	}
 	before := nativeObjectHash(n.SourceLocales)
 	supplied := r.SourceLocale.Texts[3].Text
 	var method nativeCell
@@ -432,6 +447,9 @@ func TestNativeFallbackSuppliedBengaliPrecedesCatalog(t *testing.T) {
 		return strings.ToUpper(text)
 	}}
 	if err := localizeNativeWithCatalog(context.Background(), &n, d, c); err != nil {
+		t.Fatal(err)
+	}
+	if err := n.verifyInternalReferences(); err != nil {
 		t.Fatal(err)
 	}
 	found := false
