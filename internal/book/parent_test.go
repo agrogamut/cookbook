@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/madamgy/recipie/internal/aidraft"
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/models"
@@ -279,6 +280,9 @@ func parentCurrentDocument(t *testing.T, number int, language string, meals []Me
 		t.Fatalf("invalid parent fixture: %v", err)
 	}
 	native := NativeBindings(stored, set)
+	if err := LocalizeNative(context.Background(), &native, aidraft.Disabled); err != nil {
+		t.Fatalf("parent fixture localization: %v", err)
+	}
 	pair := native.PairedReferenceExpectation()
 	want := "none_selected"
 	if len(selected) > 0 {
