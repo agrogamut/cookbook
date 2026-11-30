@@ -24,6 +24,19 @@ class EventsTest(unittest.TestCase):
             self.assertTrue(validate(mutation, 0, packages)["errors"])
         self.assertTrue(validate(events, 1, packages)["errors"])
 
+    def test_oral_children_must_pass(self):
+        for child in ("B1-43", "B1-44", "B1-46"):
+            name = "TestOralComponentPDF/"+child
+            for terminal in ("absent", "unfinished", "skip"):
+                with self.subTest(child=child, terminal=terminal):
+                    events, packages = self.complete()
+                    events = [event for event in events if not (
+                        event.get("Test") == name and (terminal == "absent" or event["Action"] == "pass"))]
+                    if terminal == "skip":
+                        events.append(dict(Package=PREFIX+"internal/book", Test=name, Action="skip"))
+                    errors = validate(events, 0, packages)["errors"]
+                    self.assertIn("required native/source test did not pass: internal/book/"+name, errors)
+
     def test_expected_skips_require_named_reason(self):
         events, packages = self.complete()
         for (package, test), reason in EXPECTED_SKIPS.items():

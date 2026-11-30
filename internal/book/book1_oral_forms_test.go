@@ -751,6 +751,14 @@ func TestOralComponentPDF(t *testing.T) {
 	if os.Getenv("BOOK_ORAL_COMPONENT_PDF") != "1" {
 		t.Skip("set BOOK_ORAL_COMPONENT_PDF=1 for source-only pagination")
 	}
+	originalEvidence, evidenceSet := os.LookupEnv("BOOK_READER_EVIDENCE_DIR")
+	t.Cleanup(func() {
+		restored, restoredSet := os.LookupEnv("BOOK_READER_EVIDENCE_DIR")
+		if restored != originalEvidence || restoredSet != evidenceSet {
+			t.Error("reader evidence environment was not restored")
+		}
+	})
+	t.Setenv("BOOK_READER_EVIDENCE_DIR", "")
 	defer ShutdownBrowser()
 	for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
 		t.Run(code, func(t *testing.T) {

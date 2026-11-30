@@ -46,6 +46,7 @@ class NativeCommandTest(unittest.TestCase):
                 self.assertEqual(destination, reports)
                 if name == 'fixtures-build':
                     self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
+                    self.assertNotIn('BOOK_ORAL_COMPONENT_PDF', values)
                     for key in native.FIXTURE_KEYS:
                         self.assertNotIn(key, values)
                     self.assertEqual(kwargs, {})
@@ -55,6 +56,7 @@ class NativeCommandTest(unittest.TestCase):
                     return fixture_build_exit
                 if name == 'fixtures':
                     self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
+                    self.assertNotIn('BOOK_ORAL_COMPONENT_PDF', values)
                     self.assertEqual(kwargs, {})
                     return fixture_exit
                 self.assertEqual(name, 'native-full')
@@ -97,6 +99,7 @@ class NativeCommandTest(unittest.TestCase):
         self.assertEqual((env['GOFLAGS'], env['GOMAXPROCS']), ('-p=2', '2'))
         self.assertEqual((env['BOOKDOCX_INTEGRATION'], env['BOOK_READER_NATIVE'], env['CGO_ENABLED']), ('1', '1', '0'))
         self.assertEqual(env['BOOK_READER_ASSEMBLY_DB'], '1')
+        self.assertEqual(env['BOOK_ORAL_COMPONENT_PDF'], '1')
         self.assertNotIn('BOOK_READER_ADMIN_DSN', env)
         self.assertEqual(validation.args[1:], (0, ['example/package']))
         self.assertEqual(receipt['errors'], [])
