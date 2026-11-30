@@ -7,15 +7,36 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/profile"
 	"golang.org/x/net/html"
 )
+
+func recipeContextFixture(t *testing.T) (profile.Stored, Set) {
+	t.Helper()
+	s, set := pairReferenceFixture(t)
+	set.AsOf = time.Date(2026, time.January, 15, 12, 0, 0, 0, time.UTC)
+	set.Book1.Metadata.GenerationDate = set.AsOf
+	set.Book2.Metadata.GenerationDate = set.AsOf
+	s.DateOfBirth = set.AsOf.AddDate(-3, 0, 0)
+	set.Book1.Child.DateOfBirth = s.DateOfBirth.Format("2006-01-02")
+	set.Book2.Child.DateOfBirth = set.Book1.Child.DateOfBirth
+	child, _, err := s.ToChildProfile(set.AsOf)
+	if err != nil || child.AgeMonths != 36 || set.Book1.Child.AgeMonths != child.AgeMonths || set.Book2.Child.AgeMonths != child.AgeMonths {
+		t.Fatalf("inconsistent recipe context fixture ages: %v", err)
+	}
+	card := set.Book2.MealSections[0].Recipes[0]
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	return s, set
+}
 
 func TestRecipeSourceContextSeparateFromSelection(t *testing.T) {
 	for _, selected := range []bool{false, true} {
 		t.Run(fmt.Sprintf("reason=%t", selected), func(t *testing.T) {
-			s, set := pairReferenceFixture(t)
+			s, set := recipeContextFixture(t)
 			card := &set.Book2.MealSections[0].Recipes[0]
 			card.SelectionReasons = nil
 			if selected {
@@ -29,7 +50,10 @@ func TestRecipeSourceContextSeparateFromSelection(t *testing.T) {
 				t.Fatal(err)
 			}
 			var reader, legacy bytes.Buffer
-			if err := RenderReaderHTML(&reader, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+			options := parentFixtureOptions(t, s, set, native, 2)
+			beforeDoc, _ := json.Marshal(doc)
+			beforeOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
+			if err := RenderReaderHTML(&reader, doc, options); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy, Kind2, set.Book2.Metadata, set.Book2); err != nil {
@@ -62,15 +86,17 @@ func TestRecipeSourceContextSeparateFromSelection(t *testing.T) {
 				}
 			}
 			after, _ := json.Marshal(set)
-			if !bytes.Equal(before, after) {
-				t.Fatal("source card changed")
+			afterDoc, _ := json.Marshal(doc)
+			afterOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
+			if !bytes.Equal(before, after) || !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeOptions, afterOptions) {
+				t.Fatal("source card, document or reader context changed")
 			}
 		})
 	}
 }
 
 func TestParentIngredientIndexNamesWithoutOccurrenceNumbers(t *testing.T) {
-	s, set := pairReferenceFixture(t)
+	s, set := recipeContextFixture(t)
 	card := &set.Book2.MealSections[0].Recipes[0]
 	card.Ingredients = []IngredientLine{{SourceID: "ING-SYNTHETIC", SourceOrdinal: 4, Name: "Recorded grain (whole)", Quantity: "2 g"}}
 	before, _ := json.Marshal(set)
@@ -84,7 +110,8 @@ func TestParentIngredientIndexNamesWithoutOccurrenceNumbers(t *testing.T) {
 		t.Fatal("raw occurrence locator missing")
 	}
 	var rendered bytes.Buffer
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}
+	options := parentFixtureOptions(t, s, set, native, 2)
+	beforeOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	if err := RenderReaderHTML(&rendered, doc, options); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +125,8 @@ func TestParentIngredientIndexNamesWithoutOccurrenceNumbers(t *testing.T) {
 	}
 	after, _ := json.Marshal(set)
 	afterDoc, _ := json.Marshal(doc)
-	if !bytes.Equal(before, after) || !bytes.Equal(raw, afterDoc) {
+	afterOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
+	if !bytes.Equal(before, after) || !bytes.Equal(raw, afterDoc) || !bytes.Equal(beforeOptions, afterOptions) {
 		t.Fatal("source occurrence was changed")
 	}
 	line := parentBook2Runs(nativeIngredientIndex(set.Book2)[0].Paragraph.Runs)
@@ -115,15 +143,17 @@ func TestParentIngredientIndexNamesWithoutOccurrenceNumbers(t *testing.T) {
 }
 
 func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
-	s, set := pairReferenceFixture(t)
-	doc := beverageGapDocument(t, s, set)
+	s, set := recipeContextFixture(t)
+	doc, native := beverageGapDocument(t, s, set)
+	options := parentFixtureOptions(t, s, set, native, 2)
+	beforeOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	raw, _ := json.Marshal(doc)
 	promise := parentBook2MasterText["p47"].Source
 	if !strings.Contains(claimParagraphs(doc)["master/book2/en/v1/p47"], promise) {
 		t.Fatal("source promise missing")
 	}
 	var output bytes.Buffer
-	if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+	if err := RenderReaderHTML(&output, doc, options); err != nil {
 		t.Fatal(err)
 	}
 	text := compactNodeText(parseParentHTML(t, output.String()))
@@ -139,8 +169,24 @@ func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
 			node.Paragraph.Runs[0].Text += " changed"
 		}
 	}
+	drifted, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var direct bookdocx.ReaderDocument
+	if err := json.Unmarshal(drifted, &direct); err != nil {
+		t.Fatal(err)
+	}
+	const want = "parent Book 2 source changed at master/book2/en/v1/p47"
+	if err := prepareParentBook2Prose(&direct); err == nil || err.Error() != want {
+		t.Fatalf("changed source promise missed its source guard: %v", err)
+	}
 	output.Reset()
-	if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err == nil || output.Len() != 0 {
-		t.Fatal("changed source promise escaped guard")
+	if err := RenderReaderHTML(&output, doc, options); err == nil || err.Error() != want || output.Len() != 0 {
+		t.Fatalf("changed source promise escaped its guard: %v", err)
+	}
+	afterOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
+	if !bytes.Equal(beforeOptions, afterOptions) {
+		t.Fatal("beverage promise rendering changed the reader context")
 	}
 }

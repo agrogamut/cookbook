@@ -31,18 +31,25 @@ func TestPortalBrowserServer(t *testing.T) {
 	id, secret := f.register(t, "Browser Child")
 	_, _ = f.register(t, "Private Sibling")
 	ctx := context.Background()
-	var approvedID, pendingID string
-	for _, book := range []string{"book1", "book2"} {
-		var releaseID string
-		if err := f.pool.QueryRow(ctx, `INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,generated_by) VALUES ($1,$1,$2,$3,$4) RETURNING id`, id, book, []byte("%PDF-1.4\n% Browser test fixture\n%%EOF"), f.admin.ID).Scan(&releaseID); err != nil {
-			t.Fatal(err)
-		}
-		if book == "book1" {
-			approvedID = releaseID
-			expectCode(t, portalRequest(f.router, "PATCH", "/api/admin/book-releases/"+releaseID, map[string]string{"action": "approve"}, f.adminCookie, ""), 200)
-		} else {
-			pendingID = releaseID
-		}
+	pdf := []byte("%PDF-1.4\n% Browser test fixture\n%%EOF")
+	if err := f.server.SaveBookReleases(ctx, id, id, f.admin.ID, pdf, pdf); err != nil {
+		t.Fatal(err)
+	}
+	var approvedID, approvedSibling, pendingID string
+	if err := f.pool.QueryRow(ctx, `SELECT b1.id,b2.id FROM app_private.book_release b1
+		JOIN app_private.book_release b2 ON b2.generation_id=b1.generation_id AND b2.book='book2'
+		WHERE b1.registration_id=$1 AND b1.book='book1'`, id).Scan(&approvedID, &approvedSibling); err != nil {
+		t.Fatal(err)
+	}
+	for _, releaseID := range []string{approvedID, approvedSibling} {
+		expectCode(t, portalRequest(f.router, "PATCH", "/api/admin/book-releases/"+releaseID, map[string]string{"action": "approve"}, f.adminCookie, ""), 200)
+	}
+	if err := f.server.SaveBookReleases(ctx, id, id, f.admin.ID, pdf, pdf); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT id FROM app_private.book_release
+		WHERE registration_id=$1 AND book='book2' AND status='pending_admin'`, id).Scan(&pendingID); err != nil {
+		t.Fatal(err)
 	}
 	f.server.options.Origin = "http://127.0.0.1:3307"
 	router := chi.NewRouter()

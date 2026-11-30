@@ -228,13 +228,19 @@ func TestChildAccessIsLimitedToVerifiedRegistration(t *testing.T) {
 	expectCode(t, portalRequest(f.router, "POST", "/api/family/registrations", map[string]string{}, cookie, ""), 403)
 	expectCode(t, portalRequest(f.router, "GET", "/api/registrations", nil, cookie, ""), 401)
 	other := access("Sibling Child", "2022-05-01", siblingSecret)
-	var releaseID string
-	if err := f.pool.QueryRow(ctx, `INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,generated_by) VALUES ($1,$1,'book1',$2,$3) RETURNING id`, sibling, []byte("%PDF-test"), f.admin.ID).Scan(&releaseID); err != nil {
+	if err := f.server.SaveBookReleases(ctx, sibling, sibling, f.admin.ID, []byte("%PDF-test"), []byte("%PDF-test-book2")); err != nil {
+		t.Fatal(err)
+	}
+	var releaseID, pairedID string
+	if err := f.pool.QueryRow(ctx, `SELECT b1.id,b2.id FROM app_private.book_release b1
+		JOIN app_private.book_release b2 ON b2.generation_id=b1.generation_id AND b2.book='book2'
+		WHERE b1.registration_id=$1 AND b1.book='book1'`, sibling).Scan(&releaseID, &pairedID); err != nil {
 		t.Fatal(err)
 	}
 	path := "/api/family/book-releases/" + releaseID + "/download"
 	expectCode(t, portalRequest(f.router, "GET", path, nil, other, ""), 404)
 	expectCode(t, portalRequest(f.router, "PATCH", "/api/admin/book-releases/"+releaseID, map[string]string{"action": "approve"}, f.adminCookie, ""), 200)
+	expectCode(t, portalRequest(f.router, "PATCH", "/api/admin/book-releases/"+pairedID, map[string]string{"action": "approve"}, f.adminCookie, ""), 200)
 	expectCode(t, portalRequest(f.router, "GET", path, nil, cookie, ""), 404)
 	expectCode(t, portalRequest(f.router, "GET", path, nil, other, ""), 200)
 	if _, err := f.pool.Exec(ctx, `UPDATE app_private.guardian_session SET expires_at=now()-interval '1 second' WHERE token_hash=$1`, tokenHash(cookie.Value)); err != nil {

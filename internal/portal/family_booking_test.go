@@ -176,14 +176,20 @@ func TestFamilyBookingReleaseAndRoleBoundaries(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT child_id FROM app_private.consultation_registration WHERE id=$1`, registrationOne).Scan(&childID); err != nil {
 		t.Fatal(err)
 	}
-	var releaseID string
-	if err := pool.QueryRow(ctx, `INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,generated_by)
-		VALUES ($1,$2,'book1',$3,$4) RETURNING id`, registrationOne, childID, []byte("%PDF-test"), doctorTwo.ID).Scan(&releaseID); err != nil {
+	if err := service.SaveBookReleases(ctx, registrationOne, childID, doctorTwo.ID, []byte("%PDF-test"), []byte("%PDF-test-book2")); err != nil {
+		t.Fatal(err)
+	}
+	var releaseID, siblingID string
+	if err := pool.QueryRow(ctx, `SELECT b1.id,b2.id FROM app_private.book_release b1
+		JOIN app_private.book_release b2 ON b2.generation_id=b1.generation_id AND b2.book='book2'
+		WHERE b1.registration_id=$1 AND b1.book='book1'`, registrationOne).Scan(&releaseID, &siblingID); err != nil {
 		t.Fatal(err)
 	}
 	expectCode(t, portalRequest(router, "GET", "/api/family/book-releases/"+releaseID+"/download", nil, familyOneCookie, ""), 404)
 	expectCode(t, portalRequest(router, "PATCH", "/api/admin/book-releases/"+releaseID, map[string]string{"action": "approve"}, doctorCookie, ""), 403)
 	expectCode(t, portalRequest(router, "PATCH", "/api/admin/book-releases/"+releaseID, map[string]string{"action": "approve"}, adminCookie, ""), 200)
+	expectCode(t, portalRequest(router, "GET", "/api/family/book-releases/"+releaseID+"/download", nil, familyOneCookie, ""), 404)
+	expectCode(t, portalRequest(router, "PATCH", "/api/admin/book-releases/"+siblingID, map[string]string{"action": "approve"}, adminCookie, ""), 200)
 	approved := portalRequest(router, "GET", "/api/family/book-releases/"+releaseID+"/download", nil, familyOneCookie, "")
 	expectCode(t, approved, 200)
 	if approved.Body.String() != "%PDF-test" {

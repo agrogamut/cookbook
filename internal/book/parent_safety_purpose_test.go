@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/xuri/excelize/v2"
 	"golang.org/x/net/html"
 )
@@ -37,14 +38,21 @@ func TestParentSafetyAuthoringPurposeExactSource(t *testing.T) {
 		}
 	}
 	s, set := pairReferenceFixture(t)
+	card := set.Book2.MealSections[0].Recipes[0]
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
 	section := Section{BlockID: values["A22"], Title: values["C22"], Subtitle: values["D22"], Purpose: values["H22"], Prose: []string{"Recorded safety content remains unchanged."}}
 	set.Book1.Sections = append(set.Book1.Sections, section)
 	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}
 	if !parentSafetyAuthoringPurpose(nativeText(section.Purpose), options, "B2-06") {
 		t.Fatalf("exact source purpose not recognized on %s", sheet)
 	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("fixture hold state: %v", err)
+	}
 	before, _ := json.Marshal(set)
 	native := NativeBindings(s, set)
+	options = parentFixtureOptions(t, s, set, native, 2)
+	options.Book1, options.Book2 = &set.Book1, &set.Book2
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 	if err != nil {
 		t.Fatal(err)

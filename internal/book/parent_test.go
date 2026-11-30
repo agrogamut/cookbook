@@ -12,11 +12,15 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
+	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/profile"
 	"github.com/xuri/excelize/v2"
 	"golang.org/x/net/html"
 )
@@ -252,14 +256,47 @@ func parentDocument(blocks []bookdocx.Block, card RecipeCard) (bookdocx.ReaderDo
 
 func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 	card := parentSourceCard(t)
+	card.RecipeVersion = card.SourceRevision.ArchiveSHA256
+	card.SourceCandidateID = casesource.CandidateID(card.RecipeVersion, card.RecipeID)
 	blocks := nativeRecipe(card, "School Tiffin", 43)
 	for _, module := range []int{44, 45, 48} {
 		blocks = append(blocks, nativeRecipe(card, "School Tiffin", module)[1:]...)
 	}
 	blocks = append(blocks, nativeText(card.Safety))
 	d, options := parentDocument(blocks, card)
+	asOf := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
+	stored := profile.Stored{ChildID: "synthetic-card-child", DisplayName: "Synthetic card child", DateOfBirth: time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC), LanguageID: "en"}
+	child := ChildSummary{DisplayName: stored.DisplayName, DateOfBirth: stored.DateOfBirth.Format("2006-01-02"), AgeMonths: 36, AgeLabel: "3 years", Language: "en"}
+	options.Book2.Metadata.GenerationDate = asOf
+	options.Book2.Child = child
+	options.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	book1 := Book1{Metadata: options.Book2.Metadata, Child: child}
+	set := Set{ChildID: stored.ChildID, AsOf: asOf, Book1: book1, Book2: *options.Book2}
+	cp, _, err := stored.ToChildProfile(asOf)
+	if err != nil || cp.AgeMonths != 36 || set.Book1.Child != set.Book2.Child || set.Book1.Child.DisplayName != stored.DisplayName || set.Book1.Child.DateOfBirth != stored.DateOfBirth.Format("2006-01-02") {
+		t.Fatalf("incoherent selected profile: age=%d err=%v", cp.AgeMonths, err)
+	}
+	var omissions []string
+	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
+	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
+		t.Fatalf("source reference unavailable: %v", omissions)
+	}
+	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid selected fixture: %v", err)
+	}
+	n := NativeBindings(stored, set)
+	pair := n.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 1 {
+		t.Fatalf("source pair unavailable: %+v", pair)
+	}
+	d.RecipeReferences = append([]bookdocx.RecipeReference(nil), n.Books[1].RecipeReferences...)
+	d.Nodes[0].Module.Content.Entries[0].SourceKey = pair.References[0].SourceKey
+	options = ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	if err := validatePairedReferences(d.RecipeReferences, options); err != nil {
+		t.Fatalf("source pair differs from binding snapshot: %v", err)
+	}
 	before, _ := json.Marshal(d)
-	modelBefore, _ := json.Marshal(options)
+	modelBefore, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
 	clean, err := PrepareParentReader(d, options)
 	if err != nil {
 		t.Fatal(err)
@@ -289,7 +326,7 @@ func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 		}
 	}
 	after, _ := json.Marshal(d)
-	modelAfter, _ := json.Marshal(options)
+	modelAfter, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
 	if !bytes.Equal(before, after) || !bytes.Equal(modelBefore, modelAfter) {
 		t.Fatal("source or crosswalk changed")
 	}
@@ -297,15 +334,60 @@ func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 
 func TestParentActualClinicalCodesBlockWithoutDroppingQualifiers(t *testing.T) {
 	card := parentSourceCard(t)
+	card.RecipeVersion = card.SourceRevision.ArchiveSHA256
+	card.SourceCandidateID = casesource.CandidateID(card.RecipeVersion, card.RecipeID)
 	d, options := parentDocument(nativeRecipe(card, "School Tiffin", 47), card)
+	asOf := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
+	stored := profile.Stored{ChildID: "synthetic-card-child", DisplayName: "Synthetic card child", DateOfBirth: time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC), LanguageID: "en"}
+	child := ChildSummary{DisplayName: stored.DisplayName, DateOfBirth: stored.DateOfBirth.Format("2006-01-02"), AgeMonths: 36, AgeLabel: "3 years", Language: "en"}
+	options.Book2.Metadata.GenerationDate = asOf
+	options.Book2.Child = child
+	options.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	book1 := Book1{Metadata: options.Book2.Metadata, Child: child}
+	set := Set{ChildID: stored.ChildID, AsOf: asOf, Book1: book1, Book2: *options.Book2}
+	cp, _, err := stored.ToChildProfile(asOf)
+	if err != nil || cp.AgeMonths != 36 || set.Book1.Child != set.Book2.Child || set.Book1.Child.DisplayName != stored.DisplayName || set.Book1.Child.DateOfBirth != stored.DateOfBirth.Format("2006-01-02") {
+		t.Fatalf("incoherent selected profile: age=%d err=%v", cp.AgeMonths, err)
+	}
+	var omissions []string
+	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
+	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
+		t.Fatalf("source reference unavailable: %v", omissions)
+	}
+	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid selected fixture: %v", err)
+	}
+	n := NativeBindings(stored, set)
+	pair := n.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 1 {
+		t.Fatalf("source pair unavailable: %+v", pair)
+	}
+	d.RecipeReferences = append([]bookdocx.RecipeReference(nil), n.Books[1].RecipeReferences...)
+	d.Nodes[0].Module.Content.Entries[0].SourceKey = pair.References[0].SourceKey
+	options = ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	if err := validatePairedReferences(d.RecipeReferences, options); err != nil {
+		t.Fatalf("source pair differs from binding snapshot: %v", err)
+	}
 	before, _ := json.Marshal(d)
+	modelBefore, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
+	_, directErr := PrepareParentReader(d, options)
+	prefix := "parent page blocked at B2-12/entry/" + card.RecipeID + "/block/"
+	suffix := `: unresolved code "CLD-01"`
+	if directErr == nil || !strings.HasPrefix(directErr.Error(), prefix) || !strings.HasSuffix(directErr.Error(), suffix) {
+		t.Fatalf("expected located clinical source guard, got %v", directErr)
+	}
+	block := strings.TrimSuffix(strings.TrimPrefix(directErr.Error(), prefix), suffix)
+	if index, parseErr := strconv.Atoi(block); parseErr != nil || index < 0 {
+		t.Fatalf("clinical source guard lacks a block index: %v", directErr)
+	}
 	var out bytes.Buffer
-	err := RenderReaderHTML(&out, d, options)
-	if err == nil || !strings.Contains(err.Error(), "CLD-01") || !strings.Contains(err.Error(), "B2-12/entry/") || out.Len() != 0 {
+	err = RenderReaderHTML(&out, d, options)
+	if err == nil || err.Error() != directErr.Error() || out.Len() != 0 {
 		t.Fatalf("expected located clinical block, got %v, bytes %d", err, out.Len())
 	}
 	after, _ := json.Marshal(d)
-	if !bytes.Equal(before, after) {
+	modelAfter, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
+	if !bytes.Equal(before, after) || !bytes.Equal(modelBefore, modelAfter) {
 		t.Fatal("blocking changed the clinical source")
 	}
 }

@@ -91,9 +91,21 @@ func TestProviderMethodDisplayNativeAndLegacy(t *testing.T) {
 	card.RecipeVersion, card.Source = source.RecipeVersion, "provider"
 	card.Serving = row[sheet.Index("serving_size_g")] + " g"
 	card.MethodSteps = splitMethodSteps(row[sheet.Index("preparation_method_full")])
-	set.RecipeReferences, _ = buildRecipeReferences(set.Book2)
+	set.Book2.SelectionRuns = []SelectionRun{selectionRun("", models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}})}
+	var omissions []string
+	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
+	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
+		t.Fatalf("selected method reference: %v", omissions)
+	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("selected method fixture: %v", err)
+	}
 	before, _ := json.Marshal(set)
 	native := NativeBindings(s, set)
+	pair := native.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 1 || pair.References[0] != set.RecipeReferences[0].Pointer {
+		t.Fatalf("selected method pair: %+v", pair)
+	}
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +115,12 @@ func TestProviderMethodDisplayNativeAndLegacy(t *testing.T) {
 		t.Fatal("raw native method lost")
 	}
 	var reader, legacy bytes.Buffer
-	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	for _, request := range native.Books {
+		if err := validatePairedReferences(request.RecipeReferences, options); err != nil {
+			t.Fatalf("book%d method pair: %v", request.Book, err)
+		}
+	}
 	if err := RenderReaderHTML(&reader, doc, options); err != nil {
 		t.Fatal(err)
 	}
@@ -128,6 +145,23 @@ func TestProviderMethodDisplayNativeAndLegacy(t *testing.T) {
 	afterDoc, _ := json.Marshal(doc)
 	if !bytes.Equal(before, after) || !bytes.Equal(rawDoc, afterDoc) {
 		t.Fatal("render mutated source or selected record")
+	}
+	for _, tc := range []struct {
+		name   string
+		change func(*ReaderOptions)
+		want   string
+	}{
+		{"missing-identity", func(o *ReaderOptions) { o.ExpectedBook = 0 }, "reader output does not match its expected book and language"},
+		{"missing-pair", func(o *ReaderOptions) { o.PairedReferences = nil }, "paired recipe reference outcome is unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := options
+			tc.change(&changed)
+			var rejected bytes.Buffer
+			if err := RenderReaderHTML(&rejected, doc, changed); err == nil || err.Error() != tc.want || rejected.Len() != 0 {
+				t.Fatalf("method context guard: got %v and %d bytes, want %q and zero bytes", err, rejected.Len(), tc.want)
+			}
+		})
 	}
 	for _, mutate := range []func(*RecipeCard){
 		func(c *RecipeCard) { c.RecipeVersion = "changed" },

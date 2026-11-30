@@ -2,12 +2,15 @@ package book
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
+	"golang.org/x/net/html"
 )
 
 func TestReaderWritingHeadingNative(t *testing.T) {
@@ -64,21 +67,87 @@ func TestReaderWritingHeadingNative(t *testing.T) {
 }
 
 func TestReaderParentProvenanceNames(t *testing.T) {
-	b1, b2 := recordedParentBooks()
-	b2.MealSections = []MealSection{{Recipes: []RecipeCard{{RecipeID: "MG-R-00285", Title: "Exact recipe title", Source: "provider"}}}}
-	doc := recordedParentDocument(2, b1, b2)
-	doc.Nodes[0].Module.Code = "B2-56"
-	head := nativeText("MG-R-00285")
-	head.Role = "provenance-heading"
-	doc.Nodes[0].Module.Content.Blocks = []bookdocx.Block{head, nativeText("Source review status: Exact status")}
-	var out bytes.Buffer
-	if err := RenderReaderHTML(&out, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err != nil {
+	stored, set := pairReferenceFixture(t)
+	card := &set.Book2.MealSections[0].Recipes[0]
+	card.RecipeID, card.Title, card.ReviewStatus = "MG-R-00285", "Exact recipe title", "Exact status"
+	set.Book2.SelectionRuns = []SelectionRun{selectionRun("", models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}})}
+	var omissions []string
+	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
+	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
+		t.Fatalf("selected provenance reference: %v", omissions)
+	}
+	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+		t.Fatalf("selected provenance fixture: %v", err)
+	}
+	before, _ := json.Marshal(set)
+	native := NativeBindings(stored, set)
+	boundBefore, _ := json.Marshal(native.Books)
+	pair := native.PairedReferenceExpectation()
+	if pair.State != "available" || len(pair.References) != 1 || pair.References[0] != set.RecipeReferences[0].Pointer {
+		t.Fatalf("selected provenance pair: %+v", pair)
+	}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	for _, request := range native.Books {
+		if err := validatePairedReferences(request.RecipeReferences, options); err != nil {
+			t.Fatalf("book%d provenance pair: %v", request.Book, err)
+		}
+	}
+	blocks := native.Books[1].Modules["B2-56"].Blocks
+	if len(blocks) == 0 {
+		t.Fatal("raw provenance record is missing")
+	}
+	head := blocks[0]
+	if head.Role != "provenance-heading" || head.Paragraph == nil || parentBook2Runs(head.Paragraph.Runs) != card.RecipeID {
+		t.Fatal("raw provenance heading lost its source identity")
+	}
+	doc, err := bookdocx.ReadContent(context.Background(), native.Books[1])
+	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), `reader-provenance`) || !strings.Contains(out.String(), "Recipe: Exact recipe title") || !strings.Contains(out.String(), "Source review status: Exact status") {
+	rawBefore, _ := json.Marshal(doc)
+	var out bytes.Buffer
+	if err := RenderReaderHTML(&out, doc, options); err != nil {
+		t.Fatal(err)
+	}
+	records := compactHTMLNodes(t, out.String(), func(n *html.Node) bool { return compactClass(n, "reader-provenance") })
+	if len(records) != 1 {
+		t.Fatalf("provenance record count: %d", len(records))
+	}
+	text := compactNodeText(records[0])
+	if !strings.Contains(text, "Recipe: Exact recipe title") || !strings.Contains(text, "Source review status: Exact status") {
 		t.Fatal("parent name projection lost source-record grouping")
 	}
-	if strings.Contains(out.String(), "MG-R-00285") {
+	if strings.Contains(compactNodeText(parseParentHTML(t, out.String())), card.RecipeID) {
 		t.Fatal("private recipe code leaked")
+	}
+	t.Run("unknown-provenance-identity", func(t *testing.T) {
+		var changed bookdocx.ReaderDocument
+		if err := json.Unmarshal(rawBefore, &changed); err != nil {
+			t.Fatal(err)
+		}
+		found := 0
+		for _, node := range changed.Nodes {
+			if node.Module != nil && node.Module.Code == "B2-56" {
+				node.Module.Content.Blocks[0].Paragraph.Runs[0].Text = "MG-R-UNRESOLVED"
+				found++
+			}
+		}
+		if found != 1 {
+			t.Fatalf("provenance destination count: %d", found)
+		}
+		const want = `parent page blocked at B2-56/block/0: unresolved code "MG-R-UNRESOLVED"`
+		if _, err := PrepareParentReader(changed, options); err == nil || err.Error() != want {
+			t.Fatalf("direct provenance guard: got %v, want %q", err, want)
+		}
+		var rejected bytes.Buffer
+		if err := RenderReaderHTML(&rejected, changed, options); err == nil || err.Error() != want || rejected.Len() != 0 {
+			t.Fatalf("public provenance guard: got %v and %d bytes, want %q and zero bytes", err, rejected.Len(), want)
+		}
+	})
+	after, _ := json.Marshal(set)
+	rawAfter, _ := json.Marshal(doc)
+	boundAfter, _ := json.Marshal(native.Books)
+	if !bytes.Equal(before, after) || !bytes.Equal(rawBefore, rawAfter) || !bytes.Equal(boundBefore, boundAfter) {
+		t.Fatal("provenance rendering changed the source model or document")
 	}
 }

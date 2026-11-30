@@ -11,12 +11,40 @@ import (
 	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 	"golang.org/x/net/html"
 )
 
-func beverageGapDocument(t *testing.T, s profile.Stored, set Set) bookdocx.ReaderDocument {
+func beverageSelectionFixture(t *testing.T, selected bool) (profile.Stored, Set) {
 	t.Helper()
+	s, set := pairReferenceFixture(t)
+	set.AsOf = time.Date(2026, time.January, 15, 12, 0, 0, 0, time.UTC)
+	set.Book1.Metadata.GenerationDate = set.AsOf
+	set.Book2.Metadata.GenerationDate = set.AsOf
+	s.DateOfBirth = set.AsOf.AddDate(-3, 0, 0)
+	set.Book1.Child.DateOfBirth = s.DateOfBirth.Format("2006-01-02")
+	set.Book2.Child.DateOfBirth = set.Book1.Child.DateOfBirth
+	child, _, err := s.ToChildProfile(set.AsOf)
+	if err != nil || child.AgeMonths != 36 || set.Book1.Child.AgeMonths != child.AgeMonths || set.Book2.Child.AgeMonths != child.AgeMonths {
+		t.Fatalf("inconsistent beverage fixture ages: %v", err)
+	}
+	if !selected {
+		set.Book2.MealSections = nil
+		set.RecipeReferences = nil
+		set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_zero_candidates", Result: models.EngineResult{Steps: []models.StepResult{{Step: 13, Name: "Recipe count target", Kind: "target", CandidatesIn: 0, CandidatesOut: 0}}}}}
+	} else {
+		card := set.Book2.MealSections[0].Recipes[0]
+		set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	}
+	return s, set
+}
+
+func beverageGapDocument(t *testing.T, s profile.Stored, set Set) (bookdocx.ReaderDocument, NativeSet) {
+	t.Helper()
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid beverage fixture hold state: %v", err)
+	}
 	before, err := json.Marshal(set)
 	if err != nil {
 		t.Fatal(err)
@@ -74,20 +102,19 @@ func beverageGapDocument(t *testing.T, s profile.Stored, set Set) bookdocx.Reade
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatal("native binding changed the assembled set")
 	}
-	return doc
+	return doc, native
 }
 
 func TestNativeBeverageGapsMatchMaster(t *testing.T) {
 	for _, selected := range []bool{false, true} {
 		t.Run(fmt.Sprintf("selected=%t", selected), func(t *testing.T) {
-			s, set := pairReferenceFixture(t)
-			if !selected {
-				set.Book2.MealSections = nil
-				set.RecipeReferences = nil
-			}
-			doc := beverageGapDocument(t, s, set)
+			s, set := beverageSelectionFixture(t, selected)
+			doc, native := beverageGapDocument(t, s, set)
 			var output bytes.Buffer
-			if err := RenderReaderHTML(&output, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+			options := parentFixtureOptions(t, s, set, native, 2)
+			beforeDoc, _ := json.Marshal(doc)
+			beforeOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
+			if err := RenderReaderHTML(&output, doc, options); err != nil {
 				t.Fatal(err)
 			}
 			modules := compactHTMLNodes(t, output.String(), func(n *html.Node) bool {
@@ -103,6 +130,11 @@ func TestNativeBeverageGapsMatchMaster(t *testing.T) {
 				if !strings.Contains(visible, docModuleGap(doc, code)) || strings.Contains(visible, code) {
 					t.Fatalf("parent gap lost or exposes module code: %s", visible)
 				}
+			}
+			afterDoc, _ := json.Marshal(doc)
+			afterOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
+			if !bytes.Equal(beforeDoc, afterDoc) || !bytes.Equal(beforeOptions, afterOptions) {
+				t.Fatal("beverage rendering changed the raw document or reader context")
 			}
 		})
 	}
@@ -131,6 +163,6 @@ func TestNativeBeverageGapsAssembled(t *testing.T) {
 	if len(set.Book2.MealSections) == 0 || len(set.RecipeReferences) == 0 {
 		t.Fatal("source fixture has no selected meals or source-qualified references")
 	}
-	beverageGapDocument(t, s, set)
+	_, _ = beverageGapDocument(t, s, set)
 	t.Log("assembled beverage bindings verified")
 }

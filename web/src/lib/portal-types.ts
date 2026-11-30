@@ -180,10 +180,12 @@ export interface FamilyRegistration {
   appointment_starts_at: string | null;
   appointment_ends_at: string | null;
   appointment_hold_expires_at: string | null;
+  // Both releases are from the same fully approved generation.
   book1_release_id: string | null;
   book1_status: BookReleaseStatus | null;
   book2_release_id: string | null;
   book2_status: BookReleaseStatus | null;
+  book_pair_verified?: boolean;
   created_at: string;
 }
 

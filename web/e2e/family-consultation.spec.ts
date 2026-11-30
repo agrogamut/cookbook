@@ -206,9 +206,9 @@ test("register, hold, pay, confirm, access and download", async ({
   );
   await expect(
     page.getByRole("button", { name: "Download", exact: true }),
-  ).toHaveCount(1);
+  ).toHaveCount(2);
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await page.getByRole("button", { name: "Download", exact: true }).first().click();
   expect((await download).suggestedFilename()).toBe("madamgy-book.pdf");
   const pending = await page.request.get(
     `/api/family/book-releases/${fixture.pending_id}/download`,

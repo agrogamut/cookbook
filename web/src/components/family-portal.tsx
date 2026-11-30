@@ -83,6 +83,9 @@ export function FamilyRegistrationCard({
   onCancel: (appointmentID: string) => void;
 }) {
   const hold = useHoldClock(registration.appointment_hold_expires_at);
+  const pairVerified = registration.book_pair_verified === true &&
+    registration.book1_status === "approved" && registration.book2_status === "approved" &&
+    !!registration.book1_release_id && !!registration.book2_release_id;
   const approvedBooks = [
     ["Book 1", registration.book1_status, registration.book1_release_id],
     ["Book 2", registration.book2_status, registration.book2_release_id],
@@ -195,9 +198,9 @@ export function FamilyRegistrationCard({
                 className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
               >
                 <span>
-                  {label}: {statusText(status)}
+                  {label}: {statusText(pairVerified ? status : null)}
                 </span>
-                {status === "approved" && releaseID && (
+                {pairVerified && status === "approved" && releaseID && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -209,6 +212,11 @@ export function FamilyRegistrationCard({
               </div>
             ))}
           </div>
+          {!pairVerified && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              An approved matching pair is not available.
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>

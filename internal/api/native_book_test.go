@@ -255,7 +255,7 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 			if len(releases) < 2 {
 				t.Fatal("release pair absent")
 			}
-			for _, r := range releases[:2] {
+			for i, r := range releases[:2] {
 				pdf := generated.Book1.PDF
 				if r.Book == "book2" {
 					pdf = generated.Book2.PDF
@@ -275,11 +275,7 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 					action = "reject"
 				}
 				request(t, "PATCH", "/api/admin/book-releases/"+r.ID, map[string]string{"action": action}, adminToken, 200)
-				if action == "approve" {
-					if !bytes.Equal(request(t, "GET", familyPath, nil, familyToken, 200).Body.Bytes(), pdf) {
-						t.Fatal("approved bytes differ")
-					}
-				} else {
+				if i == 0 || action == "reject" {
 					request(t, "GET", familyPath, nil, familyToken, 404)
 				}
 				request(t, "GET", familyPath, nil, otherToken, 404)
@@ -287,6 +283,20 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 					t.Fatal("decision changed stored bytes")
 				}
 				t.Logf("NATIVE_RELEASE_OK language=%s book=%s bytes=%d sha256=%x decision=%s", lang, r.Book, len(pdf), sha256.Sum256(pdf), action)
+			}
+			for _, r := range releases[:2] {
+				familyPath := "/api/family/book-releases/" + r.ID + "/download"
+				if lang == "hi" {
+					request(t, "GET", familyPath, nil, familyToken, 404)
+					continue
+				}
+				pdf := generated.Book1.PDF
+				if r.Book == "book2" {
+					pdf = generated.Book2.PDF
+				}
+				if !bytes.Equal(request(t, "GET", familyPath, nil, familyToken, 200).Body.Bytes(), pdf) {
+					t.Fatal("approved pair bytes differ")
+				}
 			}
 		})
 	}

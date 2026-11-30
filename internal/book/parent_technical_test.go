@@ -7,11 +7,23 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
+
+func parentTechnicalSelectedFixture(t *testing.T) (profile.Stored, Set) {
+	t.Helper()
+	s, set := pairReferenceFixture(t)
+	card := set.Book2.MealSections[0].Recipes[0]
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("fixture hold state: %v", err)
+	}
+	return s, set
+}
 
 func TestParentTechnicalBook2IntroductionOmitsUnverifiedAssurance(t *testing.T) {
 	const slot = "master/book2/en/v1/p16"
@@ -20,15 +32,18 @@ func TestParentTechnicalBook2IntroductionOmitsUnverifiedAssurance(t *testing.T) 
 	const safety = "Recorded safety note: 0.30 g; suspected, not confirmed."
 	for _, held := range []bool{false, true} {
 		t.Run(fmt.Sprintf("held=%t", held), func(t *testing.T) {
-			s, set := pairReferenceFixture(t)
+			s, set := parentTechnicalSelectedFixture(t)
 			set.Book2.MealSections[0].Recipes[0].Ingredients = []IngredientLine{{Name: "Amaranth grain", Quantity: "0.30 g"}}
 			set.Book2.SafetySOP = []SafetyGuideline{{SOPID: "SYN-SOP", Rule: safety}}
 			if held {
 				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
 			}
-			set = heldSet(s, set)
+			set = parentFixtureHeldSet(s, set)
 			if (set.Book2.RecipeHold != nil) != held || (len(set.Book2.MealSections) == 0) != held {
 				t.Fatal("fixture did not exercise the requested recipe hold state")
+			}
+			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+				t.Fatalf("fixture hold state: %v", err)
 			}
 			beforeModel, _ := json.Marshal(set)
 			bindings := NativeBindings(s, set)
@@ -41,7 +56,9 @@ func TestParentTechnicalBook2IntroductionOmitsUnverifiedAssurance(t *testing.T) 
 			}
 			beforeDoc, _ := json.Marshal(doc)
 			var native, legacy bytes.Buffer
-			if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
+			options := parentFixtureOptions(t, s, set, bindings, 2)
+			options.Book1, options.Book2 = &set.Book1, &set.Book2
+			if err := RenderReaderHTML(&native, doc, options); err != nil {
 				t.Fatal(err)
 			}
 			if err := RenderHTML(&legacy, Kind2, set.Book2.Metadata, set.Book2); err != nil {
@@ -74,7 +91,12 @@ func TestParentTechnicalBook2IntroductionOmitsUnverifiedAssurance(t *testing.T) 
 	}
 	for _, changed := range []string{"hash", "text"} {
 		t.Run("changed-"+changed, func(t *testing.T) {
-			doc := readerFixture(t, 2, "en")
+			s, set := parentTechnicalSelectedFixture(t)
+			bindings := NativeBindings(s, set)
+			doc, err := bookdocx.ReadContent(context.Background(), bindings.Books[1])
+			if err != nil {
+				t.Fatal(err)
+			}
 			if changed == "hash" {
 				doc.TemplateSHA256 = "changed"
 			} else {
@@ -84,10 +106,33 @@ func TestParentTechnicalBook2IntroductionOmitsUnverifiedAssurance(t *testing.T) 
 					}
 				}
 			}
-			var output bytes.Buffer
-			if err := RenderReaderHTML(&output, doc, ReaderOptions{Book2: &Book2{}}); err == nil || output.Len() != 0 {
-				t.Fatalf("changed %s produced parent output: %v", changed, err)
-			}
+			t.Run("direct", func(t *testing.T) {
+				data, err := json.Marshal(doc)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var probe bookdocx.ReaderDocument
+				if err := json.Unmarshal(data, &probe); err != nil {
+					t.Fatal(err)
+				}
+				want := "parent technical source changed at " + slot
+				if changed == "hash" {
+					want = "parent technical source changed at master/book2/en/v1/p7"
+				}
+				if err := prepareParentTechnical(&probe); err == nil || err.Error() != want {
+					t.Fatalf("direct technical guard accepted changed %s: %v", changed, err)
+				}
+			})
+			t.Run("public", func(t *testing.T) {
+				want := "parent technical source changed at " + slot
+				if changed == "hash" {
+					want = "parent claim source changed at master/book2/en/v1/p18"
+				}
+				var output bytes.Buffer
+				if err := RenderReaderHTML(&output, doc, parentFixtureOptions(t, s, set, bindings, 2)); err == nil || err.Error() != want || output.Len() != 0 {
+					t.Fatalf("changed %s produced parent output: %v", changed, err)
+				}
+			})
 		})
 	}
 }
@@ -214,19 +259,47 @@ func TestParentTechnicalOmissionsGuardExactSourceAndRuns(t *testing.T) {
 }
 
 func TestParentTechnicalMealSummaryAndLegacyPreserveRecordedContent(t *testing.T) {
+	s, set := pairReferenceFixture(t)
 	b1, b2 := recordedParentBooks()
+	s.DisplayName = b1.Child.DisplayName
+	s.Sex = b1.Child.Sex
+	var err error
+	s.DateOfBirth, err = time.Parse("2006-01-02", b1.Child.DateOfBirth)
+	if err != nil {
+		t.Fatal(err)
+	}
+	child, _, err := s.ToChildProfile(set.AsOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b1.Child.AgeMonths, b2.Child.AgeMonths = child.AgeMonths, child.AgeMonths
+	b1.Child.AgeLabel, b2.Child.AgeLabel = ageLabel(child.AgeMonths), ageLabel(child.AgeMonths)
+	b1.Child.Language, b2.Child.Language = "English", "English"
+	b1.Metadata.GenerationDate, b2.Metadata.GenerationDate = set.AsOf, set.AsOf
 	b1.Letter.Body = []string{"Recorded amount: 12.50 g. Suspected concerns do not establish a diagnosis."}
-	b2.MealSections = []MealSection{{Title: "Breakfast", Recipes: []RecipeCard{{RecipeID: "MG-R-00285", Title: "Source recipe", Ingredients: []IngredientLine{{Name: "Amaranth grain", Quantity: "0.30 g"}}}}}}
+	card := set.Book2.MealSections[0].Recipes[0]
+	card.Title = "Source recipe"
+	card.Ingredients = []IngredientLine{{Name: "Amaranth grain", Quantity: "0.30 g"}}
+	b2.MealSections = []MealSection{{Title: "Breakfast", Recipes: []RecipeCard{card}}}
+	b2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
+	set.Book1, set.Book2 = b1, b2
+	set.RecipeReferences, _ = buildRecipeReferences(set.Book2)
+	if len(set.RecipeReferences) != 1 {
+		t.Fatal("selected recipe reference is unavailable")
+	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("fixture hold state: %v", err)
+	}
 	before, _ := json.Marshal([]any{b1, b2})
-	bindings := NativeBindings(profile.Stored{}, Set{Book1: b1, Book2: b2})
-	doc := readerFixture(t, 1, "en")
-	for _, node := range doc.Nodes {
-		if node.Module != nil && node.Module.Code == "B1-19" {
-			node.Module.Content = bindings.Books[0].Modules["B1-19"]
-		}
+	bindings := NativeBindings(s, set)
+	options := parentFixtureOptions(t, s, set, bindings, 1)
+	options.Book1, options.Book2 = &b1, &b2
+	doc, err := bookdocx.ReadContent(context.Background(), bindings.Books[0])
+	if err != nil {
+		t.Fatal(err)
 	}
 	var native, legacy1, legacy2 bytes.Buffer
-	if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err != nil {
+	if err := RenderReaderHTML(&native, doc, options); err != nil {
 		t.Fatal(err)
 	}
 	if err := RenderHTML(&legacy1, Kind1, b1.Metadata, b1); err != nil {
@@ -259,7 +332,7 @@ func TestParentTechnicalMealSummaryAndLegacyPreserveRecordedContent(t *testing.T
 		}
 	}
 	native.Reset()
-	if err := RenderReaderHTML(&native, doc, ReaderOptions{Book1: &b1, Book2: &b2}); err == nil || native.Len() != 0 {
-		t.Fatal("unknown navigation escaped")
+	if err := RenderReaderHTML(&native, doc, options); err == nil || !strings.Contains(err.Error(), `unresolved code "B2-99"`) || native.Len() != 0 {
+		t.Fatalf("unknown navigation escaped: %v", err)
 	}
 }

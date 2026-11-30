@@ -149,11 +149,71 @@ func TestBookMigrationUpgrade(t *testing.T) {
 			}
 			var version int
 			var dirty bool
-			if err := conn.QueryRow(context.Background(), "SELECT version,dirty FROM schema_migrations").Scan(&version, &dirty); err != nil || version != 53 || dirty {
+			if err := conn.QueryRow(context.Background(), "SELECT version,dirty FROM schema_migrations").Scan(&version, &dirty); err != nil || version != 54 || dirty {
 				t.Fatalf("migration state=%d dirty=%v: %v", version, dirty, err)
 			}
 			t.Logf("version=%d dirty=%v existing tables preserved=%d", version, dirty, len(before))
 		})
+	}
+}
+
+func TestBookGenerationMigrationLegacy(t *testing.T) {
+	dsn, conn := migrationScratch(t)
+	ctx := context.Background()
+	migrationBaseline(t, conn, 53)
+	if _, err := conn.Exec(ctx, migrationPortalFixture); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, `INSERT INTO public.child_profile(child_id,date_of_birth,created_by)
+		VALUES ('legacy-child','2022-05-01','migration-test');
+		UPDATE app_private.consultation_registration SET child_id='legacy-child'
+		WHERE id='00000000-0000-0000-0000-000000000002';
+		INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,status,generated_by,approved_by,decided_at)
+		VALUES ('00000000-0000-0000-0000-000000000002','legacy-child','book1',convert_to('legacy-pdf','UTF8'),'approved',
+		'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',now())`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(dsn); err != nil {
+		t.Fatal(err)
+	}
+	var unpaired bool
+	var pdf, status string
+	if err := conn.QueryRow(ctx, `SELECT generation_id IS NULL,convert_from(pdf,'UTF8'),status FROM app_private.book_release
+		WHERE child_id='legacy-child'`).Scan(&unpaired, &pdf, &status); err != nil {
+		t.Fatal(err)
+	}
+	if !unpaired || pdf != "legacy-pdf" || status != "approved" {
+		t.Fatalf("legacy row changed: unpaired=%v pdf=%q status=%q", unpaired, pdf, status)
+	}
+	var generationID string
+	if err := conn.QueryRow(ctx, `INSERT INTO app_private.book_generation(registration_id,child_id)
+		VALUES ('00000000-0000-0000-0000-000000000002','legacy-child') RETURNING id`).Scan(&generationID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE app_private.book_release SET generation_id=$1 WHERE child_id='legacy-child'`, generationID); err == nil {
+		t.Fatal("legacy release was silently assigned a generation")
+	}
+	if _, err := conn.Exec(ctx, `INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,generated_by,generation_id)
+		VALUES ('00000000-0000-0000-0000-000000000002','legacy-child','book1',convert_to('new-book1','UTF8'),'00000000-0000-0000-0000-000000000001',$1),
+		('00000000-0000-0000-0000-000000000002','legacy-child','book2',convert_to('new-book2','UTF8'),'00000000-0000-0000-0000-000000000001',$1)`, generationID); err != nil {
+		t.Fatal(err)
+	}
+	migrationSQL(t, conn, "0054_book_release_generation.down.sql")
+	if err := conn.QueryRow(ctx, `SELECT convert_from(pdf,'UTF8'),status FROM app_private.book_release
+		WHERE child_id='legacy-child' AND pdf=convert_to('legacy-pdf','UTF8')`).Scan(&pdf, &status); err != nil {
+		t.Fatal(err)
+	}
+	if pdf != "legacy-pdf" || status != "approved" {
+		t.Fatalf("rollback changed legacy release: pdf=%q status=%q", pdf, status)
+	}
+	var releaseCount int
+	var generationTableGone bool
+	if err := conn.QueryRow(ctx, `SELECT count(*),to_regclass('app_private.book_generation') IS NULL
+		FROM app_private.book_release WHERE child_id='legacy-child'`).Scan(&releaseCount, &generationTableGone); err != nil {
+		t.Fatal(err)
+	}
+	if releaseCount != 3 || !generationTableGone {
+		t.Fatalf("rollback retained %d releases; generation table removed=%v", releaseCount, generationTableGone)
 	}
 }
 

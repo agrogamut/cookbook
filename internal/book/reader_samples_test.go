@@ -217,46 +217,98 @@ func TestReaderDesignRecipeSectionsPreserveSource(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
 			stored, set := pairReferenceFixture(t)
+			stored.LanguageID = language
+			set.Book1.Metadata.Language, set.Book2.Metadata.Language = language, language
 			card := &set.Book2.MealSections[0].Recipes[0]
 			card.Ingredients = []IngredientLine{{Name: "Synthetic ingredient", Quantity: "0.30 g"}}
 			card.Safety = "Synthetic warning for layout control."
-			before, _ := json.Marshal(set)
-			req := NativeBindings(stored, set).Books[1]
-			req.Language = language
-			if language != "en" {
-				// Paired navigation currently supports English only.
-				req.RecipeReferences = nil
+			set.Book2.SelectionRuns = []SelectionRun{selectionRun("", models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}})}
+			if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+				t.Fatalf("selected section fixture: %v", err)
 			}
+			before, _ := json.Marshal(set)
+			native := NativeBindings(stored, set)
+			pair := native.PairedReferenceExpectation()
+			boundBefore, _ := json.Marshal(native.Books)
+			req := native.Books[1]
 			doc, err := bookdocx.ReadContent(context.Background(), req)
 			if err != nil {
 				t.Fatal(err)
 			}
+			rawBefore, _ := json.Marshal(doc)
 			titles, err := bookdocx.ModuleTitles(2, language, req.Version)
 			if err != nil {
 				t.Fatal(err)
 			}
-			var rendered bytes.Buffer
-			if err := RenderReaderHTML(&rendered, doc, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2}); err != nil {
-				t.Fatal(err)
-			}
-			headings := compactHTMLNodes(t, rendered.String(), func(n *html.Node) bool { return compactClass(n, "reader-recipe-section") })
-			if len(headings) != 5 {
-				t.Fatalf("recipe sections=%d", len(headings))
-			}
-			for i, node := range headings {
-				if compactNodeText(node) != titles[fmt.Sprintf("B2-%d", 44+i)] {
-					t.Fatalf("section %d differs from master", i)
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: language, PairedReferences: &pair}
+			checkOutput := func(t *testing.T, output string) {
+				t.Helper()
+				headings := compactHTMLNodes(t, output, func(n *html.Node) bool { return compactClass(n, "reader-recipe-section") })
+				if len(headings) != 5 {
+					t.Fatalf("recipe sections=%d", len(headings))
+				}
+				for i, node := range headings {
+					if compactNodeText(node) != titles[fmt.Sprintf("B2-%d", 44+i)] {
+						t.Fatalf("section %d differs from master", i)
+					}
+				}
+				visible := compactNodeText(parseParentHTML(t, output))
+				for _, value := range []string{card.Title, card.Ingredients[0].Name, "0.30 g", card.MethodSteps[0], card.Safety} {
+					if !strings.Contains(visible, value) {
+						t.Fatalf("lost recipe value %q", value)
+					}
 				}
 			}
-			visible := compactNodeText(parseParentHTML(t, rendered.String()))
-			for _, value := range []string{card.Title, card.Ingredients[0].Name, "0.30 g", card.MethodSteps[0], card.Safety} {
-				if !strings.Contains(visible, value) {
-					t.Fatalf("lost recipe value %q", value)
-				}
+			if language == "en" {
+				t.Run("current-reader", func(t *testing.T) {
+					if pair.State != "available" || len(pair.References) != 1 || pair.References[0] != set.RecipeReferences[0].Pointer {
+						t.Fatalf("selected section pair: %+v", pair)
+					}
+					for _, request := range native.Books {
+						if err := validatePairedReferences(request.RecipeReferences, options); err != nil {
+							t.Fatalf("book%d section pair: %v", request.Book, err)
+						}
+					}
+					var rendered bytes.Buffer
+					if err := RenderReaderHTML(&rendered, doc, options); err != nil {
+						t.Fatal(err)
+					}
+					checkOutput(t, rendered.String())
+				})
+			} else {
+				t.Run("current-pair-rejected", func(t *testing.T) {
+					const reason = "Recipe pair references withheld: named reference wording is available only in English."
+					if pair.State != "unavailable" || pair.Reason != reason || len(pair.References) != 0 {
+						t.Fatalf("unsupported section pair: %+v", pair)
+					}
+					want := "paired recipe reference outcome is unavailable: " + reason
+					for _, request := range native.Books {
+						if len(request.RecipeReferences) != 0 {
+							t.Fatal("unsupported language retained paired references")
+						}
+						if err := validatePairedReferences(request.RecipeReferences, options); err == nil || err.Error() != want {
+							t.Fatalf("direct pair guard: got %v, want %q", err, want)
+						}
+					}
+					var rejected bytes.Buffer
+					if err := RenderReaderHTML(&rejected, doc, options); err == nil || err.Error() != want || rejected.Len() != 0 {
+						t.Fatalf("public pair guard: got %v and %d bytes, want %q and zero bytes", err, rejected.Len(), want)
+					}
+				})
+				t.Run("section-presentation-only", func(t *testing.T) {
+					// The internal fragment checks source headings, not unavailable paired output.
+					prepared, err := PrepareParentReader(doc, options)
+					if err != nil {
+						t.Fatal(err)
+					}
+					checkOutput(t, string(readerBody(prepared, readerTestLocale(t, language))))
+				})
 			}
 			after, _ := json.Marshal(set)
-			if !bytes.Equal(before, after) {
-				t.Fatal("presentation altered recipe source")
+			boundAfter, _ := json.Marshal(native.Books)
+			rawAfter, _ := json.Marshal(doc)
+			if !bytes.Equal(before, after) || !bytes.Equal(boundBefore, boundAfter) || !bytes.Equal(rawBefore, rawAfter) {
+				t.Fatal("presentation altered recipe source or binding")
 			}
 		})
 	}

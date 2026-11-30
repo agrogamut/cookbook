@@ -27,11 +27,13 @@ type FamilyRegistration struct {
 	AppointmentStartsAt      *time.Time `json:"appointment_starts_at"`
 	AppointmentEndsAt        *time.Time `json:"appointment_ends_at"`
 	AppointmentHoldExpiresAt *time.Time `json:"appointment_hold_expires_at"`
-	Book1ReleaseID           *string    `json:"book1_release_id"`
-	Book1Status              *string    `json:"book1_status"`
-	Book2ReleaseID           *string    `json:"book2_release_id"`
-	Book2Status              *string    `json:"book2_status"`
-	CreatedAt                time.Time  `json:"created_at"`
+	// IDs and statuses describe the same fully approved generation.
+	Book1ReleaseID   *string   `json:"book1_release_id"`
+	Book1Status      *string   `json:"book1_status"`
+	Book2ReleaseID   *string   `json:"book2_release_id"`
+	Book2Status      *string   `json:"book2_status"`
+	BookPairVerified bool      `json:"book_pair_verified"`
+	CreatedAt        time.Time `json:"created_at"`
 }
 
 const familyRegistrationQuery = `
@@ -39,7 +41,9 @@ const familyRegistrationQuery = `
 		coalesce(o.status,'unpaid'),coalesce(o.amount_paise,(SELECT amount_paise FROM app_private.consultation_settings WHERE singleton)),coalesce(o.currency,'INR'),
 		coalesce(d.name,''),
 		a.id,a.status,a.starts_at,a.ends_at,a.hold_expires_at,
-		b1.id,b1.status,b2.id,b2.status,r.created_at,CASE WHEN a.status IN ('awaiting_payment','pending_admin','paid_pending_admin','confirmed') THEN a.meeting_url ELSE '' END,coalesce(o.base_paise,o.amount_paise,0),coalesce(o.tax_paise,0),coalesce(o.tax_bps,0),coalesce(o.tax_policy,'inactive'),o.id IS NOT NULL
+		pair.book1_id,CASE WHEN pair.book1_id IS NOT NULL THEN 'approved' END,
+		pair.book2_id,CASE WHEN pair.book2_id IS NOT NULL THEN 'approved' END,
+		r.created_at,CASE WHEN a.status IN ('awaiting_payment','pending_admin','paid_pending_admin','confirmed') THEN a.meeting_url ELSE '' END,coalesce(o.base_paise,o.amount_paise,0),coalesce(o.tax_paise,0),coalesce(o.tax_bps,0),coalesce(o.tax_policy,'inactive'),o.id IS NOT NULL
 	FROM app_private.consultation_registration r
 	LEFT JOIN LATERAL (
 		SELECT a.id,a.status,a.starts_at,a.ends_at,a.hold_expires_at,a.doctor_id,a.meeting_url
@@ -52,19 +56,16 @@ const familyRegistrationQuery = `
     LEFT JOIN app_private.consultation_order o ON o.registration_id=r.id AND
         (o.appointment_id=a.id OR (a.id IS NULL AND o.appointment_id IS NULL))
 	LEFT JOIN LATERAL (
-		SELECT b.id,b.status
-		FROM app_private.book_release b
-		WHERE b.registration_id=r.id AND b.book='book1'
-		ORDER BY b.generated_at DESC,b.id DESC
+		SELECT b1.id AS book1_id,b2.id AS book2_id
+		FROM app_private.book_generation g
+		JOIN app_private.book_release b1 ON b1.generation_id=g.id AND b1.registration_id=g.registration_id
+			AND b1.child_id=g.child_id AND b1.book='book1' AND b1.status='approved'
+		JOIN app_private.book_release b2 ON b2.generation_id=g.id AND b2.registration_id=g.registration_id
+			AND b2.child_id=g.child_id AND b2.book='book2' AND b2.status='approved'
+		WHERE g.registration_id=r.id AND g.child_id=r.child_id
+		ORDER BY g.created_at DESC,g.id DESC
 		LIMIT 1
-	) b1 ON true
-	LEFT JOIN LATERAL (
-		SELECT b.id,b.status
-		FROM app_private.book_release b
-		WHERE b.registration_id=r.id AND b.book='book2'
-		ORDER BY b.generated_at DESC,b.id DESC
-		LIMIT 1
-	) b2 ON true
+	) pair ON true
 	WHERE r.guardian_id=$1 AND ($2='' OR r.id::text=$2)`
 
 func scanFamilyRegistration(row interface{ Scan(...any) error }) (FamilyRegistration, error) {
@@ -100,6 +101,7 @@ func scanFamilyRegistration(row interface{ Scan(...any) error }) (FamilyRegistra
 	if book2Status.Valid {
 		value.Book2Status = &book2Status.String
 	}
+	value.BookPairVerified = book1ID.Valid && book2ID.Valid
 	return value, nil
 }
 

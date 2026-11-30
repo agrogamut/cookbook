@@ -64,6 +64,213 @@ func fixedGuidanceNoResult(result ReaderResult) bool {
 	return reflect.DeepEqual(result, ReaderResult{})
 }
 
+func TestFixedGuidancePairedRecipeIndex(t *testing.T) {
+	s, set := fixedGuidanceFixture(t)
+	set.Book2.MealSections[0].Number = 1
+	second := set.Book2.MealSections[0].Recipes[0]
+	second.RecipeID, second.Number, second.Title = "SYNTHETIC-002", 2, "Synthetic lunch dish"
+	set.Book2.MealSections = append(set.Book2.MealSections, MealSection{Number: 2, Title: "Lunch", Recipes: []RecipeCard{second}})
+	set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{
+		{RecipeID: set.Book2.MealSections[0].Recipes[0].RecipeID, RecipeName: set.Book2.MealSections[0].Recipes[0].Title, Source: "provider"},
+		{RecipeID: second.RecipeID, RecipeName: second.Title, Source: "provider"},
+	}}}}
+	set.RecipeReferences, _ = buildRecipeReferences(set.Book2)
+	set.Book1.Sections = append(set.Book1.Sections, recipeLinkIndexSection(ChapterRecipeIndex(set.Book2.MealSections)))
+
+	check := func(t *testing.T, set Set, n NativeSet, wantError string) {
+		t.Helper()
+		pair := n.PairedReferenceExpectation()
+		options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+		doc, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = validateFixedGuidance(doc, options)
+		if wantError != "" {
+			if err == nil || err.Error() != wantError {
+				t.Fatalf("wrong validation result: %v", err)
+			}
+			result, readerErr := RenderReader(context.Background(), n.Books[0], options)
+			if readerErr == nil || readerErr.Error() != wantError || !fixedGuidanceNoResult(result) {
+				t.Fatalf("public reader did not reject without a result: %v", readerErr)
+			}
+			var out bytes.Buffer
+			if err := RenderReaderHTML(&out, doc, options); err == nil || err.Error() != wantError || out.Len() != 0 {
+				t.Fatalf("HTML reader did not reject before output: %v", err)
+			}
+			return
+		}
+		if err != nil {
+			t.Fatalf("valid fixed guidance rejected: %v", err)
+		}
+		prepared, err := PrepareParentReader(doc, options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidatePreparedFixedGuidance(prepared, options); err != nil {
+			t.Fatalf("valid prepared guidance rejected: %v", err)
+		}
+		var out bytes.Buffer
+		if err := RenderReaderHTML(&out, doc, options); err != nil || out.Len() == 0 {
+			t.Fatalf("valid public HTML rejected: %v", err)
+		}
+	}
+
+	t.Run("ordinary", func(t *testing.T) {
+		before, err := json.Marshal(set)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := NativeBindings(s, set)
+		after, err := json.Marshal(set)
+		if err != nil || !bytes.Equal(before, after) {
+			t.Fatal("binding changed the assembled set")
+		}
+		owners := map[string]bool{}
+		for i, block := range n.Books[0].Modules["B1-03"].Blocks {
+			if block.Paragraph == nil || len(block.Paragraph.Runs) == 0 {
+				continue
+			}
+			var want string
+			if block.Paragraph.Runs[0].Text == "B1-RECIPEINDEX-01: Recipes" {
+				want = "provider-section/B1-RECIPEINDEX-01"
+			} else if strings.HasPrefix(block.Source, fixedGuidancePrefix+"D15") {
+				want = "supplied-word/B1-03"
+			}
+			if want != "" {
+				path := fmt.Sprintf("%s/Blocks/%d/Paragraph/Runs/0/Text", nativeModulePath(1, "B1-03"), i)
+				if n.fallback.Bindings[path].Owner.Source != want {
+					t.Fatalf("incorrect source owner at %s", path)
+				}
+				owners[want] = true
+			}
+		}
+		if len(owners) != 2 {
+			t.Fatal("index or fixed guidance owner missing")
+		}
+		check(t, set, n, "")
+	})
+	t.Run("altered index", func(t *testing.T) {
+		n := NativeBindings(s, set)
+		m := n.Books[0].Modules["B1-03"]
+		found := false
+		for i := range m.Blocks {
+			if m.Blocks[i].Paragraph != nil && parentBook2Runs(m.Blocks[i].Paragraph.Runs) == "Recipe Link Index" {
+				m.Blocks[i].Paragraph.Runs[0].Text = "Altered index"
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatal("recipe index subtitle not found")
+		}
+		n.Books[0].Modules["B1-03"] = m
+		check(t, set, n, "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("altered guidance source", func(t *testing.T) {
+		n := NativeBindings(s, set)
+		m := n.Books[0].Modules["B1-03"]
+		found := false
+		for i := range m.Blocks {
+			if strings.HasPrefix(m.Blocks[i].Source, fixedGuidancePrefix+"D15") {
+				m.Blocks[i].Source += "/altered"
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatal("fixed guidance source not found")
+		}
+		n.Books[0].Modules["B1-03"] = m
+		check(t, set, n, "fixed guidance differs from its English Word source at B1-03")
+	})
+	t.Run("altered guidance text", func(t *testing.T) {
+		n := NativeBindings(s, set)
+		m := n.Books[0].Modules["B1-03"]
+		found := false
+		for i := range m.Blocks {
+			if strings.HasPrefix(m.Blocks[i].Source, fixedGuidancePrefix+"D15") {
+				m.Blocks[i].Paragraph.Runs[0].Text = "Altered guidance"
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatal("fixed guidance text not found")
+		}
+		n.Books[0].Modules["B1-03"] = m
+		check(t, set, n, "fixed guidance differs from its English Word source at B1-03")
+	})
+	t.Run("altered chapter row", func(t *testing.T) {
+		n := NativeBindings(s, set)
+		m := n.Books[0].Modules["B1-03"]
+		found := false
+		for i := range m.Blocks {
+			if m.Blocks[i].Table != nil && len(m.Blocks[i].Table.Rows) == 1 && len(m.Blocks[i].Table.Rows[0]) == 3 {
+				m.Blocks[i].Table.Rows[0][2] = "SYNTHETIC-OTHER"
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatal("recipe index chapter row not found")
+		}
+		n.Books[0].Modules["B1-03"] = m
+		check(t, set, n, "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("altered assembly index", func(t *testing.T) {
+		altered := set
+		altered.Book1.Sections = append([]Section(nil), set.Book1.Sections...)
+		altered.Book1.Sections[len(altered.Book1.Sections)-1].Purpose = "Altered source"
+		check(t, altered, NativeBindings(s, altered), "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("altered template identity", func(t *testing.T) {
+		altered := set
+		altered.Book1.Sections = append([]Section(nil), set.Book1.Sections...)
+		altered.Book1.Sections[len(altered.Book1.Sections)-1].TemplateID = "wrong-template"
+		check(t, altered, NativeBindings(s, altered), "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("duplicate index", func(t *testing.T) {
+		altered := set
+		altered.Book1.Sections = append(append([]Section(nil), set.Book1.Sections...), set.Book1.Sections[len(set.Book1.Sections)-1])
+		check(t, altered, NativeBindings(s, altered), "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("stale selected recipes", func(t *testing.T) {
+		n := NativeBindings(s, set)
+		altered := set
+		altered.Book2.MealSections = append([]MealSection(nil), set.Book2.MealSections...)
+		altered.Book2.MealSections[1].Recipes = append([]RecipeCard(nil), set.Book2.MealSections[1].Recipes...)
+		altered.Book2.MealSections[1].Recipes[0].RecipeID = "SYNTHETIC-OTHER"
+		check(t, altered, n, "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("empty selection", func(t *testing.T) {
+		empty := set
+		empty.Book1.Sections = append([]Section(nil), set.Book1.Sections[:len(set.Book1.Sections)-1]...)
+		empty.Book2.MealSections = nil
+		empty.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+		empty.RecipeReferences = nil
+		n := NativeBindings(s, empty)
+		if n.PairedReferenceExpectation().State != "none_selected" {
+			t.Fatal("empty selection was not completed")
+		}
+		check(t, empty, n, "")
+		empty.Book1.Sections = append(empty.Book1.Sections, recipeLinkIndexSection(nil))
+		check(t, empty, NativeBindings(s, empty), "fixed guidance source coverage changed at B1-03")
+	})
+	t.Run("held", func(t *testing.T) {
+		heldProfile := s
+		heldProfile.LinkedSwallowingConcern = true
+		held := fixedGuidanceHeldFixture(t, heldProfile, set)
+		n := NativeBindings(heldProfile, held)
+		check(t, held, n, "")
+		for _, block := range n.Books[0].Modules["B1-03"].Blocks {
+			if block.Paragraph != nil && strings.Contains(parentBook2Runs(block.Paragraph.Runs), "B1-RECIPEINDEX-01") {
+				t.Fatal("held output retained the recipe index")
+			}
+		}
+	})
+}
+
 func fixedGuidanceText(t *testing.T, output string) string {
 	t.Helper()
 	return strings.Join(strings.Fields(readerVisibleText(t, output)), " ")

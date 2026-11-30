@@ -38,6 +38,11 @@ func (s *Server) SaveBookReleases(ctx context.Context, registrationID, childID, 
 	if storedChild == "" || storedChild != childID {
 		return fmt.Errorf("registration child does not match generated book")
 	}
+	var generationID string
+	if err := tx.QueryRow(ctx, `INSERT INTO app_private.book_generation(registration_id,child_id)
+		VALUES ($1,$2) RETURNING id`, registrationID, childID).Scan(&generationID); err != nil {
+		return fmt.Errorf("create book generation: %w", err)
+	}
 	for _, item := range []struct {
 		book string
 		pdf  []byte
@@ -48,8 +53,8 @@ func (s *Server) SaveBookReleases(ctx context.Context, registrationID, childID, 
 		if len(item.pdf) == 0 {
 			return fmt.Errorf("%s PDF is empty", item.book)
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,generated_by)
-			VALUES ($1,$2,$3,$4,$5)`, registrationID, childID, item.book, item.pdf, generatedBy); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO app_private.book_release(registration_id,child_id,book,pdf,generated_by,generation_id)
+			VALUES ($1,$2,$3,$4,$5,$6)`, registrationID, childID, item.book, item.pdf, generatedBy, generationID); err != nil {
 			return err
 		}
 	}
@@ -167,7 +172,12 @@ func (s *Server) FamilyBookDownload(w http.ResponseWriter, r *http.Request) {
 	var book, childName string
 	err := s.pool.QueryRow(r.Context(), `SELECT b.pdf,b.book,r.child_name
 		FROM app_private.book_release b JOIN app_private.consultation_registration r ON r.id=b.registration_id
-		WHERE b.id=$1 AND b.status='approved' AND r.guardian_id=$2 AND ($3='' OR r.id::text=$3)`, id, CurrentGuardian(r.Context()).ID, CurrentGuardian(r.Context()).RegistrationID).Scan(&pdf, &book, &childName)
+		WHERE b.id=$1 AND b.status='approved' AND r.guardian_id=$2 AND r.child_id=b.child_id AND ($3='' OR r.id::text=$3)
+			AND b.generation_id IS NOT NULL AND EXISTS (
+				SELECT 1 FROM app_private.book_release sibling
+				WHERE sibling.generation_id=b.generation_id AND sibling.registration_id=b.registration_id
+					AND sibling.child_id=b.child_id AND sibling.book<>b.book AND sibling.status='approved'
+			)`, id, CurrentGuardian(r.Context()).ID, CurrentGuardian(r.Context()).RegistrationID).Scan(&pdf, &book, &childName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		fail(w, http.StatusNotFound, "Book release not found.")
 		return

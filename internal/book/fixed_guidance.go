@@ -185,6 +185,20 @@ func fixedGuidanceModuleExpected(code string, book1 *Book1, book2 *Book2, held b
 				return nil, fmt.Errorf("fixed reading guidance requires Book 2 generation context")
 			}
 			blocks = append(blocks, nativeRecipeIndex(book2.MealSections, nil)...)
+			index := recipeLinkIndexSection(ChapterRecipeIndex(book2.MealSections))
+			foundIndex := false
+			for _, section := range book1.Sections {
+				if section.BlockID == "B1-RECIPEINDEX-01" {
+					section.StartsPart = false
+					if foundIndex || !SectionHasContent(index) || !reflect.DeepEqual(section, index) {
+						return nil, fmt.Errorf("fixed guidance source coverage changed at B1-03")
+					}
+					foundIndex = true
+				}
+			}
+			if foundIndex {
+				blocks = append(blocks, nativeSection(index)...)
+			}
 		}
 	case "B1-11":
 		var section Section
