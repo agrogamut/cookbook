@@ -24,7 +24,7 @@ func TestReaderGrowthRecordNativeWords(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		for _, code := range []string{"B1-09", "B1-11", "B1-13"} {
 			t.Run(language+"/"+code, func(t *testing.T) {
-				section := Section{TemplateID: "B1-GROWTH-01", Growth: []GrowthRow{
+				section := Section{BlockID: "B1-003", TemplateID: "B1-GROWTH-01", Growth: []GrowthRow{
 					{MeasuredOn: "2026-11-23", Interpretation: "Unattributed note control."},
 					{MeasuredOn: "2026-11-24", Interpretation: "Parent note control <text> & punctuation.", MeasuredBy: "Parent"},
 					{MeasuredOn: "2026-11-24", Interpretation: "Fictional parent observation for layout verification."},
@@ -122,7 +122,7 @@ func TestReaderGrowthRecordNativeWords(t *testing.T) {
 func assertGrowthRecordWritingSpace(t *testing.T, doc bookdocx.ReaderDocument, code string) {
 	t.Helper()
 	var document bytes.Buffer
-	opts := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: doc.Language, Title: readerCatalog.Items["growth_metadata_title"].Canonical}}}
+	opts := ReaderOptions{Book1: &Book1{Metadata: Metadata{Language: doc.Language, Title: readerCatalog.Items["growth_metadata_title"].Canonical}}, Book1SourceContract: Book1SourceLegacyUnbound, ExpectedBook: 1, ExpectedLanguage: doc.Language}
 	if err := RenderReaderHTML(&document, doc, opts); err != nil {
 		t.Fatal(err)
 	}
