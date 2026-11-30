@@ -303,11 +303,15 @@ export function FamilyPortal() {
     setError("");
     setMessage("");
     try {
-      await createFamilyAppointment({
+      const appointment = await createFamilyAppointment({
         registration_id: selected.id,
         ...choice,
       });
-      setMessage("Time held. Complete payment so the team can confirm it.");
+      setMessage(appointment.status === "paid_pending_admin"
+        ? "Payment received. Your consultation request is awaiting confirmation."
+        : appointment.status === "awaiting_payment"
+        ? "Time held. Complete payment so the team can confirm it."
+        : "Consultation request submitted. Check the status below.");
       setSelected(null);
       await refresh();
     } catch (e) {
@@ -547,7 +551,11 @@ export function FamilyPortal() {
         <DialogContent className="family-surface max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Book a consultation</DialogTitle>
-            <DialogDescription>Choose a time for {selected?.child_name}. Payment is required before the team can confirm it.</DialogDescription>
+            <DialogDescription>
+              Choose a time for {selected?.child_name}. {selected?.payment_status === "paid"
+                ? "Payment has been received. The team will review your request."
+                : "Payment is required before the team can confirm it."}
+            </DialogDescription>
           </DialogHeader>
           {selected && <AppointmentWizard loadAvailability={listFamilyAvailability} onBook={submitBooking} busy={busy} />}
         </DialogContent>
