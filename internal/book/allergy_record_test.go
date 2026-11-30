@@ -37,6 +37,8 @@ func TestAllergyRecordAbsenceDoesNotBecomeReportedNegative(t *testing.T) {
 			}
 			child := ChildSummary{DisplayName: s.DisplayName, DateOfBirth: s.DateOfBirth.Format("2006-01-02"), AgeMonths: cp.AgeMonths, AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens)}
 			section := compactSourceSection(t, "B1-001")
+			section.Purpose = "Create child's personalized opening profile"
+			section.Covers = []string{"Child name", "DOB", "age", "sex", "location", "language", "family food pattern", "school/activity context"}
 			section.TemplateID, section.Rows = "B1-PROFILE-01", profileRows(child)
 			set := Set{AsOf: asOf, Book1: Book1{Metadata: Metadata{Language: "en"}, Child: child, Sections: []Section{section}}, Book2: Book2{Metadata: Metadata{Language: "en"}, Child: child, SelectionRuns: []SelectionRun{syntheticCompletedEmptyRun()}}}
 			if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
