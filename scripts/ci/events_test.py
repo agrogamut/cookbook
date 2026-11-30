@@ -25,10 +25,13 @@ class EventsTest(unittest.TestCase):
         self.assertTrue(validate(events, 1, packages)["errors"])
 
     def test_oral_children_must_pass(self):
-        for child in ("B1-43", "B1-44", "B1-46"):
-            name = "TestOralComponentPDF/"+child
+        for name in ("TestOralComponentPDF/B1-43", "TestOralComponentPDF/B1-44",
+                     "TestOralComponentPDF/B1-46", "TestOralSourceContinuationPDF/B1-43/held=false",
+                     "TestOralSourceContinuationPDF/B1-44/held=false",
+                     "TestOralSourceContinuationPDF/B1-44/held=true",
+                     "TestOralSourceContinuationPDF/B1-46/held=false"):
             for terminal in ("absent", "unfinished", "skip"):
-                with self.subTest(child=child, terminal=terminal):
+                with self.subTest(child=name, terminal=terminal):
                     events, packages = self.complete()
                     events = [event for event in events if not (
                         event.get("Test") == name and (terminal == "absent" or event["Action"] == "pass"))]

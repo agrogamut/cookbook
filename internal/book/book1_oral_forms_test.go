@@ -747,10 +747,8 @@ func TestOralLegacyHeldPlannerGap(t *testing.T) {
 	}
 }
 
-func TestOralComponentPDF(t *testing.T) {
-	if os.Getenv("BOOK_ORAL_COMPONENT_PDF") != "1" {
-		t.Skip("set BOOK_ORAL_COMPONENT_PDF=1 for source-only pagination")
-	}
+func privateOralEvidence(t *testing.T) {
+	t.Helper()
 	originalEvidence, evidenceSet := os.LookupEnv("BOOK_READER_EVIDENCE_DIR")
 	t.Cleanup(func() {
 		restored, restoredSet := os.LookupEnv("BOOK_READER_EVIDENCE_DIR")
@@ -759,6 +757,13 @@ func TestOralComponentPDF(t *testing.T) {
 		}
 	})
 	t.Setenv("BOOK_READER_EVIDENCE_DIR", "")
+}
+
+func TestOralComponentPDF(t *testing.T) {
+	if os.Getenv("BOOK_ORAL_COMPONENT_PDF") != "1" {
+		t.Skip("set BOOK_ORAL_COMPONENT_PDF=1 for source-only pagination")
+	}
+	privateOralEvidence(t)
 	defer ShutdownBrowser()
 	for _, code := range []string{"B1-43", "B1-44", "B1-46"} {
 		t.Run(code, func(t *testing.T) {
@@ -1058,6 +1063,7 @@ func TestOralSourceContinuationPDF(t *testing.T) {
 	if os.Getenv("BOOK_ORAL_COMPONENT_PDF") != "1" {
 		t.Skip("set BOOK_ORAL_COMPONENT_PDF=1 for source-only continuation")
 	}
+	privateOralEvidence(t)
 	defer ShutdownBrowser()
 	for _, tc := range []struct {
 		code       string
