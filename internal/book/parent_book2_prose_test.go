@@ -270,7 +270,7 @@ func TestParentBook2ProseKeepsUnrelatedAndSourceTaggedContent(t *testing.T) {
 		{"source tagged", "B2-44", "", "exact-source", 2, "en"},
 		{"warning", "B2-44", "warning-body", "", 2, "en"},
 		{"other book", "B2-44", "", "", 1, "en"},
-		{"other language", "B2-44", "", "", 2, "bn"},
+		{"unsupported language", "B2-44", "", "", 2, "fr"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			block := nativeText(text)
@@ -295,5 +295,42 @@ func TestParentBook2ProseKeepsUnrelatedAndSourceTaggedContent(t *testing.T) {
 	}
 	if parentBook2ModuleProse("B2-44", text+" Recorded warning: 0.30 g.") != text+" Recorded warning: 0.30 g." {
 		t.Fatal("changed native text was partially rewritten")
+	}
+}
+
+func TestParentBook2ProseKnownLanguagesProjectOnlyExactNativeText(t *testing.T) {
+	const source = "Ingredient occurrence ordinals, raw source IDs, names and decimal gram quantities are printed once in each complete meal entry. B2-54 indexes those ingredients by the same recipe IDs. No household measures or cooked yields are inferred."
+	const display = "Ingredient names and quantities in grams are shown with each recipe. Household measures and cooked yields have not been estimated."
+	for _, language := range []string{"en", "bn", "hi"} {
+		t.Run(language, func(t *testing.T) {
+			document := func(first string) bookdocx.ReaderDocument {
+				tagged, warning := nativeText(source), nativeText(source)
+				tagged.Source, warning.Role = "exact-source", "warning-body"
+				return bookdocx.ReaderDocument{
+					Document: bookdocx.Document{Book: 2, Language: language},
+					Nodes: []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{
+						Code: "B2-44",
+						Content: bookdocx.Module{Blocks: []bookdocx.Block{
+							nativeText(first), tagged, warning, nativeText(source + " Recorded warning: 0.30 g."),
+						}},
+					}}},
+				}
+			}
+			doc := document(source)
+			if err := prepareParentBook2Prose(&doc); err != nil {
+				t.Fatal(err)
+			}
+			got, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := json.Marshal(document(display))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatal("projection changed more than the exact untagged native paragraph")
+			}
+		})
 	}
 }
