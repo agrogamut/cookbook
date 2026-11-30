@@ -175,17 +175,65 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 		return
 	}
 	for _, fixture := range []struct {
-		language string
-		uploads  bool
-	}{{"en", false}, {"en", true}, {"bn", true}, {"hi", true}} {
+		name, language string
+		uploads        bool
+		rejectPair     bool
+	}{
+		{"en/uploads=false", "en", false, false},
+		{"en/uploads=true", "en", true, false},
+		{"en/rejected-pair", "en", false, true},
+		{"bn/uploads=true", "bn", true, false},
+		{"hi/uploads=true", "hi", true, false},
+	} {
 		lang := fixture.language
-		t.Run(fmt.Sprintf("%s/uploads=%t", lang, fixture.uploads), func(t *testing.T) {
+		t.Run(fixture.name, func(t *testing.T) {
 			body := map[string]string{"child_id": reg, "display_name": "Synthetic native child", "date_of_birth": dob, "language_id": lang}
 			if fixture.uploads {
 				body["photo_data_uri"] = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOUC+hhYGBgYmBgYGBgAAALdAD+3y8XygAAAABJRU5ErkJggg=="
 				body["parents_photo_data_uri"] = body["photo_data_uri"]
 				body["prescription_photo_data_uri"] = body["photo_data_uri"]
 				body["prescription_photo_caption"] = "Synthetic prescription upload"
+			}
+			if lang != "en" {
+				before := request(t, "GET", "/api/book-releases?registration_id="+reg, nil, adminToken, http.StatusOK).Body.Bytes()
+				var generationsBefore int
+				if err := pool.QueryRow(ctx, `SELECT count(*) FROM app_private.book_generation WHERE registration_id=$1`, reg).Scan(&generationsBefore); err != nil {
+					t.Fatal(err)
+				}
+				out := request(t, "POST", "/api/registrations/"+reg+"/book-releases", body, adminToken, http.StatusInternalServerError)
+				var response map[string]json.RawMessage
+				if err := json.Unmarshal(out.Body.Bytes(), &response); err != nil {
+					t.Fatal(err)
+				}
+				var message string
+				if err := json.Unmarshal(response["error"], &message); err != nil {
+					t.Fatal(err)
+				}
+				want := fmt.Sprintf("Book 1 oral care forms source is unavailable in %q: no verified translation is available", lang)
+				if message != want {
+					t.Fatalf("source refusal = %q, want %q", message, want)
+				}
+				for _, key := range []string{"book1_print", "book2_print", "book1_html", "book2_html", "generation_audit"} {
+					if _, present := response[key]; present {
+						t.Fatalf("unavailable source returned %s", key)
+					}
+				}
+				if len(response) != 1 {
+					t.Fatal("source refusal returned fields other than its error")
+				}
+				after := request(t, "GET", "/api/book-releases?registration_id="+reg, nil, adminToken, http.StatusOK).Body.Bytes()
+				if !bytes.Equal(before, after) {
+					t.Fatal("unavailable source changed stored releases")
+				}
+				var generationsAfter int
+				if err := pool.QueryRow(ctx, `SELECT count(*) FROM app_private.book_generation WHERE registration_id=$1`, reg).Scan(&generationsAfter); err != nil {
+					t.Fatal(err)
+				}
+				if generationsAfter != generationsBefore {
+					t.Fatal("unavailable source created a book generation")
+				}
+				t.Logf("UNAVAILABLE_SOURCE_REJECTED language=%s documents=0 releases_unchanged=true", lang)
+				return
 			}
 			w := request(t, "POST", "/api/registrations/"+reg+"/book-releases", body, adminToken, 201)
 			var generated struct {
@@ -271,7 +319,7 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 					t.Fatal("stored pending bytes differ")
 				}
 				action := "approve"
-				if lang == "hi" && r.Book == "book2" {
+				if fixture.rejectPair && r.Book == "book2" {
 					action = "reject"
 				}
 				request(t, "PATCH", "/api/admin/book-releases/"+r.ID, map[string]string{"action": action}, adminToken, 200)
@@ -286,7 +334,7 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 			}
 			for _, r := range releases[:2] {
 				familyPath := "/api/family/book-releases/" + r.ID + "/download"
-				if lang == "hi" {
+				if fixture.rejectPair {
 					request(t, "GET", familyPath, nil, familyToken, 404)
 					continue
 				}
