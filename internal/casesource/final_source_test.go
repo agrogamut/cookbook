@@ -2,7 +2,6 @@ package casesource
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"reflect"
@@ -173,7 +172,7 @@ func TestFinalPolicyRejectsUnmappedSource(t *testing.T) {
 
 func TestFinalSourceLabelAmendments(t *testing.T) {
 	i := finalDelivery(t)
-	before, _ := json.Marshal(i)
+	before := captureIntakeSnapshot(t, i)
 	count, methodEN, methodBN, useEN := 0, 0, 0, 0
 	locales := map[string][]LocaleRow{}
 	for _, l := range i.Locales {
@@ -271,9 +270,8 @@ func TestFinalSourceLabelAmendments(t *testing.T) {
 			}
 		}
 	}
-	after, _ := json.Marshal(i)
-	if string(before) != string(after) {
-		t.Fatal("raw source mutated")
+	if err := compareIntakeSnapshot(before, i); err != nil {
+		t.Fatal("raw source mutated", err)
 	}
 	if count != 40 || methodEN != 9 || methodBN != 9 || useEN != 22 {
 		t.Fatal(count, methodEN, methodBN, useEN)
