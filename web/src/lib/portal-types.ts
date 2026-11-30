@@ -13,6 +13,7 @@ export type PaymentStatus =
   | "paid"
   | "failed"
   | "partially_refunded"
+  | "reconciliation_required"
   | "refunded";
 export type ConsultationStatus =
   | "new"
@@ -128,6 +129,7 @@ export interface FreeInterval {
   ends_at: string;
 }
 export interface Appointment {
+  payment_review_required?: boolean;
   meeting_url?: string;
   guardian_description?: string;
   guardian_name?: string;

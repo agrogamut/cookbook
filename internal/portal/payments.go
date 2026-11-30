@@ -19,7 +19,32 @@ var (
 	errCheckoutUnavailable  = errors.New("checkout unavailable")
 	errPaymentAlreadyExists = errors.New("payment already exists")
 	errBookingRequired      = errors.New("active booking required")
+	errLegacyPaymentReview  = errors.New("legacy payment requires reconciliation")
 )
+
+const paymentReconciliationRequired = `EXISTS (
+	SELECT 1 FROM app_private.consultation_order legacy
+	WHERE legacy.registration_id=r.id AND legacy.appointment_id IS NULL
+	AND (legacy.status IN ('pending','authorized','failed','partially_refunded') OR
+		(legacy.status='paid' AND EXISTS (SELECT 1 FROM app_private.appointment previous WHERE previous.registration_id=r.id)))
+)`
+
+func checkLegacyPayment(ctx context.Context, tx pgx.Tx, registrationID string, includePaid bool) error {
+	var status string
+	var hasAppointment bool
+	err := tx.QueryRow(ctx, `SELECT status,EXISTS(SELECT 1 FROM app_private.appointment WHERE registration_id=$1)
+		FROM app_private.consultation_order WHERE registration_id=$1 AND appointment_id IS NULL FOR UPDATE`, registrationID).Scan(&status, &hasAppointment)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("find unlinked payment: %w", err)
+	}
+	if status != "refunded" && (status != "paid" || includePaid || hasAppointment) {
+		return errLegacyPaymentReview
+	}
+	return nil
+}
 
 func (s *Server) createOrderFor(ctx context.Context, id, guardianID, secret string) (GatewayOrder, error) {
 	settings, err := s.settings(ctx)
@@ -47,6 +72,9 @@ func (s *Server) createOrderFor(ctx context.Context, id, guardianID, secret stri
 		return GatewayOrder{}, errRegistrationNotFound
 	}
 	if err != nil {
+		return GatewayOrder{}, err
+	}
+	if err = checkLegacyPayment(ctx, tx, registrationID, true); err != nil {
 		return GatewayOrder{}, err
 	}
 	var appointmentID sql.NullString
@@ -106,6 +134,10 @@ func (s *Server) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, errPaymentAlreadyExists) {
 		fail(w, 409, "A payment already exists for this consultation. Refresh its payment status.")
+		return
+	}
+	if errors.Is(err, errLegacyPaymentReview) {
+		fail(w, 409, "A previous payment needs reconciliation. Contact support before paying again.")
 		return
 	}
 	if err != nil {
@@ -177,6 +209,10 @@ func (s *Server) CreateFamilyOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, errPaymentAlreadyExists) {
 		fail(w, http.StatusConflict, "A payment already exists for this consultation. Refresh its payment status.")
+		return
+	}
+	if errors.Is(err, errLegacyPaymentReview) {
+		fail(w, http.StatusConflict, "A previous payment needs reconciliation. Contact support before paying again.")
 		return
 	}
 	if err != nil {

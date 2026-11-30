@@ -47,7 +47,7 @@ describe("FamilyRegistrationCard", () => {
       book2_release_id: "pair-book2", book2_status: "approved",
     });
     expect(screen.queryByText("An approved matching pair is not available.")).toBeNull();
-    const buttons = screen.getAllByRole("button", { name: "Download", exact: true });
+    const buttons = screen.getAllByRole("button", { name: /^Download$/ });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[0]);
     fireEvent.click(buttons[1]);
@@ -70,6 +70,26 @@ describe("FamilyRegistrationCard", () => {
     renderCard({ ...registration, payment_status: "failed", appointment_status: "rejected" });
     expect(screen.queryByRole("button", { name: /pay/i })).toBeNull();
     expect(screen.getByRole("button", { name: /book a consultation/i })).toBeInTheDocument();
+  });
+
+  it.each([
+    { appointment_status: null, appointment_id: null },
+    { appointment_status: "awaiting_payment", appointment_id: "appointment-1" },
+  ] as const)("shows reconciliation guidance and withholds booking and payment", (appointment) => {
+    renderCard({ ...registration, ...appointment, payment_status: "reconciliation_required" });
+    expect(screen.getByText("Payment requires review")).toBeInTheDocument();
+    expect(screen.getByText(/previous payment needs review/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^pay/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /book a consultation/i })).toBeNull();
+  });
+  it.each([
+    ["2099-10-05T05:15:00Z", /hold expires at/i],
+    ["2000-10-05T05:15:00Z", /hold expired at/i],
+  ] as const)("shows the hold deadline during payment review", (expires, text) => {
+    renderCard({ ...registration, appointment_id: "appointment-1", appointment_status: "awaiting_payment", appointment_hold_expires_at: expires, payment_status: "reconciliation_required" });
+    expect(screen.getByText(text)).toHaveTextContent(/contact the team/i);
+    expect(screen.queryByText(/time remaining to pay|choose another time/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^pay|book a consultation/i })).toBeNull();
   });
 });
 

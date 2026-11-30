@@ -11,7 +11,7 @@ import (
 )
 
 type FamilyRegistration struct {
-	Price                    Price      `json:"price"`
+	Price                    *Price     `json:"price,omitempty"`
 	HasOrder                 bool       `json:"-"`
 	MeetingURL               string     `json:"meeting_url"`
 	ID                       string     `json:"id"`
@@ -38,7 +38,7 @@ type FamilyRegistration struct {
 
 const familyRegistrationQuery = `
 	SELECT r.id,r.child_name,to_char(r.date_of_birth,'YYYY-MM-DD'),r.status,
-		coalesce(o.status,'unpaid'),coalesce(o.amount_paise,(SELECT amount_paise FROM app_private.consultation_settings WHERE singleton)),coalesce(o.currency,'INR'),
+		CASE WHEN ` + paymentReconciliationRequired + ` THEN 'reconciliation_required' ELSE coalesce(o.status,'unpaid') END,coalesce(o.amount_paise,(SELECT amount_paise FROM app_private.consultation_settings WHERE singleton)),coalesce(o.currency,'INR'),
 		coalesce(d.name,''),
 		a.id,a.status,a.starts_at,a.ends_at,a.hold_expires_at,
 		pair.book1_id,CASE WHEN pair.book1_id IS NOT NULL THEN 'approved' END,
@@ -70,6 +70,7 @@ const familyRegistrationQuery = `
 
 func scanFamilyRegistration(row interface{ Scan(...any) error }) (FamilyRegistration, error) {
 	var value FamilyRegistration
+	value.Price = &Price{}
 	var appointmentID, appointmentStatus, book1ID, book1Status, book2ID, book2Status sql.NullString
 	var appointmentHoldExpiresAt sql.NullTime
 	if err := row.Scan(
@@ -160,8 +161,14 @@ func (s *Server) FamilyRegistrationStatus(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) familyPrice(v *FamilyRegistration) {
+	if v.PaymentStatus == "reconciliation_required" {
+		v.AmountPaise = nil
+		v.Price = nil
+		return
+	}
 	if !v.HasOrder && v.AmountPaise != nil {
-		v.Price = s.options.TaxPolicy.price(*v.AmountPaise)
+		price := s.options.TaxPolicy.price(*v.AmountPaise)
+		v.Price = &price
 	}
 	v.Price.TotalPaise = v.Price.BasePaise + v.Price.TaxPaise
 	if v.AmountPaise != nil {

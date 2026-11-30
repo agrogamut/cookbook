@@ -265,6 +265,7 @@ export function AdminOperations() {
                       <Badge variant="secondary">
                         payment: {item.payment_status}
                       </Badge>
+                      {item.payment_review_required && <Badge variant="outline">Previous payment requires review</Badge>}
                     </div>
                   </div>
                   <div className="grid gap-2 md:grid-cols-3">

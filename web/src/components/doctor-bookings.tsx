@@ -64,6 +64,7 @@ export function DoctorBookings() {
         <p className="text-base font-medium">
           {appointmentTime(item.starts_at)} IST
         </p>
+        {item.payment_review_required && <p role="status">A previous payment requires review by the team.</p>}
         <p className="text-sm text-muted-foreground">
           Ends{" "}
           {new Date(item.ends_at).toLocaleTimeString("en-IN", {

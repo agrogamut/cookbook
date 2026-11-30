@@ -41,6 +41,7 @@ describe("doctor calls", () => {
         id: "pending",
         child_name: "Pending child",
         status: "paid_pending_admin",
+        payment_review_required: true,
         starts_at: "2099-01-03T10:00:00Z",
         ends_at: "2099-01-03T10:30:00Z",
         guardian_description: "<script>guardian text</script>",
@@ -68,6 +69,7 @@ describe("doctor calls", () => {
       ).getByText("Pending child"),
     ).toBeVisible();
     expect(screen.getByText("<script>guardian text</script>")).toBeVisible();
+    expect(screen.getByText("A previous payment requires review by the team.")).toBeVisible();
     expect(screen.queryByText("Old child")).toBeNull();
     expect(within(upcoming).getAllByText(/IST/).length).toBeGreaterThan(0);
   });

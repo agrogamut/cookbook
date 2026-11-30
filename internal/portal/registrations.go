@@ -150,12 +150,14 @@ type Registration struct {
 	RefundedPaise       int       `json:"refunded_paise"`
 }
 
+const registrationPaymentStatus = `CASE WHEN ` + paymentReconciliationRequired + ` THEN 'reconciliation_required' ELSE coalesce(o.status,'unpaid') END`
+
 const registrationSelect = `SELECT r.id, r.guardian_name, r.child_name, to_char(r.date_of_birth,'YYYY-MM-DD'), r.phone,
 	coalesce(r.email,''), coalesce(r.child_id,''), coalesce(r.assigned_doctor_id::text,''), coalesce(d.name,''), r.status, r.notes,
-	r.created_at, coalesce(o.status,'unpaid'), o.amount_paise, coalesce(o.currency,'INR'), coalesce(o.payment_id,''), coalesce(o.id,''), coalesce(o.refunded_paise,0),r.guardian_description`
+	r.created_at, ` + registrationPaymentStatus + `, o.amount_paise, coalesce(o.currency,'INR'), coalesce(o.payment_id,''), coalesce(o.id,''), coalesce(o.refunded_paise,0),r.guardian_description`
 const registrationFrom = ` FROM app_private.consultation_registration r
 	LEFT JOIN app_private.staff_account d ON d.id=r.assigned_doctor_id
-	LEFT JOIN LATERAL (SELECT o.* FROM app_private.consultation_order o WHERE o.registration_id=r.id ORDER BY o.created_at DESC,o.id DESC LIMIT 1) o ON true `
+	LEFT JOIN LATERAL (SELECT o.* FROM app_private.consultation_order o WHERE o.registration_id=r.id ORDER BY (o.appointment_id IS NULL AND o.status<>'refunded') DESC,o.created_at DESC,o.id DESC LIMIT 1) o ON true `
 
 func scanRegistration(row interface{ Scan(...any) error }) (Registration, error) {
 	var v Registration
@@ -195,7 +197,7 @@ func (s *Server) ListRegistrations(w http.ResponseWriter, r *http.Request) {
 	status, payment, assignment := q.Get("status"), q.Get("payment"), q.Get("assignment")
 	where := `WHERE ($1='admin' OR r.assigned_doctor_id=$2)
 		AND ($3='' OR concat_ws(' ',r.guardian_name,r.child_name,r.phone,r.email) ILIKE '%' || $3 || '%')
-		AND ($4='' OR r.status=$4) AND ($5='' OR coalesce(o.status,'unpaid')=$5)
+		AND ($4='' OR r.status=$4) AND ($5='' OR ` + registrationPaymentStatus + `=$5)
 		AND ($6<>'unassigned' OR r.assigned_doctor_id IS NULL)`
 	args := []any{a.Role, a.ID, search, status, payment, assignment}
 	var total int
@@ -358,7 +360,7 @@ func (s *Server) PublicRegistration(w http.ResponseWriter, r *http.Request) {
 	var status string
 	var appointmentID, appointmentStatus, doctorName sql.NullString
 	var startsAt, endsAt, holdExpiresAt sql.NullTime
-	err := s.pool.QueryRow(r.Context(), `SELECT coalesce(o.status,'unpaid'),a.id::text,a.status,a.starts_at,a.ends_at,a.hold_expires_at,coalesce(d.name,'')
+	err := s.pool.QueryRow(r.Context(), `SELECT CASE WHEN `+paymentReconciliationRequired+` THEN 'reconciliation_required' ELSE coalesce(o.status,'unpaid') END,a.id::text,a.status,a.starts_at,a.ends_at,a.hold_expires_at,coalesce(d.name,'')
 		FROM app_private.consultation_registration r
 				LEFT JOIN LATERAL (
 			SELECT id,status,doctor_id,starts_at,ends_at,hold_expires_at

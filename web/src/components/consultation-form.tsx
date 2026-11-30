@@ -274,10 +274,11 @@ export function ConsultationForm() {
       !hold.expired &&
       ["unpaid", "pending", "failed"].includes(receipt.payment_status);
     const canSchedule =
-      !receipt.appointment_id ||
-      ["rejected", "cancelled", "expired", "refunded"].includes(
-        receipt.appointment_status ?? "",
-      );
+      receipt.payment_status !== "reconciliation_required" &&
+      (!receipt.appointment_id ||
+        ["rejected", "cancelled", "expired", "refunded"].includes(
+          receipt.appointment_status ?? "",
+        ));
     return (
       <section
         className="intake-panel family-surface"
@@ -289,8 +290,11 @@ export function ConsultationForm() {
         </div>
         <h2 id="registered-title">Your request is with us.</h2>
         <p className="intake-intro">
-          Choose your consultation time and pay. The team will then confirm your
-          appointment.
+          {receipt.payment_status === "reconciliation_required"
+            ? "A previous payment needs review. Contact the team before booking or paying again."
+            : paid && !receipt.appointment_id
+            ? "Payment received. Choose a consultation time."
+            : "Choose your consultation time and pay. The team will then confirm your appointment."}
         </p>
         <div className="receipt-row">
           <span>Payment</span>
@@ -309,7 +313,9 @@ export function ConsultationForm() {
         {receipt.hold_expires_at &&
           receipt.appointment_status === "awaiting_payment" && (
             <p className="field-hint">
-              {hold.expired
+              {receipt.payment_status === "reconciliation_required"
+                ? `${hold.expired ? "This hold expired" : "This hold expires"} at ${displayInstant(receipt.hold_expires_at)} IST. Contact the team about the previous payment.`
+                : hold.expired
                 ? "This hold has expired. Refresh to choose another time."
                 : `Time remaining to pay: ${hold.label}. Held until ${displayInstant(receipt.hold_expires_at)} IST.`}
             </p>
@@ -321,8 +327,8 @@ export function ConsultationForm() {
               `, ${displayInstant(receipt.appointment_starts_at)} IST`}
           </p>
         )}
-        <PriceBreakdown price={settings?.price} />
-        {settings?.amount_paise != null && (
+        {receipt.payment_status !== "reconciliation_required" && !paid && <PriceBreakdown price={settings?.price} />}
+        {receipt.payment_status !== "reconciliation_required" && !paid && settings?.amount_paise != null && (
           <p className="text-sm font-medium">
             Consultation fee: {money(settings.price?.total_paise ?? settings.amount_paise, settings.currency)}
           </p>
@@ -363,6 +369,8 @@ export function ConsultationForm() {
           </p>
         ) : receipt.appointment_status === "confirmed" ? (
           <p className="confirmation-note">Your appointment is confirmed.</p>
+        ) : paid && !receipt.appointment_id ? (
+          <p className="confirmation-note">Payment received. Choose a consultation time above.</p>
         ) : paid ? (
           <p className="confirmation-note">
             Payment received. Your appointment is waiting for the team’s
@@ -373,6 +381,8 @@ export function ConsultationForm() {
             Payment received. Your appointment is waiting for the team’s
             confirmation.
           </p>
+        ) : receipt.payment_status === "reconciliation_required" ? (
+          <p className="payment-intro">Contact the team about your previous payment before continuing.</p>
         ) : receipt.appointment_id &&
           receipt.appointment_status === "awaiting_payment" ? (
           <p className="payment-intro">

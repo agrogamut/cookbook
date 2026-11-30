@@ -43,6 +43,7 @@ import {
   errorMessage,
   formatDayFirstDate,
   money,
+  paymentLabels,
   rememberedRegistrationToken,
   registrationReceiptKey,
   rememberedFamilyAccessGrant,
@@ -115,7 +116,7 @@ export function FamilyRegistrationCard({
           </div>
           <div>
             <dt className="text-[#815b69]">Payment</dt>
-            <dd className="mt-1 font-medium">{registration.payment_status}</dd>
+            <dd className="mt-1 font-medium">{paymentLabels[registration.payment_status]}</dd>
           </div>
           <div>
             <dt className="text-[#815b69]">Doctor</dt>
@@ -132,7 +133,9 @@ export function FamilyRegistrationCard({
             {registration.appointment_status === "awaiting_payment" &&
               registration.appointment_hold_expires_at && (
                 <span className="ml-2">
-                  {hold.expired
+                  {registration.payment_status === "reconciliation_required"
+                    ? `${hold.expired ? "Hold expired" : "Hold expires"} at ${displayInstant(registration.appointment_hold_expires_at)} IST. Contact the team about the previous payment.`
+                    : hold.expired
                     ? "Hold expired. Refresh to choose another time."
                     : `Time remaining to pay: ${hold.label}`}
                 </span>
@@ -154,7 +157,9 @@ export function FamilyRegistrationCard({
               )}
           </div>
         )}
-        <PriceBreakdown price={registration.price} />
+        {registration.payment_status === "reconciliation_required" ? (
+          <p className="text-sm" role="status">A previous payment needs review. Contact the team before booking or paying again.</p>
+        ) : <PriceBreakdown price={registration.price} />}
         {registration.meeting_url && <div className="space-y-2 rounded-md border border-[#c31352] p-3"><p className="text-sm">Your consultation meeting link. Check the appointment status and attend at the time shown above (IST).</p><Button asChild className="bg-[#c31352] hover:bg-[#a90f46]"><a href={registration.meeting_url} target="_blank" rel="noopener noreferrer">Join call</a></Button></div>}
         <div className="flex flex-wrap gap-2">
           {["unpaid", "pending", "failed"].includes(
@@ -172,7 +177,7 @@ export function FamilyRegistrationCard({
                 Pay {money(registration.amount_paise, registration.currency)}
               </Button>
             )}
-          {(!registration.appointment_status ||
+          {registration.payment_status !== "reconciliation_required" && (!registration.appointment_status ||
             ["rejected", "cancelled", "expired", "refunded"].includes(
               registration.appointment_status,
             )) && (

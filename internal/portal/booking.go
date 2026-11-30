@@ -41,29 +41,30 @@ type FreeInterval struct {
 }
 
 type Appointment struct {
-	MeetingURL          string     `json:"meeting_url"`
-	GuardianDescription string     `json:"guardian_description"`
-	ID                  string     `json:"id"`
-	RegistrationID      string     `json:"registration_id"`
-	ChildName           string     `json:"child_name"`
-	DoctorID            string     `json:"doctor_id"`
-	DoctorName          string     `json:"doctor_name"`
-	StartsAt            time.Time  `json:"starts_at"`
-	EndsAt              time.Time  `json:"ends_at"`
-	Mode                string     `json:"mode"`
-	Status              string     `json:"status"`
-	PaymentStatus       string     `json:"payment_status"`
-	RequestedBy         string     `json:"requested_by"`
-	DecidedBy           string     `json:"decided_by"`
-	HoldExpiresAt       *time.Time `json:"hold_expires_at"`
-	CreatedAt           time.Time  `json:"created_at"`
-	GuardianName        string     `json:"guardian_name"`
-	Phone               string     `json:"phone"`
-	OrderID             string     `json:"order_id"`
-	PaymentID           string     `json:"payment_id"`
-	RefundID            string     `json:"refund_id"`
-	AmountPaise         *int       `json:"amount_paise"`
-	RefundedPaise       int        `json:"refunded_paise"`
+	MeetingURL            string     `json:"meeting_url"`
+	GuardianDescription   string     `json:"guardian_description"`
+	ID                    string     `json:"id"`
+	RegistrationID        string     `json:"registration_id"`
+	ChildName             string     `json:"child_name"`
+	DoctorID              string     `json:"doctor_id"`
+	DoctorName            string     `json:"doctor_name"`
+	StartsAt              time.Time  `json:"starts_at"`
+	EndsAt                time.Time  `json:"ends_at"`
+	Mode                  string     `json:"mode"`
+	Status                string     `json:"status"`
+	PaymentStatus         string     `json:"payment_status"`
+	PaymentReviewRequired bool       `json:"payment_review_required"`
+	RequestedBy           string     `json:"requested_by"`
+	DecidedBy             string     `json:"decided_by"`
+	HoldExpiresAt         *time.Time `json:"hold_expires_at"`
+	CreatedAt             time.Time  `json:"created_at"`
+	GuardianName          string     `json:"guardian_name"`
+	Phone                 string     `json:"phone"`
+	OrderID               string     `json:"order_id"`
+	PaymentID             string     `json:"payment_id"`
+	RefundID              string     `json:"refund_id"`
+	AmountPaise           *int       `json:"amount_paise"`
+	RefundedPaise         int        `json:"refunded_paise"`
 }
 
 type appointmentInput struct {
@@ -549,6 +550,14 @@ func (s *Server) createAppointment(w http.ResponseWriter, r *http.Request, famil
 			return
 		}
 	}
+	if err = checkLegacyPayment(r.Context(), tx, body.RegistrationID, false); err != nil {
+		if errors.Is(err, errLegacyPaymentReview) {
+			fail(w, http.StatusConflict, "A previous payment needs reconciliation. Contact support before booking.")
+		} else {
+			serverError(w, err)
+		}
+		return
+	}
 	if _, err = tx.Exec(r.Context(), `UPDATE app_private.appointment SET status='expired',updated_at=now()
 		WHERE status='awaiting_payment' AND hold_expires_at IS NOT NULL AND hold_expires_at <= now()`); err != nil {
 		serverError(w, err)
@@ -674,6 +683,14 @@ func (s *Server) CreatePublicAppointment(w http.ResponseWriter, r *http.Request)
 		serverError(w, err)
 		return
 	}
+	if err = checkLegacyPayment(r.Context(), tx, registrationID, false); err != nil {
+		if errors.Is(err, errLegacyPaymentReview) {
+			fail(w, http.StatusConflict, "A previous payment needs reconciliation. Contact support before booking.")
+		} else {
+			serverError(w, err)
+		}
+		return
+	}
 	if _, err = tx.Exec(r.Context(), `UPDATE app_private.appointment SET status='expired',updated_at=now()
 		WHERE status='awaiting_payment' AND hold_expires_at IS NOT NULL AND hold_expires_at <= now()`); err != nil {
 		serverError(w, err)
@@ -784,7 +801,7 @@ func (s *Server) ListAppointments(w http.ResponseWriter, r *http.Request) {
 		args = append(args, a.ID)
 	}
 	rows, err := s.pool.Query(r.Context(), `SELECT a.id,a.registration_id,r.child_name,a.doctor_id,d.name,a.starts_at,a.ends_at,a.mode,a.status,
-			coalesce(o.status,'unpaid'),a.requested_by::text,coalesce(a.decided_by::text,''),a.hold_expires_at,a.created_at,r.guardian_name,r.phone,coalesce(o.id,''),coalesce(o.payment_id,''),
+			coalesce(o.status,'unpaid'),`+paymentReconciliationRequired+`,a.requested_by::text,coalesce(a.decided_by::text,''),a.hold_expires_at,a.created_at,r.guardian_name,r.phone,coalesce(o.id,''),coalesce(o.payment_id,''),
         coalesce((SELECT f.provider_id FROM app_private.consultation_refund f WHERE f.order_id=o.id),''),o.amount_paise,coalesce(o.refunded_paise,0),CASE WHEN a.status IN ('awaiting_payment','confirmed','paid_pending_admin','pending_admin') THEN a.meeting_url ELSE '' END,r.guardian_description
         FROM app_private.appointment a JOIN app_private.consultation_registration r ON r.id=a.registration_id
 		JOIN app_private.staff_account d ON d.id=a.doctor_id LEFT JOIN app_private.consultation_order o ON o.appointment_id=a.id`+where+` ORDER BY a.starts_at DESC,a.id DESC`, args...)
@@ -796,7 +813,7 @@ func (s *Server) ListAppointments(w http.ResponseWriter, r *http.Request) {
 	items := make([]Appointment, 0)
 	for rows.Next() {
 		var value Appointment
-		if err := rows.Scan(&value.ID, &value.RegistrationID, &value.ChildName, &value.DoctorID, &value.DoctorName, &value.StartsAt, &value.EndsAt, &value.Mode, &value.Status, &value.PaymentStatus, &value.RequestedBy, &value.DecidedBy, &value.HoldExpiresAt, &value.CreatedAt, &value.GuardianName, &value.Phone, &value.OrderID, &value.PaymentID, &value.RefundID, &value.AmountPaise, &value.RefundedPaise, &value.MeetingURL, &value.GuardianDescription); err != nil {
+		if err := rows.Scan(&value.ID, &value.RegistrationID, &value.ChildName, &value.DoctorID, &value.DoctorName, &value.StartsAt, &value.EndsAt, &value.Mode, &value.Status, &value.PaymentStatus, &value.PaymentReviewRequired, &value.RequestedBy, &value.DecidedBy, &value.HoldExpiresAt, &value.CreatedAt, &value.GuardianName, &value.Phone, &value.OrderID, &value.PaymentID, &value.RefundID, &value.AmountPaise, &value.RefundedPaise, &value.MeetingURL, &value.GuardianDescription); err != nil {
 			serverError(w, err)
 			return
 		}

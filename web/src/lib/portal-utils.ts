@@ -129,6 +129,7 @@ export const paymentLabels: Record<PaymentStatus, string> = {
   paid: "Paid",
   failed: "Failed",
   partially_refunded: "Partially refunded",
+  reconciliation_required: "Payment requires review",
   refunded: "Refunded",
 };
 export function newRegistrationToken(): string {

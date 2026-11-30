@@ -86,6 +86,38 @@ describe("consultation intake", () => {
       sessionStorage.getItem("madamgy.consultation.receipt"),
     ).not.toContain("Test Guardian");
   });
+  it("withholds booking and payment while a previous payment needs review", async () => {
+    sessionStorage.setItem("madamgy.consultation.receipt", JSON.stringify({ id: "test-registration", token: "saved-token" }));
+    vi.mocked(getPublicSettings).mockResolvedValue({ amount_paise: 25000, currency: "INR", checkout_available: true });
+    vi.mocked(getRegistrationStatus).mockResolvedValue({ id: "test-registration", payment_status: "reconciliation_required" });
+    render(<ConsultationForm />);
+    expect(await screen.findByText("Payment requires review")).toBeInTheDocument();
+    expect(screen.getByText(/previous payment needs review/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /find available times/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /pay.*consultation/i })).toBeNull();
+    expect(screen.queryByText(/consultation fee:/i)).toBeNull();
+  });
+  it.each([
+    ["2099-10-05T05:15:00Z", /this hold expires at/i],
+    ["2000-10-05T05:15:00Z", /this hold expired at/i],
+  ] as const)("shows the hold deadline during payment review", async (expires, text) => {
+    sessionStorage.setItem("madamgy.consultation.receipt", JSON.stringify({ id: "test-registration", token: "saved-token" }));
+    vi.mocked(getRegistrationStatus).mockResolvedValue({ id: "test-registration", payment_status: "reconciliation_required", appointment_id: "appointment-1", appointment_status: "awaiting_payment", hold_expires_at: expires });
+    render(<ConsultationForm />);
+    expect(await screen.findByText(text)).toHaveTextContent(/contact the team/i);
+    expect(screen.queryByText(/time remaining to pay|choose another time/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /pay.*consultation|find available times/i })).toBeNull();
+  });
+  it("offers scheduling without a new quote when a legacy payment is already received", async () => {
+    sessionStorage.setItem("madamgy.consultation.receipt", JSON.stringify({ id: "test-registration", token: "saved-token" }));
+    vi.mocked(getPublicSettings).mockResolvedValue({ amount_paise: 25000, currency: "INR", checkout_available: true });
+    vi.mocked(getRegistrationStatus).mockResolvedValue({ id: "test-registration", payment_status: "paid", appointment_id: null });
+    render(<ConsultationForm />);
+    expect(await screen.findByText("Payment received. Choose a consultation time above.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /find available times/i })).toBeInTheDocument();
+    expect(screen.queryByText(/consultation fee:/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /pay.*consultation/i })).toBeNull();
+  });
   it("keeps the form and its token for retries when saving fails", async () => {
     vi.mocked(registerConsultation).mockRejectedValueOnce(
       new Error("Temporary storage failure"),

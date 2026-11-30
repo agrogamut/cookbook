@@ -100,6 +100,8 @@ Scheduling and payment transitions share a transaction-level PostgreSQL advisory
 
 Migration 0043 removes the one-order-per-registration restriction and preserves existing active appointment/payment associations. Migration 0044 records refund requests. Rollback refuses to discard multiple-order or refund history; restore a verified backup or reconcile that history before rolling back.
 
+An unlinked legacy payment that is pending, authorized, failed or partially refunded requires staff reconciliation before another booking or checkout. A paid unlinked order can be used for a new booking only when the registration has no appointment history; otherwise its intended appointment is ambiguous and checkout remains blocked. Staff should verify the original provider order and payment history before arranging reconciliation. The application does not provide an automatic reassignment or staff reconciliation action, and the stored order must not be reassigned by inference from dates or registration alone. A fully refunded unlinked order does not block a new booking. This policy does not change the late-capture refund handling for orders already linked to expired appointments.
+
 ## Browser verification
 
 The suite runs the real Next.js frontend, Go HTTP handlers and PostgreSQL. Only external identity and checkout providers are simulated in a test-only Go fixture. It never makes a real charge and does not prove that hosted Razorpay credentials are configured.
