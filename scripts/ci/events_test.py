@@ -40,6 +40,18 @@ class EventsTest(unittest.TestCase):
                     errors = validate(events, 0, packages)["errors"]
                     self.assertIn("required native/source test did not pass: internal/book/"+name, errors)
 
+    def test_held_indices_must_pass(self):
+        name = "TestNativeIndicesHeldReaderPDF"
+        for terminal in ("absent", "unfinished", "skip"):
+            with self.subTest(terminal=terminal):
+                events, packages = self.complete()
+                events = [event for event in events if not (
+                    event.get("Test") == name and (terminal == "absent" or event["Action"] == "pass"))]
+                if terminal == "skip":
+                    events.append(dict(Package=PREFIX+"internal/book", Test=name, Action="skip"))
+                errors = validate(events, 0, packages)["errors"]
+                self.assertIn("required native/source test did not pass: internal/book/"+name, errors)
+
     def test_expected_skips_require_named_reason(self):
         events, packages = self.complete()
         for (package, test), reason in EXPECTED_SKIPS.items():
