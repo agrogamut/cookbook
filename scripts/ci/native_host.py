@@ -5,6 +5,9 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
+import signal
+import stat
 import subprocess
 import tarfile
 import time
@@ -15,7 +18,14 @@ from capacity import PG_IMAGE, SpaceGuard, admission, phases, verify_contract
 
 POSTGRES = 'postgres@sha256:639ab7ceb90e13123085b741fb31ef493fba25463002f6da665352e7b534b652'
 IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}')
-FIXTURES = {'TEST_DATABASE_URL': 'ci_legacy', 'CASE_SOURCE_TEST_DATABASE_URL': 'ci_cases', 'PORTAL_TEST_DATABASE_URL': 'ci_portal'}
+FIXTURES = {'TEST_DATABASE_URL': 'ci_legacy', 'CASE_SOURCE_TEST_DATABASE_URL': 'ci_cases',
+            'PORTAL_TEST_DATABASE_URL': 'ci_portal', 'BOOK_READER_ADMIN_DSN': 'ci_reader'}
+READER_KEYS = {'BOOK_READER_ASSEMBLY_DSN', 'BOOK_READER_ASSEMBLY_DATABASE', 'BOOK_READER_ASSEMBLY_SYSTEM_ID'}
+READER_HBA = ('local all ci_book_reader reject\n'
+              'local all all trust\n'
+              'host ci_reader ci_book_reader all scram-sha-256\n'
+              'host all ci_book_reader all reject\n'
+              'host all all all scram-sha-256\n')
 DATASETS = {
     'ifct2017_index.csv': 'https://huggingface.co/datasets/NUTRIC/IFCT-2017-Data/resolve/main/compositions-master/index.csv',
     'indian_food_dataset.csv': 'https://huggingface.co/datasets/Anupam007/indian-recipe-dataset/resolve/main/Cleaned_Indian_Food_Dataset.csv',
@@ -133,33 +143,95 @@ def select_images(prepared, expected, reports, token, env):
 
 def fixture_environment(path):
     path = Path(path)
-    if not path.is_file() or path.stat().st_size > 16384 or path.stat().st_mode & 0o077 or path.stat().st_uid != os.getuid():
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384 or path.stat().st_mode & 0o077 or path.stat().st_uid != os.getuid():
         raise ValueError('fixture environment must be a private owned regular file')
     values = {}
     for line in path.read_text().splitlines():
         key, sep, value = line.partition('=')
-        if not sep or key in values or key not in FIXTURES:
+        if not sep or key in values or key not in set(FIXTURES) | READER_KEYS:
             raise ValueError('fixture environment has an unknown or repeated key')
         values[key] = value
-    if set(values) != set(FIXTURES):
-        raise ValueError('all three isolated fixtures are required')
+    if set(values) != set(FIXTURES) | READER_KEYS:
+        raise ValueError('all isolated fixtures and reader identity are required')
     ports = set()
-    for key, value in values.items():
+    passwords = set()
+    for key in FIXTURES:
+        value = values[key]
         try:
             parsed = urlsplit(value)
             valid = (parsed.scheme in ('postgres', 'postgresql') and parsed.hostname == '127.0.0.1'
-                     and unquote(parsed.username or '') == 'ci_fixture' and bool(parsed.password)
+                     and unquote(parsed.username or '') == 'ci_fixture'
+                     and re.fullmatch(r'[0-9a-f]{64}', unquote(parsed.password or '')) is not None
                      and parsed.path == '/'+FIXTURES[key] and not parsed.fragment
                      and parse_qs(parsed.query, strict_parsing=True) == {'sslmode': ['disable']}
                      and parsed.port is not None)
             ports.add(parsed.port)
+            passwords.add(unquote(parsed.password or ''))
         except ValueError:
             valid = False
         if not valid:
             raise ValueError('fixture target is not the declared isolated loopback database')
-    if len(ports) != 1:
-        raise ValueError('fixture destinations must share one guarded cluster port')
+    try:
+        reader = urlsplit(values['BOOK_READER_ASSEMBLY_DSN'])
+        valid_reader = (reader.scheme in ('postgres', 'postgresql') and reader.hostname == '127.0.0.1'
+                        and unquote(reader.username or '') == 'ci_book_reader'
+                        and re.fullmatch(r'[0-9a-f]{64}', unquote(reader.password or '')) is not None
+                        and unquote(reader.password or '') not in passwords
+                        and reader.path == '/ci_reader' and not reader.fragment
+                        and parse_qs(reader.query, strict_parsing=True) == {'sslmode': ['disable']}
+                        and reader.port in ports)
+    except ValueError:
+        valid_reader = False
+    if (len(ports) != 1 or len(passwords) != 1 or not valid_reader or values['BOOK_READER_ASSEMBLY_DATABASE'] != 'ci_reader'
+            or not re.fullmatch(r'[0-9]+', values['BOOK_READER_ASSEMBLY_SYSTEM_ID'])):
+        raise ValueError('reader target or cluster identity is invalid')
     return values
+
+
+def verify_fixture_container(container, owner_label, owner, data_path, values):
+    if not re.fullmatch(r'[0-9a-f]{64}', container or '') or not owner:
+        raise ValueError('exact fixture container and owner are required')
+    observed = json.loads(checked(['docker', 'inspect', '--format', '{{json .}}', container]))
+    labels = observed.get('Config', {}).get('Labels') or {}
+    state = observed.get('State', {})
+    mounts = observed.get('Mounts') or []
+    bindings = (observed.get('NetworkSettings', {}).get('Ports') or {}).get('5432/tcp') or []
+    ports = {int(x['HostPort']) for x in bindings if x.get('HostIp') == '127.0.0.1'}
+    expected_port = urlsplit(values['BOOK_READER_ADMIN_DSN']).port
+    if (observed.get('Id') != container or not state.get('Running') or labels.get(owner_label) != owner
+            or len(bindings) != 1 or ports != {expected_port}
+            or not any(x.get('Destination') == '/var/lib/postgresql/data'
+                       and Path(x.get('Source', '')).resolve() == data_path.resolve() for x in mounts)):
+        raise ValueError('fixture container, owner, data mount or loopback port differs')
+    image_id = checked(['docker', 'image', 'inspect', '--format', '{{.Id}}', POSTGRES])
+    if observed.get('Image') != image_id:
+        raise ValueError('fixture image differs from the pinned PostgreSQL image')
+    hba_mounts = [m for m in mounts if m.get('Destination') == '/run/reader-hba.conf']
+    if len(hba_mounts) != 1 or hba_mounts[0].get('RW') is not False:
+        raise ValueError('fixture reader authentication policy mount differs')
+    policy = Path(hba_mounts[0].get('Source', ''))
+    if (policy.is_symlink() or not policy.is_file() or policy.stat().st_uid != os.getuid()
+            or policy.stat().st_mode & 0o022 or policy.parent.stat().st_uid != os.getuid()
+            or policy.parent.stat().st_mode & 0o022 or policy.read_text() != READER_HBA):
+        raise ValueError('fixture reader authentication policy ownership or bytes differ')
+    actual_cluster = checked(['docker', 'exec', container, 'psql', '-U', 'ci_fixture', '-d', 'postgres',
+                              '-Atc', 'SELECT system_identifier FROM pg_control_system()'])
+    if actual_cluster != values['BOOK_READER_ASSEMBLY_SYSTEM_ID']:
+        raise ValueError('fixture container cluster identity differs')
+    hba_path = checked(['docker', 'exec', container, 'psql', '-U', 'ci_fixture', '-d', 'postgres',
+                        '-Atc', 'SHOW hba_file'])
+    hba = checked(['docker', 'exec', container, 'cat', hba_path])
+    if hba_path != '/run/reader-hba.conf' or hba != READER_HBA.strip():
+        raise ValueError('fixture reader authentication policy differs')
+    if checked(['docker', 'exec', container, 'psql', '-U', 'ci_fixture', '-d', 'postgres',
+                '-Atc', 'SELECT count(*) FROM pg_hba_file_rules WHERE error IS NOT NULL']) != '0':
+        raise ValueError('fixture reader authentication policy is invalid')
+    if checked(['docker', 'exec', container, 'psql', '-U', 'ci_fixture', '-d', 'postgres',
+                '-Atc', "SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid() "]) != '0':
+        raise ValueError('fixture cluster has other active clients')
+    if checked(['docker', 'exec', container, 'psql', '-U', 'ci_fixture', '-d', 'postgres',
+                '-Atc', 'SELECT pg_reload_conf()']) != 't':
+        raise ValueError('fixture reader authentication policy did not reload')
 
 
 def remove_owned(name, token):
@@ -178,19 +250,139 @@ def require_unused_names(names):
             raise RuntimeError('run container name already exists; refusing reuse')
 
 
+def directory_identity(path):
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode):
+        raise ValueError('owned directory is not a directory')
+    return info.st_dev, info.st_ino
+
+
+def cleanup_mount(root, image, token, leaf, expected_identity):
+    if leaf not in ('tmp', 'pgdata'):
+        raise ValueError('unexpected cleanup mount')
+    scratch = root/leaf
+    if scratch.parent != root or directory_identity(scratch) != expected_identity:
+        raise ValueError('owned scratch directory changed')
+    require_unused_names(['recipe-native-run-'+token, 'recipe-scratch-'+token])
+    image_config = json.loads(checked(['docker', 'image', 'inspect', '--format', '{{json .Config}}', image]))
+    if image_config.get('Volumes'):
+        raise ValueError('scratch cleanup image declares persistent volumes')
+    if directory_identity(scratch) != expected_identity:
+        raise ValueError('owned cleanup directory identity changed')
+    helper = 'recipe-scratch-'+token
+    try:
+        checked(['docker', 'run', '--rm', '--pull=never', '--name', helper,
+                 '--label', 'recipe.ci.run='+token, *session_labels(),
+                 '--network=none', '--memory=256m', '--memory-swap=256m', '--cpus=1',
+                 '--pids-limit=64', '--read-only', '--user=0',
+                 '-v', str(scratch)+':/scratch', '--entrypoint', '/usr/bin/find', image,
+                 '/scratch', '-xdev', '-mindepth', '1', '-delete'], timeout=60)
+    finally:
+        remove_owned(helper, token)
+    if directory_identity(scratch) != expected_identity:
+        raise ValueError('owned scratch directory identity changed')
+    scratch.rmdir()
+
+
+def cleanup_scratch(root, image, token, expected_identity):
+    cleanup_mount(root, image, token, 'tmp', expected_identity)
+
+
+def verify_owned_postgres_for_cleanup(pg, root, token, claim):
+    found = checked(['docker', 'container', 'ls', '-aq', '--filter', 'name=^'+pg+'$'])
+    if not found:
+        if (root/'pgdata').exists():
+            raise ValueError('fixture data remains without its verified container')
+        return False
+    observed = json.loads(checked(['docker', 'inspect', '--format', '{{json .}}', found]))
+    labels = observed.get('Config', {}).get('Labels') or {}
+    mounts = observed.get('Mounts') or []
+    if (not claim or not re.fullmatch(r'[0-9a-f]{12,64}', found)
+            or observed.get('Id') != claim['id'] or not claim['id'].startswith(found)
+            or labels.get('recipe.ci.run') != token
+            or directory_identity(root/'pgdata') != claim['data_identity']
+            or not any(m.get('Destination') == '/var/lib/postgresql/data'
+                       and Path(m.get('Source', '')).resolve() == (root/'pgdata').resolve() for m in mounts)):
+        raise ValueError('fixture cleanup identity or mount differs')
+    if observed.get('State', {}).get('Running'):
+        clients = checked(['docker', 'exec', found, 'psql', '-U', 'ci_fixture', '-d', 'postgres', '-Atc',
+                           "SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()"])
+        if clients != '0':
+            raise ValueError('fixture cleanup found other clients')
+    return claim['id']
+
+
+def cleanup_owned(root, image, token, local, pg, scratch_identity, pg_claim):
+    failures = []
+    runner_stopped = False
+    try:
+        remove_owned('recipe-native-run-'+token, token)
+        require_unused_names(['recipe-native-run-'+token])
+        runner_stopped = True
+    except Exception as error:
+        failures.append('native container: '+type(error).__name__)
+    if not local and runner_stopped:
+        try:
+            container_id = verify_owned_postgres_for_cleanup(pg, root, token, pg_claim)
+            if container_id:
+                if directory_identity(root/'pgdata') != pg_claim['data_identity']:
+                    raise ValueError('fixture data directory identity changed')
+                checked(['docker', 'rm', '-f', '-v', container_id])
+                if checked(['docker', 'container', 'ls', '-aq', '--no-trunc', '--filter', 'id='+container_id]):
+                    raise ValueError('fixture container still exists')
+                cleanup_mount(root, image, token, 'pgdata', pg_claim['data_identity'])
+        except Exception as error:
+            failures.append('fixture container: '+type(error).__name__)
+    if runner_stopped:
+        try:
+            if image is None:
+                if directory_identity(root/'tmp') != scratch_identity:
+                    raise ValueError('owned scratch directory identity changed')
+                (root/'tmp').rmdir()
+            else:
+                cleanup_scratch(root, image, token, scratch_identity)
+        except Exception as error:
+            failures.append('scratch: '+type(error).__name__)
+    try:
+        private_env = root/'fixture.env'
+        if not local and private_env.exists() and not private_env.is_symlink():
+            private_env.unlink()
+    except Exception as error:
+        failures.append('private environment: '+type(error).__name__)
+    return failures
+
+
 def session_labels():
     session = os.environ.get('AO_SESSION_ID')
     return ['--label', 'ao.session='+session] if session else []
 
 
-def provision(root, reports, pg, token):
+def provision(root, reports, pg, token, claim):
     (root/'pgdata').mkdir()
-    container = checked(['docker', 'run', '-d', '--name', pg, '--label', 'recipe.ci.run='+token,
-                         *session_labels(),
-                         '--cpuset-cpus', '0,1', '--cpus=1', '--memory=3g', '--memory-swap=3g',
-                         '-v', str(root/'pgdata')+':/var/lib/postgresql/data',
-                         '-p', '127.0.0.1::5432', '-e', 'POSTGRES_USER=ci_fixture',
-                         '-e', 'POSTGRES_PASSWORD=ci-disposable-only', POSTGRES])
+    data_identity = directory_identity(root/'pgdata')
+    policy = root/'reader-hba.conf'
+    policy.write_text(READER_HBA)
+    policy.chmod(0o644)
+    admin_password = secrets.token_hex(32)
+    postgres_env = root/'postgres.env'
+    fd = os.open(postgres_env, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as output:
+        output.write('POSTGRES_USER=ci_fixture\nPOSTGRES_PASSWORD='+admin_password+'\n')
+    try:
+        container = checked(['docker', 'run', '-d', '--name', pg, '--label', 'recipe.ci.run='+token,
+                             *session_labels(),
+                             '--cpuset-cpus', '0,1', '--cpus=1', '--memory=3g', '--memory-swap=3g',
+                             '-v', str(root/'pgdata')+':/var/lib/postgresql/data',
+                             '-v', str(policy)+':/run/reader-hba.conf:ro',
+                             '-p', '127.0.0.1::5432', '--env-file', str(postgres_env), POSTGRES,
+                             '-c', 'hba_file=/run/reader-hba.conf'])
+    finally:
+        postgres_env.unlink()
+    if not re.fullmatch(r'[0-9a-f]{64}', container):
+        raise ValueError('fixture container identity is invalid')
+    claim.update(id=container, data_identity=data_identity)
+    if directory_identity(root/'pgdata') != data_identity:
+        raise ValueError('fixture data directory changed during creation')
     deadline = time.monotonic()+120
     while time.monotonic() < deadline:
         if ACTIVE_GUARD is not None:
@@ -215,11 +407,21 @@ def provision(root, reports, pg, token):
     (reports/'fixture-identity.json').write_text(json.dumps(receipt, indent=2)+'\n')
     lines = []
     for key, database in FIXTURES.items():
-        checked(['docker', 'exec', container, 'createdb', '-U', 'ci_fixture', database])
-        lines.append(key+'=postgres://ci_fixture:ci-disposable-only@127.0.0.1:'+str(port)+'/'+database+'?sslmode=disable')
+        createdb = ['docker', 'exec', container, 'createdb', '-U', 'ci_fixture']
+        if database == 'ci_reader':
+            createdb.append('--template=template0')
+        checked([*createdb, database])
+        lines.append(key+'=postgres://ci_fixture:'+admin_password+'@127.0.0.1:'+str(port)+'/'+database+'?sslmode=disable')
+    reader_password = secrets.token_hex(32)
+    lines.extend([
+        'BOOK_READER_ASSEMBLY_DSN=postgres://ci_book_reader:'+reader_password+'@127.0.0.1:'+str(port)+'/ci_reader?sslmode=disable',
+        'BOOK_READER_ASSEMBLY_DATABASE=ci_reader',
+        'BOOK_READER_ASSEMBLY_SYSTEM_ID='+receipt['cluster'],
+    ])
     env_file = root/'fixture.env'
-    env_file.write_text('\n'.join(lines)+'\n')
-    env_file.chmod(0o600)
+    fd = os.open(env_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as output:
+        output.write('\n'.join(lines)+'\n')
     return env_file
 
 
@@ -306,12 +508,14 @@ def main():
     parser.add_argument('--run-id')
     parser.add_argument('--external-data', type=Path)
     parser.add_argument('--pg-data-dir', type=Path)
+    parser.add_argument('--fixture-container')
+    parser.add_argument('--fixture-owner')
     args = parser.parse_args()
     env = environment(os.environ)
     local = args.existing_images is not None
     if local:
-        if not args.work_dir or not args.fixture_env or not args.external_data or not args.pg_data_dir or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]{0,63}', args.run_id or ''):
-            parser.error('existing-image mode requires work-dir, fixture-env, external-data, pg-data-dir and run-id')
+        if not args.work_dir or not args.fixture_env or not args.external_data or not args.pg_data_dir or not args.fixture_container or not args.fixture_owner or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]{0,63}', args.run_id or ''):
+            parser.error('existing-image mode requires work-dir, fixture-env, external-data, pg-data-dir, fixture-container, fixture-owner and run-id')
         if not args.pg_data_dir.is_dir():
             parser.error('prepared PostgreSQL data path must exist')
         token, root = args.run_id, args.work_dir.resolve()
@@ -320,7 +524,7 @@ def main():
             parser.error('image handoff exceeds its bound')
         prepared = json.loads(args.existing_images.read_text())
     else:
-        if args.work_dir or args.fixture_env or args.run_id or args.external_data or args.pg_data_dir:
+        if args.work_dir or args.fixture_env or args.run_id or args.external_data or args.pg_data_dir or args.fixture_container or args.fixture_owner:
             parser.error('local options require an existing-image handoff')
         token = os.environ.get('GITHUB_RUN_ID', '')+'-'+os.environ.get('GITHUB_RUN_ATTEMPT', '')
         if not re.fullmatch(r'[0-9]+-[0-9]+', token):
@@ -332,6 +536,7 @@ def main():
     root.mkdir(mode=0o700)
     for name in ('reports', 'mod', 'cache', 'tmp', 'home', 'source'):
         (root/name).mkdir()
+    scratch_identity = directory_identity(root/'tmp')
     reports = root/'reports'
     memory = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))*1024
     if memory < 10*1024**3:
@@ -349,7 +554,10 @@ def main():
         raise
     (reports/'capacity-admission.json').write_text(json.dumps(receipt, indent=2)+'\n')
     pg = 'recipe-pg-'+token
-    require_unused_names(['recipe-native-run-'+token] + ([] if local else [pg]))
+    require_unused_names(['recipe-native-run-'+token, 'recipe-scratch-'+token] + ([] if local else [pg]))
+    outcome = 1
+    image = None
+    pg_claim = {}
     try:
         ACTIVE_GUARD = SpaceGuard(paths, reports, 'prepared' if local else 'build', plan['native' if local else 'build'])
         ACTIVE_GUARD.check(force=True)
@@ -365,26 +573,39 @@ def main():
         (reports/'source-contract.json').write_text(json.dumps(expected, indent=2)+'\n')
         archive_source(root, expected['source_sha'])
         prepare_external(root, args.external_data)
-        env_file = args.fixture_env.resolve() if local else provision(root, reports, pg, token)
-        fixture_environment(env_file)
+        env_file = args.fixture_env.resolve() if local else provision(root, reports, pg, token, pg_claim)
+        values = fixture_environment(env_file)
+        container = args.fixture_container if local else checked(['docker', 'inspect', '--format', '{{.Id}}', pg])
+        owner_label = 'ao.session' if local else 'recipe.ci.run'
+        owner = args.fixture_owner if local else token
+        verify_fixture_container(container, owner_label, owner, args.pg_data_dir if local else root/'pgdata', values)
         code = run(native_command(image, root, env_file, token), reports, 'native-container', 3600, env, guard=ACTIVE_GUARD)
         result = reports/'native-result.json'
-        if code or not result.is_file():
-            return 1
-        value = json.loads(result.read_text())
-        return int(value.get('command_exit') != 0 or value.get('errors') != [])
+        if not code and result.is_file():
+            value = json.loads(result.read_text())
+            outcome = int(value.get('command_exit') != 0 or value.get('errors') != [])
     finally:
+        cleanup_failures = []
         try:
             if ACTIVE_GUARD is not None:
                 ACTIVE_GUARD.finish()
-        finally:
-            ACTIVE_GUARD = None
-            try:
-                remove_owned('recipe-native-run-'+token, token)
-            finally:
-                if not local:
-                    remove_owned(pg, token)
+        except Exception as error:
+            cleanup_failures.append('guard: '+type(error).__name__)
+        ACTIVE_GUARD = None
+        cleanup_failures.extend(cleanup_owned(root, image, token, local, pg, scratch_identity, pg_claim))
+        try:
+            (reports/'cleanup.json').write_text(json.dumps({'errors': cleanup_failures})+'\n')
+        except OSError as error:
+            cleanup_failures.append('cleanup receipt: '+type(error).__name__)
+        if cleanup_failures:
+            outcome = 1
+    return outcome
+
+
+def _terminate(signum, frame):
+    raise SystemExit(128 + signum)
 
 
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, _terminate)
     raise SystemExit(main())

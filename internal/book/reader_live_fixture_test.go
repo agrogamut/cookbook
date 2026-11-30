@@ -86,18 +86,20 @@ func readerLiveFixture(t *testing.T) (profile.Stored, Set, *pgxpool.Pool) {
 			return false, err
 		}
 		var actualDatabase, actualCluster string
-		var superuser, writable bool
+		var superuser, member, writable bool
 		err := conn.QueryRow(ctx, `SELECT current_database(), (SELECT system_identifier::text FROM pg_control_system()), current_setting('is_superuser') = 'on',
+			EXISTS (SELECT 1 FROM pg_auth_members WHERE member = current_user::regrole),
 			has_database_privilege(current_user, current_database(), 'CREATE,TEMP') OR
 			EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema'
 				AND has_schema_privilege(current_user, n.oid, 'CREATE')) OR EXISTS (
 				SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 				WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
-				AND has_table_privilege(current_user, c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) OR EXISTS (
+				AND (has_table_privilege(current_user, c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+					OR has_any_column_privilege(current_user, c.oid, 'INSERT,UPDATE,REFERENCES'))) OR EXISTS (
 				SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 				WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema' AND c.relkind = 'S'
-				AND has_sequence_privilege(current_user, c.oid, 'USAGE,UPDATE'))`).Scan(&actualDatabase, &actualCluster, &superuser, &writable)
-		if err != nil || actualDatabase != database || actualCluster != cluster || superuser || writable {
+				AND has_sequence_privilege(current_user, c.oid, 'USAGE,UPDATE'))`).Scan(&actualDatabase, &actualCluster, &superuser, &member, &writable)
+		if err != nil || actualDatabase != database || actualCluster != cluster || superuser || member || writable {
 			return false, fmt.Errorf("reader assembly identity or role differs")
 		}
 		return true, nil

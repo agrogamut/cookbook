@@ -15,7 +15,9 @@ def main():
     for name in ('go', 'git', 'chromium', 'libreoffice', 'qpdf', 'pdftotext', 'pdftohtml', 'pdftoppm', 'pdffonts', 'pdfinfo', 'fc-match', 'fc-scan', 'prlimit', 'fish'):
         if shutil.which(name, path=env['PATH']) is None:
             raise RuntimeError('missing native prerequisite: '+name)
-    for name in ('TEST_DATABASE_URL', 'CASE_SOURCE_TEST_DATABASE_URL', 'PORTAL_TEST_DATABASE_URL'):
+    for name in ('TEST_DATABASE_URL', 'CASE_SOURCE_TEST_DATABASE_URL', 'PORTAL_TEST_DATABASE_URL',
+                 'BOOK_READER_ADMIN_DSN', 'BOOK_READER_ASSEMBLY_DSN',
+                 'BOOK_READER_ASSEMBLY_DATABASE', 'BOOK_READER_ASSEMBLY_SYSTEM_ID'):
         if not env.get(name):
             raise RuntimeError('missing database fixture: '+name)
     env.update(BOOKDOCX_INTEGRATION='1', BOOK_READER_NATIVE='1', BOOKDOCX_ARTIFACT_DIR='/reports/docx', BOOK_READER_EVIDENCE_DIR='/reports/reader', CHROMIUM_NO_SANDBOX='1', CGO_ENABLED='0')
@@ -31,6 +33,8 @@ def main():
     shutil.copyfile('/usr/local/share/ci-packages.tsv', reports/'ci-packages.tsv')
     if run(['go', 'run', './scripts/ci/fixtures'], reports, 'fixtures', 600, env):
         return 1
+    del env['BOOK_READER_ADMIN_DSN']
+    env['BOOK_READER_ASSEMBLY_DB'] = '1'
     packages = subprocess.check_output(['go', 'list', './...'], env=env, text=True, timeout=120).splitlines()
     (reports/'packages.txt').write_text('\n'.join(packages)+'\n')
     code = run(['go', 'test', '-p=1', '-json', '-count=1', '-timeout=45m', './...'], reports, 'native-full', 3300, env,

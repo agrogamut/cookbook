@@ -19,7 +19,9 @@ class NativeCommandTest(unittest.TestCase):
             lock.write_bytes(b'lock fixture\n')
             calls = []
             env = environment({'PATH': '/usr/bin', 'TEST_DATABASE_URL': 'fixture',
-                               'CASE_SOURCE_TEST_DATABASE_URL': 'fixture', 'PORTAL_TEST_DATABASE_URL': 'fixture'})
+                               'CASE_SOURCE_TEST_DATABASE_URL': 'fixture', 'PORTAL_TEST_DATABASE_URL': 'fixture',
+                               'BOOK_READER_ADMIN_DSN': 'fixture', 'BOOK_READER_ASSEMBLY_DSN': 'fixture',
+                               'BOOK_READER_ASSEMBLY_DATABASE': 'ci_reader', 'BOOK_READER_ASSEMBLY_SYSTEM_ID': '123'})
 
             def path(value):
                 if value == '/reports':
@@ -41,6 +43,7 @@ class NativeCommandTest(unittest.TestCase):
                 calls.append((command, name, timeout, dict(values), kwargs))
                 self.assertEqual(destination, reports)
                 if name == 'fixtures':
+                    self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
                     self.assertEqual(kwargs, {})
                     return fixture_exit
                 self.assertEqual(name, 'native-full')
@@ -73,6 +76,8 @@ class NativeCommandTest(unittest.TestCase):
         self.assertEqual((name, timeout), ('native-full', 3300))
         self.assertEqual((env['GOFLAGS'], env['GOMAXPROCS']), ('-p=2', '2'))
         self.assertEqual((env['BOOKDOCX_INTEGRATION'], env['BOOK_READER_NATIVE'], env['CGO_ENABLED']), ('1', '1', '0'))
+        self.assertEqual(env['BOOK_READER_ASSEMBLY_DB'], '1')
+        self.assertNotIn('BOOK_READER_ADMIN_DSN', env)
         self.assertEqual(validation.args[1:], (0, ['example/package']))
         self.assertEqual(receipt['errors'], [])
 
