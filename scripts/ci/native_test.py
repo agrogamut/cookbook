@@ -50,6 +50,7 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_HELD_INDICES_PDF', values)
                     self.assertNotIn('BOOK_SLEEP_PDF', values)
                     self.assertNotIn('BOOK_PARENT_DOCX_BOUNDARY_PDF', values)
+                    self.assertNotIn('BOOK_OBSERVATION_PDF', values)
                     for key in native.FIXTURE_KEYS:
                         self.assertNotIn(key, values)
                     self.assertEqual(kwargs, {})
@@ -63,6 +64,7 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_HELD_INDICES_PDF', values)
                     self.assertNotIn('BOOK_SLEEP_PDF', values)
                     self.assertNotIn('BOOK_PARENT_DOCX_BOUNDARY_PDF', values)
+                    self.assertNotIn('BOOK_OBSERVATION_PDF', values)
                     self.assertEqual(kwargs, {})
                     return fixture_exit
                 self.assertEqual(name, 'native-full')
@@ -109,6 +111,7 @@ class NativeCommandTest(unittest.TestCase):
         self.assertEqual(env['BOOK_HELD_INDICES_PDF'], '1')
         self.assertEqual(env['BOOK_SLEEP_PDF'], '1')
         self.assertEqual(env['BOOK_PARENT_DOCX_BOUNDARY_PDF'], '1')
+        self.assertEqual(env['BOOK_OBSERVATION_PDF'], '1')
         self.assertNotIn('BOOK_READER_ADMIN_DSN', env)
         self.assertEqual(validation.args[1:], (0, ['example/package']))
         self.assertEqual(receipt['errors'], [])

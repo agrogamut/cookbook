@@ -20,6 +20,14 @@ func TestObservationSourcePrivatePDF(t *testing.T) {
 	if os.Getenv("BOOK_OBSERVATION_PDF") != "1" {
 		t.Skip("coordinated private component PDF check")
 	}
+	originalOutput, outputSet := os.LookupEnv("BOOK_OBSERVATION_OUTPUT")
+	t.Cleanup(func() {
+		restored, restoredSet := os.LookupEnv("BOOK_OBSERVATION_OUTPUT")
+		if restored != originalOutput || restoredSet != outputSet {
+			t.Error("observation output environment was not restored")
+		}
+	})
+	t.Setenv("BOOK_OBSERVATION_OUTPUT", "")
 	defer ShutdownBrowser()
 	dir := os.Getenv("BOOK_OBSERVATION_OUTPUT")
 	if dir == "" {
