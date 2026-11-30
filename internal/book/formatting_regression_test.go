@@ -288,8 +288,13 @@ func TestReaderFormattingSafetyReferenceIdentity(t *testing.T) {
 		if long {
 			rule = strings.Repeat("Exact source rule. ", 100)
 		}
+		blocks := nativeSafety(Book2{SafetySOP: []SafetyGuideline{{SOPID: "SOP-001", Area: "Source area", Rule: rule, Status: "Source status", EvidenceTitle: "Exact evidence", EvidenceAuthority: "Source authority", EvidenceYear: "2026", SourceURL: "https://example.org/synthetic"}}})
+		before, err := json.Marshal(blocks)
+		if err != nil {
+			t.Fatal(err)
+		}
 		var body strings.Builder
-		readerBlocks(&body, nativeSafety(Book2{SafetySOP: []SafetyGuideline{{SOPID: "SOP-001", Area: "Source area", Rule: rule, Status: "Source status", EvidenceTitle: "Exact evidence", EvidenceAuthority: "Source authority", EvidenceYear: "2026", SourceURL: "https://example.org/synthetic"}}}), "B2-07", nil)
+		readerBlocks(&body, blocks, "B2-07", nil)
 		tables := compactHTMLNodes(t, body.String(), func(n *html.Node) bool { return n.Data == "table" })
 		if len(tables) == 0 {
 			t.Fatal("no safety record tables")
@@ -297,13 +302,27 @@ func TestReaderFormattingSafetyReferenceIdentity(t *testing.T) {
 		for _, table := range tables {
 			headers := compactHTMLNodes(t, nodeHTML(table), func(n *html.Node) bool { return n.Data == "thead" })
 			if len(headers) != 1 || !strings.Contains(formattingText(headers[0]), "SOP-001") {
-				t.Fatal("safety evidence or long rule has no repeating source identity")
+				t.Fatal("safety record or long rule has no repeating source identity")
 			}
 		}
-		for _, value := range []string{rule, "Exact evidence", "Source authority", "2026", "https://example.org/synthetic"} {
+		for _, value := range []string{rule, "Source area", "Source status"} {
 			if strings.Count(body.String(), value) != 1 {
 				t.Fatalf("source value was lost or duplicated: %q", value)
 			}
+		}
+		for _, value := range []string{"Exact evidence", "Source authority", "2026", "https://example.org/synthetic"} {
+			if strings.Count(string(before), value) != 1 || strings.Contains(body.String(), value) {
+				t.Fatalf("evidence must remain in the raw record only: %q", value)
+			}
+		}
+		for _, label := range []string{"Evidence title", "Evidence authority", "Evidence year", "Source URL"} {
+			if strings.Contains(body.String(), label) {
+				t.Fatalf("parent safety record prints evidence field %q", label)
+			}
+		}
+		after, err := json.Marshal(blocks)
+		if err != nil || !bytes.Equal(before, after) {
+			t.Fatal("safety projection changed the raw source record")
 		}
 	}
 }

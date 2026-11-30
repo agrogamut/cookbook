@@ -189,6 +189,15 @@ func TestNativePreservesMainPrintedRecipeFields(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
 			set := parityBook2(t, language)
+			original, err := json.Marshal(set)
+			if err != nil {
+				t.Fatal(err)
+			}
+			native := NativeBindings(profile.Stored{}, set)
+			rawSafety, err := json.Marshal(native.Books[1].Modules["B2-07"])
+			if err != nil {
+				t.Fatal(err)
+			}
 			before, after := parityBookHTML(t, set, 2)
 			markers := map[string]bool{}
 			for _, marker := range printedParityMarkers(t, before) {
@@ -197,12 +206,39 @@ func TestNativePreservesMainPrintedRecipeFields(t *testing.T) {
 			if len(markers) < 25 {
 				t.Fatalf("positive control exercised only %d printed source fields", len(markers))
 			}
+			safety := set.Book2.SafetySOP[0]
+			for _, value := range []string{safety.SOPID, safety.Area, safety.Rule, safety.Status} {
+				if !strings.Contains(string(rawSafety), value) || !strings.Contains(after, value) {
+					t.Fatalf("safety record field absent from raw source or reader: %s", value)
+				}
+			}
+			omittedEvidence := map[string]bool{
+				"PARITY_B2_SafetySOP_0_EvidenceTitle":     true,
+				"PARITY_B2_SafetySOP_0_EvidenceAuthority": true,
+				"PARITY_B2_SafetySOP_0_EvidenceYear":      true,
+			}
+			for marker := range omittedEvidence {
+				if !markers[marker] || !strings.Contains(string(rawSafety), marker) || strings.Contains(after, marker) {
+					t.Fatalf("evidence projection did not preserve raw-only field: %s", marker)
+				}
+			}
+			const sourceURL = "PARITY_B2_SafetySOP_0_SourceURL"
+			if !strings.Contains(string(rawSafety), sourceURL) || strings.Contains(after, sourceURL) {
+				t.Fatal("safety source URL must remain in the raw record only")
+			}
 			for marker := range markers {
+				if omittedEvidence[marker] {
+					continue
+				}
 				if !strings.Contains(after, marker) {
 					t.Errorf("main prints a field absent from the reader: %s", marker)
 				}
 			}
-			t.Logf("compared %d distinct main-printed recipe and profile fields", len(markers))
+			current, err := json.Marshal(set)
+			if err != nil || !bytes.Equal(original, current) {
+				t.Fatal("rendering changed the assembled set")
+			}
+			t.Logf("preserved %d main-printed fields; %d evidence fields retained only in raw source", len(markers)-len(omittedEvidence), len(omittedEvidence))
 		})
 	}
 }

@@ -18,7 +18,12 @@ func TestGrowthLegendDoesNotInventRecordedAuthorship(t *testing.T) {
 	z := -0.25
 	s := profile.Stored{DisplayName: "Synthetic growth record", DateOfBirth: asOf.AddDate(-3, 0, 0), LanguageID: "en", Growth: []profile.GrowthMeasurement{{MeasuredOn: asOf, BMIForAgeZ: &z, Interpretation: "Recorded parent note; no author role supplied."}}}
 	before, _ := json.Marshal(s)
-	b, _, err := AssembleBook1(context.Background(), pool, s, asOf)
+	set, err := AssembleSet(context.Background(), pool, s, asOf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &set.Book1
+	assembled, err := json.Marshal(set)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,16 +40,21 @@ func TestGrowthLegendDoesNotInventRecordedAuthorship(t *testing.T) {
 	if !strings.Contains(growth.Callout.Body, retained) || strings.Contains(growth.Callout.Body, "recorded by the clinician") {
 		t.Fatal("legend invents authorship or changes surrounding guidance")
 	}
-	native := NativeBindings(s, Set{AsOf: asOf, Book1: b})
+	native := NativeBindings(s, set)
+	paired := native.PairedReferenceExpectation()
+	options := ReaderOptions{Book1: b, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &paired}
+	if err := validatePairedReferences(native.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("assembled pair has no valid reference outcome: %v", err)
+	}
 	doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	var nativeBody, legacy bytes.Buffer
-	if err := RenderReaderHTML(&nativeBody, doc, ReaderOptions{Book1: &b, Book2: &Book2{}}); err != nil {
+	if err := RenderReaderHTML(&nativeBody, doc, options); err != nil {
 		t.Fatal(err)
 	}
-	if err := RenderHTML(&legacy, Kind1, b.Metadata, b); err != nil {
+	if err := RenderHTML(&legacy, Kind1, b.Metadata, *b); err != nil {
 		t.Fatal(err)
 	}
 	for _, output := range []string{nativeBody.String(), legacy.String()} {
@@ -56,5 +66,9 @@ func TestGrowthLegendDoesNotInventRecordedAuthorship(t *testing.T) {
 	after, _ := json.Marshal(s)
 	if !bytes.Equal(before, after) {
 		t.Fatal("recorded value or provenance changed")
+	}
+	current, err := json.Marshal(set)
+	if err != nil || !bytes.Equal(assembled, current) {
+		t.Fatal("rendering changed the assembled pair")
 	}
 }

@@ -3,6 +3,7 @@ package book
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -133,30 +134,56 @@ func TestReaderFormattingSafetyNativeContinuation(t *testing.T) {
 			for i := 0; i < 120; i++ {
 				fmt.Fprintf(&rule, "RULE-%03d exact synthetic source 0.005 g.\n", i)
 			}
+			blocks := nativeSafety(Book2{SafetySOP: []SafetyGuideline{{SOPID: "SOP-CONTINUE-001", Area: "Synthetic source area", Rule: rule.String(), Status: "Exact source status", EvidenceTitle: "EVIDENCE-END-001", EvidenceAuthority: "Exact authority", EvidenceYear: "2026", SourceURL: "https://example.invalid/synthetic"}}})
+			before, err := json.Marshal(blocks)
+			if err != nil {
+				t.Fatal(err)
+			}
 			readerContextStart(&body, "Synthetic safety module", "")
-			readerBlocks(&body, nativeSafety(Book2{SafetySOP: []SafetyGuideline{{SOPID: "SOP-CONTINUE-001", Area: "Synthetic source area", Rule: rule.String(), EvidenceTitle: "EVIDENCE-END-001", EvidenceAuthority: "Exact authority", EvidenceYear: "2026", SourceURL: "https://example.invalid/synthetic"}}}), "B2-07", nil)
+			readerBlocks(&body, blocks, "B2-07", nil)
 			body.WriteString("</tbody></table>")
 			_, pages := readerNativePDF(t, language, body.String())
 			if len(pages) < 2 {
 				t.Fatal("continuation not exercised")
 			}
 			for i, text := range pages {
-				for _, field := range []string{"RULE-", "Synthetic source area", "EVIDENCE-END-001", "Exact authority", "2026", "https://example.invalid/synthetic"} {
+				for _, field := range []string{"RULE-", "Synthetic source area", "Exact source status"} {
 					if strings.Contains(text, field) && !strings.Contains(text, "SOP-CONTINUE-001") {
 						t.Errorf("page %d lost safety record identity for %q", i+1, field)
 					}
 				}
+				if strings.Contains(text, "RULE-") && !strings.Contains(text, "Rule") {
+					t.Errorf("page %d lost the continued rule label", i+1)
+				}
 			}
 			text := strings.Join(pages, "\n")
+			words := strings.Join(strings.Fields(text), " ")
 			for i := 0; i < 120; i++ {
 				if strings.Count(text, fmt.Sprintf("RULE-%03d", i)) != 1 {
 					t.Fatalf("rule occurrence %d lost or duplicated", i)
 				}
+				if strings.Count(words, fmt.Sprintf("RULE-%03d exact synthetic source 0.005 g.", i)) != 1 {
+					t.Fatalf("rule occurrence %d wording or quantity changed", i)
+				}
 			}
-			for _, field := range []string{"Synthetic source area", "EVIDENCE-END-001", "Exact authority", "2026", "https://example.invalid/synthetic"} {
+			for _, field := range []string{"Synthetic source area", "Exact source status"} {
 				if strings.Count(text, field) != 1 {
 					t.Fatalf("source field lost or duplicated: %q", field)
 				}
+			}
+			for _, field := range []string{"EVIDENCE-END-001", "Exact authority", "2026", "https://example.invalid/synthetic"} {
+				if strings.Count(string(before), field) != 1 || strings.Contains(body.String(), field) || strings.Contains(text, field) {
+					t.Fatalf("evidence must remain in the raw record only: %q", field)
+				}
+			}
+			for _, label := range []string{"Evidence title", "Evidence authority", "Evidence year", "Source URL"} {
+				if strings.Contains(body.String(), label) || strings.Contains(text, label) {
+					t.Fatalf("parent safety record prints evidence field %q", label)
+				}
+			}
+			after, err := json.Marshal(blocks)
+			if err != nil || !bytes.Equal(before, after) {
+				t.Fatal("safety projection changed the raw source record")
 			}
 		})
 	}
