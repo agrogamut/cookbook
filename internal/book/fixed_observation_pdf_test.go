@@ -8,9 +8,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/madamgy/recipie/internal/bookdocx"
 )
 
 func TestObservationSourcePrivatePDF(t *testing.T) {
@@ -95,7 +98,22 @@ func TestObservationSourcePrivatePDF(t *testing.T) {
 		opts.Book1SourceContract = Book1SourceLegacyUnbound
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		result, err := RenderReader(ctx, req, opts)
+		mixed, err := RenderReader(ctx, req, opts)
+		if err == nil || err.Error() != "oral source claim requires current source contract" || !reflect.DeepEqual(mixed, ReaderResult{}) {
+			t.Fatalf("mixed legacy source claim was not rejected without output: %v", err)
+		}
+		legacy := oralSourceFreeRequest(t)
+		doc, err := bookdocx.ReadContent(ctx, legacy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if observationSourceClaimed(doc) || oralSourceClaimed(doc) {
+			t.Fatal("legacy fixture contains current source claims")
+		}
+		if err := validateObservationSource(doc, opts); err != nil {
+			t.Fatalf("source-free legacy observation rejected: %v", err)
+		}
+		result, err := RenderReader(ctx, legacy, opts)
 		if err != nil || len(result.PDF) == 0 {
 			t.Fatalf("explicit legacy PDF rejected: %v", err)
 		}
