@@ -52,6 +52,13 @@ func TestReaderHTMLUsesOriginalThemeAndAllModules(t *testing.T) {
 						want[m.Code] = true
 					}
 				}
+				wantCount := 63
+				if book == 2 {
+					wantCount = 55
+				}
+				if len(want) != wantCount {
+					t.Fatalf("source module count %d, want %d", len(want), wantCount)
+				}
 				sections := compactHTMLNodes(t, s, func(n *html.Node) bool {
 					return n.Type == html.ElementNode && n.Data == "section" && compactAttr(n, "data-module") != ""
 				})
