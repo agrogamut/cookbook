@@ -3,10 +3,35 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 from check import environment, run
 from events import validate
+
+FIXTURE_TIMEOUT = 690
+FIXTURE_KEYS = ('TEST_DATABASE_URL', 'CASE_SOURCE_TEST_DATABASE_URL', 'PORTAL_TEST_DATABASE_URL',
+                'BOOK_READER_ADMIN_DSN', 'BOOK_READER_ASSEMBLY_DSN',
+                'BOOK_READER_ASSEMBLY_DATABASE', 'BOOK_READER_ASSEMBLY_SYSTEM_ID')
+
+
+def fixture_binary_identity(path):
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as error:
+        raise ValueError('fixture binary cannot be opened safely') from error
+    with os.fdopen(fd, 'rb') as binary:
+        info = os.fstat(binary.fileno())
+        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
+            raise ValueError('fixture binary is not a regular executable')
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: binary.read(1024*1024), b''):
+            digest.update(chunk)
+    current = os.lstat(path)
+    if not stat.S_ISREG(current.st_mode) or (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
+        raise ValueError('fixture binary identity changed')
+    return {'device': info.st_dev, 'inode': info.st_ino, 'sha256': digest.hexdigest()}
 
 
 def main():
@@ -31,7 +56,19 @@ def main():
         raise RuntimeError('installed runtime lock differs from source')
     (reports/'tool-versions.json').write_text(json.dumps(versions, indent=2)+'\n')
     shutil.copyfile('/usr/local/share/ci-packages.tsv', reports/'ci-packages.tsv')
-    if run(['go', 'run', './scripts/ci/fixtures'], reports, 'fixtures', 600, env):
+    build_dir = tempfile.mkdtemp(prefix='fixture-build-', dir='/work/tmp')
+    fixture_binary = os.path.join(build_dir, 'fixture-bootstrap')
+    build_env = {key: value for key, value in env.items() if key not in FIXTURE_KEYS}
+    if run(['go', 'build', '-o', fixture_binary, './scripts/ci/fixtures'], reports, 'fixtures-build', 300, build_env):
+        return 1
+    identity = fixture_binary_identity(fixture_binary)
+    (reports/'fixture-binary.json').write_text(json.dumps(identity, indent=2)+'\n')
+    if fixture_binary_identity(fixture_binary) != identity:
+        raise ValueError('fixture binary changed before execution')
+    fixture_exit = run([fixture_binary], reports, 'fixtures', FIXTURE_TIMEOUT, env)
+    if fixture_binary_identity(fixture_binary) != identity:
+        raise ValueError('fixture binary changed during execution')
+    if fixture_exit:
         return 1
     del env['BOOK_READER_ADMIN_DSN']
     env['BOOK_READER_ASSEMBLY_DB'] = '1'

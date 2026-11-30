@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import sys
@@ -10,7 +12,7 @@ from check import environment, run as run_child
 
 
 class NativeCommandTest(unittest.TestCase):
-    def invoke(self, fixture_exit=0, full_exit=0, complete_events=True, actual_child=False, stdout_extra=''):
+    def invoke(self, fixture_exit=0, full_exit=0, complete_events=True, actual_child=False, stdout_extra='', fixture_build_exit=0):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             reports = root/'reports'
@@ -42,6 +44,15 @@ class NativeCommandTest(unittest.TestCase):
             def run(command, destination, name, timeout, values, **kwargs):
                 calls.append((command, name, timeout, dict(values), kwargs))
                 self.assertEqual(destination, reports)
+                if name == 'fixtures-build':
+                    self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
+                    for key in native.FIXTURE_KEYS:
+                        self.assertNotIn(key, values)
+                    self.assertEqual(kwargs, {})
+                    if fixture_build_exit == 0:
+                        Path(command[3]).write_bytes(b'fixture executable')
+                        os.chmod(command[3], 0o700)
+                    return fixture_build_exit
                 if name == 'fixtures':
                     self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
                     self.assertEqual(kwargs, {})
@@ -59,9 +70,14 @@ class NativeCommandTest(unittest.TestCase):
             validator = native.validate
             if complete_events:
                 validator = lambda events, code, packages: {'errors': []}
+            def build_dir(*args, **kwargs):
+                directory = root/'fixture-build'
+                directory.mkdir(mode=0o700)
+                return str(directory)
             with patch('native.Path', side_effect=path), patch('native.environment', return_value=env), \
                     patch('native.shutil.which', return_value='/tool'), patch('native.shutil.copyfile'), \
                     patch('native.subprocess.check_output', side_effect=output), patch('native.run', side_effect=run), \
+                    patch('native.tempfile.mkdtemp', side_effect=build_dir), \
                     patch('native.validate', wraps=validator) as validate:
                 result = native.main()
             receipt = reports/'native-result.json'
@@ -70,8 +86,12 @@ class NativeCommandTest(unittest.TestCase):
     def test_full_command_serializes_packages_with_inherited_parallel_flags(self):
         result, calls, validation, receipt = self.invoke()
         self.assertEqual(result, 0)
-        self.assertEqual(len(calls), 2)
-        command, name, timeout, env, kwargs = calls[1]
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0][0][:3], ['go', 'build', '-o'])
+        self.assertEqual(calls[0][0][4:], ['./scripts/ci/fixtures'])
+        self.assertEqual(calls[0][1:3], ('fixtures-build', 300))
+        self.assertEqual(calls[1][:3], ([calls[0][0][3]], 'fixtures', 690))
+        command, name, timeout, env, kwargs = calls[2]
         self.assertEqual(command, ['go', 'test', '-p=1', '-json', '-count=1', '-timeout=45m', './...'])
         self.assertEqual((name, timeout), ('native-full', 3300))
         self.assertEqual((env['GOFLAGS'], env['GOMAXPROCS']), ('-p=2', '2'))
@@ -95,24 +115,74 @@ class NativeCommandTest(unittest.TestCase):
     def test_fixture_failure_prevents_full_command(self):
         result, calls, validation, receipt = self.invoke(fixture_exit=7)
         self.assertEqual(result, 1)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][:3], ([calls[0][0][3]], 'fixtures', 690))
+        self.assertIsNone(validation)
+        self.assertIsNone(receipt)
+
+    def test_fixture_build_failure_prevents_fixture_and_full_command(self):
+        result, calls, validation, receipt = self.invoke(fixture_build_exit=7)
+        self.assertEqual(result, 1)
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0][:3], (['go', 'run', './scripts/ci/fixtures'], 'fixtures', 600))
+        self.assertEqual(calls[0][0][:3], ['go', 'build', '-o'])
+        self.assertEqual(calls[0][1:3], ('fixtures-build', 300))
         self.assertIsNone(validation)
         self.assertIsNone(receipt)
 
     def test_full_failure_reaches_event_validation(self):
         result, calls, validation, receipt = self.invoke(full_exit=7, complete_events=False, actual_child=True)
         self.assertEqual(result, 1)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(validation.args[1], 7)
         self.assertIn('whole command exit: 7', receipt['errors'])
 
     def test_zero_exit_without_required_native_events_is_rejected(self):
         result, calls, validation, receipt = self.invoke(complete_events=False)
         self.assertEqual(result, 1)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(validation.args[1], 0)
         self.assertTrue(any(error.startswith('required native/source test did not pass:') for error in receipt['errors']))
+
+    def test_fixture_deadline_includes_bounded_cleanup_margin(self):
+        self.assertGreaterEqual(native.FIXTURE_TIMEOUT, 600 + 15 + 60 + 15)
+        self.assertLess(native.FIXTURE_TIMEOUT, 3600)
+
+    def test_fixture_binary_identity_rejects_symlink_and_non_executable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root/'target'
+            target.write_bytes(b'fixture executable')
+            link = root/'link'
+            link.symlink_to(target)
+            with self.assertRaises(ValueError):
+                native.fixture_binary_identity(str(link))
+            with self.assertRaises(ValueError):
+                native.fixture_binary_identity(str(target))
+            target.chmod(0o700)
+            identity = native.fixture_binary_identity(str(target))
+            self.assertEqual(identity['sha256'], hashlib.sha256(target.read_bytes()).hexdigest())
+
+    def test_supervisor_allows_cleanup_after_inner_deadline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            marker = root/'cleanup'
+            script = (
+                'import pathlib, signal, sys, time\n'
+                'def timeout(signum, frame): raise TimeoutError()\n'
+                'signal.signal(signal.SIGALRM, timeout)\n'
+                'signal.setitimer(signal.ITIMER_REAL, 0.2)\n'
+                'try:\n'
+                '    time.sleep(10)\n'
+                'except TimeoutError:\n'
+                '    pass\n'
+                'finally:\n'
+                '    time.sleep(0.2)\n'
+                '    pathlib.Path(sys.argv[1]).write_text("cleaned")\n'
+            )
+            code = run_child([sys.executable, '-c', script, str(marker)], root, 'fixture-cleanup', 5,
+                             env={'PATH': '/usr/bin'})
+            self.assertEqual(code, 0)
+            self.assertEqual(marker.read_text(), 'cleaned')
 
 
 if __name__ == '__main__':

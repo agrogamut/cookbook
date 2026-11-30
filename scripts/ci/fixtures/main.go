@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"regexp"
 	"strings"
@@ -384,17 +385,19 @@ func verifyReaderIsolation(ctx context.Context, admin *pgxpool.Pool, dsn, expect
 		return fmt.Errorf("unable to establish reader isolation probe %s identity; reconcile the owned cluster", name)
 	}
 	defer func() {
-		cleanup, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
+		inspection, cancelInspection := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancelInspection()
 		var actualOID, actualOwner, actualCluster string
 		var clients int
-		err := admin.QueryRow(cleanup, "SELECT oid::text, pg_get_userbyid(datdba), (SELECT system_identifier::text FROM pg_control_system()), (SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()) FROM pg_database WHERE datname = $1", name).Scan(&actualOID, &actualOwner, &actualCluster, &clients)
+		err := admin.QueryRow(inspection, "SELECT oid::text, pg_get_userbyid(datdba), (SELECT system_identifier::text FROM pg_control_system()), (SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()) FROM pg_database WHERE datname = $1", name).Scan(&actualOID, &actualOwner, &actualCluster, &clients)
 		if err != nil || actualOID != oid || actualOwner != owner || actualCluster != expectedSystem || clients != 0 {
 			result = errors.Join(result, fmt.Errorf("reader isolation probe %s identity changed; reconcile the owned cluster", name))
 			return
 		}
+		cleanup, cancelCleanup := context.WithTimeout(context.Background(), readerProbeDropTimeout)
+		defer cancelCleanup()
 		if _, err := admin.Exec(cleanup, "DROP DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil {
-			result = errors.Join(result, fmt.Errorf("unable to remove reader isolation probe %s", name))
+			result = errors.Join(result, readerProbeDropError(name, err))
 		}
 	}()
 	for _, database := range []string{"postgres", "template1", "ci_legacy", "ci_cases", "ci_portal", name} {
@@ -413,4 +416,21 @@ func verifyReaderIsolation(ctx context.Context, admin *pgxpool.Pool, dsn, expect
 		}
 	}
 	return nil
+}
+
+const readerProbeDropTimeout = 60 * time.Second
+
+func readerProbeDropError(name string, err error) error {
+	var timeout net.Error
+	var pgError *pgconn.PgError
+	switch {
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &timeout) && timeout.Timeout():
+		return fmt.Errorf("reader isolation probe %s removal timed out; reconcile the owned cluster", name)
+	case errors.Is(err, context.Canceled):
+		return fmt.Errorf("reader isolation probe %s removal was canceled; reconcile the owned cluster", name)
+	case errors.As(err, &pgError) && regexp.MustCompile(`^[0-9A-Z]{5}$`).MatchString(pgError.Code):
+		return fmt.Errorf("reader isolation probe %s removal failed with SQLSTATE %s; reconcile the owned cluster", name, pgError.Code)
+	default:
+		return fmt.Errorf("reader isolation probe %s removal failed with a connection or driver error; reconcile the owned cluster", name)
+	}
 }

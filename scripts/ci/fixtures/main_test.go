@@ -1,9 +1,46 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
+
+type readerTimeoutError struct{}
+
+func (readerTimeoutError) Error() string   { return "private-value" }
+func (readerTimeoutError) Timeout() bool   { return true }
+func (readerTimeoutError) Temporary() bool { return true }
+
+func TestReaderProbeDropErrorClassification(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"deadline", fmt.Errorf("wrapped: %w", context.DeadlineExceeded), "timed out"},
+		{"network timeout", readerTimeoutError{}, "timed out"},
+		{"canceled", context.Canceled, "was canceled"},
+		{"sqlstate", &pgconn.PgError{Code: "55006", Message: "private-value"}, "SQLSTATE 55006"},
+		{"invalid sqlstate", &pgconn.PgError{Code: "private-value"}, "connection or driver error"},
+		{"other", errors.New("private-value"), "connection or driver error"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			text := readerProbeDropError("ci_reader_hba_fixture", test.err).Error()
+			if !strings.Contains(text, test.want) || !strings.Contains(text, "reconcile the owned cluster") || strings.Contains(text, "private-value") {
+				t.Fatalf("unexpected sanitized classification: %s", text)
+			}
+		})
+	}
+	if readerProbeDropTimeout != 60*time.Second {
+		t.Fatal("reader probe drop deadline differs")
+	}
+}
 
 func TestFixtureTargetsBeforeConnection(t *testing.T) {
 	values := map[string]string{}
