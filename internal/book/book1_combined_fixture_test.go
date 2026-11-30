@@ -62,7 +62,8 @@ func TestBook1CombinedFixture(t *testing.T) {
 				t.Fatal("ordinary Book 1 lost its paired references")
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			result, err := RenderReader(ctx, request, ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2})
+			pair := bindings.PairedReferenceExpectation()
+			result, err := RenderReader(ctx, request, ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2, ExpectedBook: 1, ExpectedLanguage: fixture.Set.Book1.Metadata.Language, ExpectedChildID: &fixture.Stored.ChildID, PairedReferences: &pair})
 			cancel()
 			if err != nil {
 				t.Fatal(err)
