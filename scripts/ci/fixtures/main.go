@@ -116,6 +116,14 @@ func run() error {
 				pool.Close()
 				return err
 			}
+			if err := verifyReaderDefaultControl(ctx, pool, os.Getenv("BOOK_READER_ASSEMBLY_DSN"), os.Getenv("BOOK_READER_ASSEMBLY_SYSTEM_ID")); err != nil {
+				pool.Close()
+				return err
+			}
+			if err := verifyReader(ctx, os.Getenv("BOOK_READER_ASSEMBLY_DSN"), os.Getenv("BOOK_READER_ASSEMBLY_SYSTEM_ID")); err != nil {
+				pool.Close()
+				return err
+			}
 			if err := verifyReaderPrivilegeControls(ctx, pool); err != nil {
 				pool.Close()
 				return err
@@ -159,6 +167,7 @@ func createReaderRole(ctx context.Context, admin *pgxpool.Pool, password string)
 		return fmt.Errorf("reader role creation failed")
 	}
 	for _, statement := range []string{
+		"ALTER ROLE ci_book_reader SET default_transaction_read_only = on",
 		"REVOKE CREATE, TEMPORARY ON DATABASE ci_reader FROM PUBLIC",
 		"REVOKE CREATE ON SCHEMA public FROM PUBLIC",
 		"GRANT USAGE ON SCHEMA public TO ci_book_reader",
@@ -234,7 +243,40 @@ const readerWritePredicate = `has_database_privilege(current_user, current_datab
 		WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema' AND c.relkind = 'S'
 		AND has_sequence_privilege(current_user, c.oid, 'USAGE,UPDATE'))`
 
+var errReaderDefaultMismatch = errors.New("reader role default is not read-only")
+
+func readerDefault(ctx context.Context, dsn string) (string, string, bool, error) {
+	config, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return "", "", false, fmt.Errorf("reader connection configuration invalid")
+	}
+	plainConfig := config.ConnConfig.Copy()
+	delete(plainConfig.RuntimeParams, "default_transaction_read_only")
+	plain, err := pgx.ConnectConfig(ctx, plainConfig)
+	if err != nil {
+		return "", "", false, fmt.Errorf("reader default connection unavailable")
+	}
+	var defaultMode, mode string
+	var configuredDefault bool
+	err = plain.QueryRow(ctx, `SELECT current_setting('transaction_read_only'),
+		current_setting('default_transaction_read_only'),
+		EXISTS (SELECT 1 FROM pg_roles WHERE rolname = current_user AND rolconfig @> ARRAY['default_transaction_read_only=on'])`).Scan(
+		&mode, &defaultMode, &configuredDefault)
+	closeErr := plain.Close(ctx)
+	if err != nil || closeErr != nil {
+		return "", "", false, fmt.Errorf("reader role default check unavailable")
+	}
+	return mode, defaultMode, configuredDefault, nil
+}
+
 func verifyReader(ctx context.Context, dsn, expectedSystem string) error {
+	mode, defaultMode, configuredDefault, err := readerDefault(ctx, dsn)
+	if err != nil {
+		return fmt.Errorf("reader role default check unavailable: %w", err)
+	}
+	if mode != "on" || defaultMode != "on" || !configuredDefault {
+		return errReaderDefaultMismatch
+	}
 	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return fmt.Errorf("reader connection configuration invalid")
@@ -245,7 +287,7 @@ func verifyReader(ctx context.Context, dsn, expectedSystem string) error {
 		return fmt.Errorf("reader connection unavailable")
 	}
 	defer pool.Close()
-	var name, system, mode, defaultMode string
+	var name, system string
 	var superuser, writable, member bool
 	var recipes, ingredients, blocks int
 	var version int64
@@ -260,6 +302,27 @@ func verifyReader(ctx context.Context, dsn, expectedSystem string) error {
 	if err != nil || name != "ci_reader" || system != expectedSystem || mode != "on" || defaultMode != "on" ||
 		superuser || member || writable || recipes != 940 || ingredients != 406 || blocks != 32 || version != 54 || dirty {
 		return fmt.Errorf("reader identity, privileges or source fixture differs")
+	}
+	return nil
+}
+
+func verifyReaderDefaultControl(ctx context.Context, admin *pgxpool.Pool, dsn, expectedSystem string) (result error) {
+	if _, err := admin.Exec(ctx, "ALTER ROLE ci_book_reader RESET default_transaction_read_only"); err != nil {
+		return fmt.Errorf("reader role default reset outcome uncertain; reconcile the owned cluster")
+	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, err := admin.Exec(cleanup, "ALTER ROLE ci_book_reader SET default_transaction_read_only = on"); err != nil {
+			result = errors.Join(result, fmt.Errorf("reader role default restore outcome uncertain; reconcile the owned cluster"))
+		}
+	}()
+	mode, defaultMode, configuredDefault, err := readerDefault(ctx, dsn)
+	if err != nil || mode != "off" || defaultMode != "off" || configuredDefault {
+		return fmt.Errorf("reader role default reset control did not take effect")
+	}
+	if err := verifyReader(ctx, dsn, expectedSystem); !errors.Is(err, errReaderDefaultMismatch) {
+		return fmt.Errorf("reader role default reset was not rejected")
 	}
 	return nil
 }
