@@ -5,14 +5,11 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
-	"github.com/madamgy/recipie/internal/models"
-	"github.com/madamgy/recipie/internal/profile"
 )
 
-func parentIngredientFixture(t *testing.T, language string) (Book2, bookdocx.ReaderDocument, PairedReferenceExpectation) {
+func parentIngredientFixture(t *testing.T, language string) (bookdocx.ReaderDocument, ReaderOptions) {
 	t.Helper()
 	b := Book2{Metadata: Metadata{Language: language}, MealSections: []MealSection{{Title: "Breakfast", Recipes: []RecipeCard{{
 		RecipeID: "MG-R-00285", Title: "Source recipe", Number: 1, Serving: "42.30 g", Source: "provider", RecipeVersion: "synthetic-fixture",
@@ -22,53 +19,14 @@ func parentIngredientFixture(t *testing.T, language string) (Book2, bookdocx.Rea
 		},
 		MethodSteps: []string{"Use [fresh] water."},
 	}}}}}
-	card := b.MealSections[0].Recipes[0]
-	b.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
-	asOf := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
-	stored := profile.Stored{ChildID: "synthetic-ingredient-child", DisplayName: "Synthetic ingredient child", DateOfBirth: time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC), LanguageID: language}
-	child := ChildSummary{DisplayName: stored.DisplayName, DateOfBirth: stored.DateOfBirth.Format("2006-01-02"), AgeMonths: 36, AgeLabel: "3 years", Language: language}
-	b.Metadata.GenerationDate = asOf
-	b.Child = child
-	set := Set{ChildID: stored.ChildID, AsOf: asOf, Book1: Book1{Metadata: b.Metadata, Child: child}, Book2: b}
-	cp, _, err := stored.ToChildProfile(asOf)
-	if err != nil || cp.AgeMonths != 36 || set.Book1.Child != set.Book2.Child || set.Book1.Child.DisplayName != stored.DisplayName || set.Book1.Child.DateOfBirth != stored.DateOfBirth.Format("2006-01-02") {
-		t.Fatalf("incoherent selected profile: age=%d err=%v", cp.AgeMonths, err)
-	}
-	var omissions []string
-	set.RecipeReferences, omissions = buildRecipeReferences(b)
-	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
-		t.Fatalf("fixture reference unavailable: %v", omissions)
-	}
-	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
-		t.Fatalf("invalid selected fixture: %v", err)
-	}
-	bindings := NativeBindings(stored, set)
-	pair := bindings.PairedReferenceExpectation()
-	if language == "en" && (pair.State != "available" || len(pair.References) != 1) || language != "en" && pair.State != "unavailable" {
-		t.Fatalf("unexpected pair outcome: %+v", pair)
-	}
-	titles, err := bookdocx.ModuleTitles(2, language, "v1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	doc := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 2, Language: language}}
-	doc.RecipeReferences = append([]bookdocx.RecipeReference(nil), bindings.Books[1].RecipeReferences...)
-	for _, code := range []string{"B2-09", "B2-54", "B2-07"} {
-		module := bookdocx.ReaderModule{Code: code, Title: []bookdocx.ReaderParagraph{{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: titles[code]}}}}}}
-		if code != "B2-07" {
-			module.Content = bindings.Books[1].Modules[code]
-		}
-		doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &module})
-	}
-	return b, doc, pair
+	return parentCurrentDocument(t, 2, language, b.MealSections)
 }
 
 func TestParentIngredientLanguageAndIndexPreserveSource(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
-			b, doc, pair := parentIngredientFixture(t, language)
-			book1 := Book1{Metadata: b.Metadata, Child: b.Child}
-			options := ReaderOptions{Book1: &book1, Book2: &b, ExpectedBook: 2, ExpectedLanguage: language, PairedReferences: &pair}
+			doc, options := parentIngredientFixture(t, language)
+			b, pair := options.Book2, options.PairedReferences
 			if language == "en" {
 				if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
 					t.Fatalf("invalid selected pair: %v", err)
@@ -94,7 +52,7 @@ func TestParentIngredientLanguageAndIndexPreserveSource(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if err := RenderHTML(&legacy, Kind2, b.Metadata, &b); err != nil {
+			if err := RenderHTML(&legacy, Kind2, b.Metadata, b); err != nil {
 				t.Fatal(err)
 			}
 			for outputRoute, output := range map[string]string{route: native.String(), "legacy": legacy.String()} {
@@ -138,17 +96,17 @@ func TestParentIngredientLanguageAndIndexPreserveSource(t *testing.T) {
 }
 
 func TestParentIngredientUnknownNamesAndSourceBlocksStayGuarded(t *testing.T) {
-	b, doc, pair := parentIngredientFixture(t, "en")
-	book1 := Book1{Metadata: b.Metadata, Child: b.Child}
-	options := ReaderOptions{Book1: &book1, Book2: &b, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
+	doc, options := parentIngredientFixture(t, "en")
+	b, pair := options.Book2, options.PairedReferences
 	source := nativeText("Exact supplied wording: পানীয় জল [fresh].")
 	source.Source = "pinned-source"
-	doc.Nodes[0].Module.Content.Entries[0].Blocks = append(doc.Nodes[0].Module.Content.Entries[0].Blocks, source)
+	entry := parentRecipeEntry(t, doc, "B2-09", "MG-R-00285")
+	entry.Blocks = append(entry.Blocks, source)
 	prepared, err := PrepareParentReader(doc, options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	blocks := prepared.Nodes[0].Module.Content.Entries[0].Blocks
+	blocks := parentRecipeEntry(t, prepared, "B2-09", "MG-R-00285").Blocks
 	if got := blocks[len(blocks)-1]; got.Source != source.Source || got.Paragraph.Runs[0].Text != source.Paragraph.Runs[0].Text {
 		t.Fatal("source-owned wording changed")
 	}

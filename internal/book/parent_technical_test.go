@@ -261,6 +261,8 @@ func TestParentTechnicalOmissionsGuardExactSourceAndRuns(t *testing.T) {
 func TestParentTechnicalMealSummaryAndLegacyPreserveRecordedContent(t *testing.T) {
 	s, set := pairReferenceFixture(t)
 	b1, b2 := recordedParentBooks()
+	b1.Sections[0].Purpose = "Create child's personalized opening profile"
+	b1.Sections[0].Covers = []string{"Child name", "DOB", "age", "sex", "location", "language", "family food pattern", "school/activity context"}
 	s.DisplayName = b1.Child.DisplayName
 	s.Sex = b1.Child.Sex
 	var err error

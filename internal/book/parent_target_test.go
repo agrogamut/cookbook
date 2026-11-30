@@ -93,8 +93,8 @@ func targetParentDocument(number int, b1 Book1, b2 Book2) bookdocx.ReaderDocumen
 	} else {
 		add("B2-02", []bookdocx.Block{nativeText(b2.Child.NutritionTargetReason)})
 		card := b2.MealSections[0].Recipes[0]
-		cards, _ := parentDocument(nativeRecipe(card, "Breakfast", 47), card)
-		doc.Nodes = append(doc.Nodes, cards.Nodes...)
+		doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Module: &bookdocx.ReaderModule{Code: "B2-09", Content: bookdocx.Module{Entries: []bookdocx.Entry{{ID: card.RecipeID, Blocks: nativeRecipe(card, "Breakfast", 47)}}}}})
+		add("B2-56", nativeSignoff(b2.Child, b2.Metadata, b2.SignoffCredits))
 	}
 	return doc
 }

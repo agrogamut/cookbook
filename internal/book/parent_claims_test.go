@@ -47,7 +47,7 @@ func TestParentClaimsOmitOnlyPinnedMasterSlots(t *testing.T) {
 	count := 0
 	for _, source := range sources {
 		t.Run(fmt.Sprintf("%d/%s", source.Book, source.Language), func(t *testing.T) {
-			doc := readerFixture(t, source.Book, source.Language)
+			doc, options := parentCurrentDocument(t, source.Book, source.Language, nil)
 			if doc.TemplateSHA256 != source.SHA256 {
 				t.Fatal("master hash differs")
 			}
@@ -59,7 +59,7 @@ func TestParentClaimsOmitOnlyPinnedMasterSlots(t *testing.T) {
 				}
 				count++
 			}
-			prepared, err := PrepareParentReader(doc, ReaderOptions{})
+			prepared, err := PrepareParentReader(doc, options)
 			if err != nil {
 				t.Fatal(err)
 			}

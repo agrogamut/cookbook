@@ -248,10 +248,80 @@ func parentSourceCard(t *testing.T) RecipeCard {
 	return RecipeCard{}
 }
 
-func parentDocument(blocks []bookdocx.Block, card RecipeCard) (bookdocx.ReaderDocument, ReaderOptions) {
-	b := Book2{Metadata: Metadata{Language: "en"}, MealSections: []MealSection{{Title: "School Tiffin", Recipes: []RecipeCard{card}}}}
-	d := bookdocx.ReaderDocument{Document: bookdocx.Document{Book: 2, Language: "en"}, Nodes: []bookdocx.ReaderNode{{Module: &bookdocx.ReaderModule{Code: "B2-12", Title: []bookdocx.ReaderParagraph{{Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: "School Tiffin"}}}}}, Content: bookdocx.Module{Entries: []bookdocx.Entry{{ID: card.RecipeID, Blocks: blocks}}}}}}}
-	return d, ReaderOptions{Book2: &b}
+func parentCurrentDocument(t *testing.T, number int, language string, meals []MealSection) (bookdocx.ReaderDocument, ReaderOptions) {
+	t.Helper()
+	asOf := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
+	stored := profile.Stored{ChildID: "synthetic-parent-child", DisplayName: "Synthetic parent child", DateOfBirth: time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC), LanguageID: language}
+	child := ChildSummary{DisplayName: stored.DisplayName, DateOfBirth: stored.DateOfBirth.Format("2006-01-02"), AgeMonths: 36, AgeLabel: "3 years", Language: language}
+	meta := Metadata{Language: language, GenerationDate: asOf}
+	credits := []CreditRow{{Role: "Consulting clinician", Name: "Synthetic clinician"}}
+	set := Set{ChildID: stored.ChildID, AsOf: asOf, Book1: Book1{Metadata: meta, Child: child, SignoffCredits: credits}, Book2: Book2{Metadata: meta, Child: child, SignoffCredits: credits, MealSections: meals}}
+	cp, _, err := stored.ToChildProfile(asOf)
+	if err != nil || cp.AgeMonths != child.AgeMonths {
+		t.Fatalf("incoherent parent fixture profile: age=%d err=%v", cp.AgeMonths, err)
+	}
+	var selected []models.RankedRecipe
+	for _, meal := range meals {
+		for _, card := range meal.Recipes {
+			selected = append(selected, models.RankedRecipe{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source})
+		}
+	}
+	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
+	if len(selected) > 0 {
+		set.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: selected}}}
+	}
+	var omissions []string
+	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
+	if len(omissions) != 0 || len(set.RecipeReferences) != len(selected) {
+		t.Fatalf("fixture reference unavailable: %v", omissions)
+	}
+	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid parent fixture: %v", err)
+	}
+	native := NativeBindings(stored, set)
+	pair := native.PairedReferenceExpectation()
+	want := "none_selected"
+	if len(selected) > 0 {
+		want = "available"
+		if language != "en" {
+			want = "unavailable"
+		}
+	}
+	if pair.State != want || want == "available" && len(pair.References) != len(selected) || want != "available" && len(pair.References) != 0 || pair.Reason == "" && want != "available" {
+		t.Fatalf("unexpected parent fixture pair: %+v", pair)
+	}
+	signoff, err := native.Book2SignoffExpectation(set.Book2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := bookdocx.ReadContent(context.Background(), native.Books[number-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: number, ExpectedLanguage: language, PairedReferences: &pair, Book2Signoff: signoff}
+	if want != "unavailable" {
+		if err := validatePairedReferences(doc.RecipeReferences, options); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return doc, options
+}
+
+func parentRecipeEntry(t *testing.T, doc bookdocx.ReaderDocument, code, recipeID string) *bookdocx.Entry {
+	t.Helper()
+	for _, node := range doc.Nodes {
+		if node.Module == nil || node.Module.Code != code {
+			continue
+		}
+		for i := range node.Module.Content.Entries {
+			entry := &node.Module.Content.Entries[i]
+			if entry.ID == recipeID {
+				return entry
+			}
+		}
+	}
+	t.Fatalf("missing recipe entry %s/%s", code, recipeID)
+	return nil
 }
 
 func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
@@ -263,45 +333,15 @@ func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 		blocks = append(blocks, nativeRecipe(card, "School Tiffin", module)[1:]...)
 	}
 	blocks = append(blocks, nativeText(card.Safety))
-	d, options := parentDocument(blocks, card)
-	asOf := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
-	stored := profile.Stored{ChildID: "synthetic-card-child", DisplayName: "Synthetic card child", DateOfBirth: time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC), LanguageID: "en"}
-	child := ChildSummary{DisplayName: stored.DisplayName, DateOfBirth: stored.DateOfBirth.Format("2006-01-02"), AgeMonths: 36, AgeLabel: "3 years", Language: "en"}
-	options.Book2.Metadata.GenerationDate = asOf
-	options.Book2.Child = child
-	options.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
-	book1 := Book1{Metadata: options.Book2.Metadata, Child: child}
-	set := Set{ChildID: stored.ChildID, AsOf: asOf, Book1: book1, Book2: *options.Book2}
-	cp, _, err := stored.ToChildProfile(asOf)
-	if err != nil || cp.AgeMonths != 36 || set.Book1.Child != set.Book2.Child || set.Book1.Child.DisplayName != stored.DisplayName || set.Book1.Child.DateOfBirth != stored.DateOfBirth.Format("2006-01-02") {
-		t.Fatalf("incoherent selected profile: age=%d err=%v", cp.AgeMonths, err)
-	}
-	var omissions []string
-	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
-	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
-		t.Fatalf("source reference unavailable: %v", omissions)
-	}
-	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
-		t.Fatalf("invalid selected fixture: %v", err)
-	}
-	n := NativeBindings(stored, set)
-	pair := n.PairedReferenceExpectation()
-	if pair.State != "available" || len(pair.References) != 1 {
-		t.Fatalf("source pair unavailable: %+v", pair)
-	}
-	d.RecipeReferences = append([]bookdocx.RecipeReference(nil), n.Books[1].RecipeReferences...)
-	d.Nodes[0].Module.Content.Entries[0].SourceKey = pair.References[0].SourceKey
-	options = ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
-	if err := validatePairedReferences(d.RecipeReferences, options); err != nil {
-		t.Fatalf("source pair differs from binding snapshot: %v", err)
-	}
+	d, options := parentCurrentDocument(t, 2, "en", []MealSection{{Title: "School Tiffin", Recipes: []RecipeCard{card}}})
+	parentRecipeEntry(t, d, "B2-12", card.RecipeID).Blocks = blocks
 	before, _ := json.Marshal(d)
-	modelBefore, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
+	modelBefore, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	clean, err := PrepareParentReader(d, options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if clean.Nodes[0].Module.Code != "B2-12" || clean.Nodes[0].Module.Content.Entries[0].ID != card.RecipeID {
+	if entry := parentRecipeEntry(t, clean, "B2-12", card.RecipeID); entry.SourceKey != options.PairedReferences.References[0].SourceKey {
 		t.Fatal("internal identity changed")
 	}
 	var out bytes.Buffer
@@ -326,7 +366,7 @@ func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 		}
 	}
 	after, _ := json.Marshal(d)
-	modelAfter, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
+	modelAfter, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	if !bytes.Equal(before, after) || !bytes.Equal(modelBefore, modelAfter) {
 		t.Fatal("source or crosswalk changed")
 	}
@@ -336,40 +376,9 @@ func TestParentActualClinicalCodesBlockWithoutDroppingQualifiers(t *testing.T) {
 	card := parentSourceCard(t)
 	card.RecipeVersion = card.SourceRevision.ArchiveSHA256
 	card.SourceCandidateID = casesource.CandidateID(card.RecipeVersion, card.RecipeID)
-	d, options := parentDocument(nativeRecipe(card, "School Tiffin", 47), card)
-	asOf := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC)
-	stored := profile.Stored{ChildID: "synthetic-card-child", DisplayName: "Synthetic card child", DateOfBirth: time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC), LanguageID: "en"}
-	child := ChildSummary{DisplayName: stored.DisplayName, DateOfBirth: stored.DateOfBirth.Format("2006-01-02"), AgeMonths: 36, AgeLabel: "3 years", Language: "en"}
-	options.Book2.Metadata.GenerationDate = asOf
-	options.Book2.Child = child
-	options.Book2.SelectionRuns = []SelectionRun{{State: "ran_with_selected_ids", Result: models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}}}}
-	book1 := Book1{Metadata: options.Book2.Metadata, Child: child}
-	set := Set{ChildID: stored.ChildID, AsOf: asOf, Book1: book1, Book2: *options.Book2}
-	cp, _, err := stored.ToChildProfile(asOf)
-	if err != nil || cp.AgeMonths != 36 || set.Book1.Child != set.Book2.Child || set.Book1.Child.DisplayName != stored.DisplayName || set.Book1.Child.DateOfBirth != stored.DateOfBirth.Format("2006-01-02") {
-		t.Fatalf("incoherent selected profile: age=%d err=%v", cp.AgeMonths, err)
-	}
-	var omissions []string
-	set.RecipeReferences, omissions = buildRecipeReferences(set.Book2)
-	if len(omissions) != 0 || len(set.RecipeReferences) != 1 {
-		t.Fatalf("source reference unavailable: %v", omissions)
-	}
-	if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
-		t.Fatalf("invalid selected fixture: %v", err)
-	}
-	n := NativeBindings(stored, set)
-	pair := n.PairedReferenceExpectation()
-	if pair.State != "available" || len(pair.References) != 1 {
-		t.Fatalf("source pair unavailable: %+v", pair)
-	}
-	d.RecipeReferences = append([]bookdocx.RecipeReference(nil), n.Books[1].RecipeReferences...)
-	d.Nodes[0].Module.Content.Entries[0].SourceKey = pair.References[0].SourceKey
-	options = ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 2, ExpectedLanguage: "en", PairedReferences: &pair}
-	if err := validatePairedReferences(d.RecipeReferences, options); err != nil {
-		t.Fatalf("source pair differs from binding snapshot: %v", err)
-	}
+	d, options := parentCurrentDocument(t, 2, "en", []MealSection{{Title: "School Tiffin", Recipes: []RecipeCard{card}}})
 	before, _ := json.Marshal(d)
-	modelBefore, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
+	modelBefore, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	_, directErr := PrepareParentReader(d, options)
 	prefix := "parent page blocked at B2-12/entry/" + card.RecipeID + "/block/"
 	suffix := `: unresolved code "CLD-01"`
@@ -381,12 +390,12 @@ func TestParentActualClinicalCodesBlockWithoutDroppingQualifiers(t *testing.T) {
 		t.Fatalf("clinical source guard lacks a block index: %v", directErr)
 	}
 	var out bytes.Buffer
-	err = RenderReaderHTML(&out, d, options)
+	err := RenderReaderHTML(&out, d, options)
 	if err == nil || err.Error() != directErr.Error() || out.Len() != 0 {
 		t.Fatalf("expected located clinical block, got %v, bytes %d", err, out.Len())
 	}
 	after, _ := json.Marshal(d)
-	modelAfter, _ := json.Marshal([]any{stored, options.Book1, options.Book2, pair})
+	modelAfter, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	if !bytes.Equal(before, after) || !bytes.Equal(modelBefore, modelAfter) {
 		t.Fatal("blocking changed the clinical source")
 	}
@@ -422,35 +431,59 @@ func TestParentRejectsBeforeStartingPDFRenderer(t *testing.T) {
 }
 
 func TestParentSourceTaggedBlocksStayExact(t *testing.T) {
-	card := RecipeCard{RecipeID: "MG-R-00001", Title: "Recorded dish"}
+	card := RecipeCard{RecipeID: "MG-R-00001", Title: "Recorded dish", Source: "provider", RecipeVersion: "synthetic-fixture", Number: 1}
 	block := nativeText("Do not force. 0.005 g, 12.50 mL; suspected, not confirmed.")
 	block.Source, block.Role = "original-word/body/252", "warning-body"
-	d, options := parentDocument([]bookdocx.Block{block}, card)
+	d, options := parentCurrentDocument(t, 2, "en", []MealSection{{Title: "School Tiffin", Recipes: []RecipeCard{card}}})
+	entry := parentRecipeEntry(t, d, "B2-12", card.RecipeID)
+	index := len(entry.Blocks)
+	entry.Blocks = append(entry.Blocks, block)
 	got, err := PrepareParentReader(d, options)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got.Nodes[0].Module.Content.Entries[0].Blocks[0], block) {
+	matches := 0
+	for _, prepared := range parentRecipeEntry(t, got, "B2-12", card.RecipeID).Blocks {
+		if reflect.DeepEqual(prepared, block) {
+			matches++
+		}
+	}
+	if matches != 1 {
 		t.Fatal("source-tagged content or identity changed")
 	}
-	d.Nodes[0].Module.Content.Entries[0].Blocks[0].Paragraph.Runs[0].Text = "Suspected ALG-FISH; do not infer tolerance."
-	if _, err := PrepareParentReader(d, options); err == nil {
-		t.Fatal("source-tagged text was rewritten despite exact source requirement")
+	entry.Blocks[index].Paragraph.Runs[0].Text = "Suspected ALG-FISH; do not infer tolerance."
+	want := fmt.Sprintf("parent page blocked at B2-12/entry/%s/block/%d: unresolved code %q", card.RecipeID, index, "ALG-FISH")
+	if rejected, err := PrepareParentReader(d, options); err == nil || err.Error() != want || !reflect.DeepEqual(rejected, bookdocx.ReaderDocument{}) {
+		t.Fatalf("source-tagged text was not rejected at its exact source block: %v", err)
+	}
+	var output bytes.Buffer
+	if err := RenderReaderHTML(&output, d, options); err == nil || err.Error() != want || output.Len() != 0 {
+		t.Fatalf("source-tagged text reached output or another guard: %v", err)
 	}
 }
 
 func TestParentNamesAreNeverInferredFromCodes(t *testing.T) {
-	for _, name := range []string{"ALG-FISH", "Recorded dish #186", "MG-R-00001"} {
-		card := RecipeCard{RecipeID: "MG-R-00001", Title: name}
-		d, options := parentDocument(nativeRecipe(card, "Lunch", 43), card)
-		if _, err := PrepareParentReader(d, options); err == nil {
-			t.Fatalf("coded recipe name accepted: %s", name)
-		}
-		card.Title = "Recorded dish"
-		card.Ingredients = []IngredientLine{{Name: name, Quantity: "0.3 g"}}
-		d, options = parentDocument(nativeRecipe(card, "Lunch", 44), card)
-		if _, err := PrepareParentReader(d, options); err == nil {
-			t.Fatalf("coded ingredient name accepted: %s", name)
+	for _, test := range []struct{ name, token string }{
+		{"ALG-FISH", "ALG-FISH"}, {"Recorded dish #186", "#186"}, {"MG-R-00001", "MG-R-00001"},
+	} {
+		for _, field := range []string{"title", "ingredient/1/name"} {
+			t.Run(test.token+"/"+field, func(t *testing.T) {
+				card := RecipeCard{RecipeID: "MG-R-00001", Title: "Recorded dish", Source: "provider", RecipeVersion: "synthetic-fixture", Number: 1}
+				d, options := parentCurrentDocument(t, 2, "en", []MealSection{{Title: "Lunch", Recipes: []RecipeCard{card}}})
+				if field == "title" {
+					options.Book2.MealSections[0].Recipes[0].Title = test.name
+				} else {
+					options.Book2.MealSections[0].Recipes[0].Ingredients = []IngredientLine{{Name: test.name, Quantity: "0.3 g"}}
+				}
+				want := fmt.Sprintf("parent page blocked at %s/%s: unresolved code %q", card.RecipeID, field, test.token)
+				if rejected, err := PrepareParentReader(d, options); err == nil || err.Error() != want || !reflect.DeepEqual(rejected, bookdocx.ReaderDocument{}) {
+					t.Fatalf("coded %s was not rejected at its recorded field: %v", field, err)
+				}
+				var output bytes.Buffer
+				if err := RenderReaderHTML(&output, d, options); err == nil || err.Error() != want || output.Len() != 0 {
+					t.Fatalf("coded %s reached output or another guard: %v", field, err)
+				}
+			})
 		}
 	}
 }
@@ -483,11 +516,17 @@ func TestParentStageComparisonUsesSuppliedNames(t *testing.T) {
 
 func TestParentSuppliedBengaliNamesKeepExactQuantities(t *testing.T) {
 	card := finalLocaleCard()
-	b := Book2{Metadata: Metadata{Language: "bn"}, MealSections: []MealSection{{Title: "Lunch", Recipes: []RecipeCard{card}}}}
-	localized, _ := nativeSourceLanguage(b)
-	d, options := parentDocument(nativeRecipe(localized.MealSections[0].Recipes[0], "Lunch", 44), card)
-	d.Language = "bn"
-	options.Book2 = &b
+	card.Source = casesource.CandidateSource
+	card.RecipeVersion = card.SourceRevision.ArchiveSHA256
+	card.SourceRevision.MemberSHA256 = strings.Repeat("b", 64)
+	card.SourceRevision.Workbook = "synthetic-locale.xlsx"
+	card.SourceLocale.Source = *card.SourceRevision
+	d, options := parentCurrentDocument(t, 2, "bn", []MealSection{{Title: "Lunch", Recipes: []RecipeCard{card}}})
+	var public bytes.Buffer
+	want := "paired recipe reference outcome is unavailable: " + options.PairedReferences.Reason
+	if err := RenderReaderHTML(&public, d, options); err == nil || err.Error() != want || public.Len() != 0 {
+		t.Fatalf("unavailable localized pair reached public output: %v", err)
+	}
 	prepared, err := PrepareParentReader(d, options)
 	if err != nil {
 		t.Fatal(err)
