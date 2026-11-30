@@ -39,7 +39,8 @@ func TestReaderReferenceIntroFullFixture(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	defer ShutdownBrowser()
-	result, err := RenderReader(ctx, bindings.Books[0], ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2})
+	pair := bindings.PairedReferenceExpectation()
+	result, err := RenderReader(ctx, bindings.Books[0], ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2, ExpectedBook: 1, ExpectedLanguage: fixture.Set.Book1.Metadata.Language, ExpectedChildID: &fixture.Stored.ChildID, PairedReferences: &pair})
 	if err != nil {
 		t.Fatal(err)
 	}
