@@ -272,7 +272,7 @@ func validateBook1FixedDailyPrepared(doc bookdocx.ReaderDocument, options Reader
 		}
 		expected.Nodes = append(expected.Nodes, bookdocx.ReaderNode{Module: &module})
 	}
-	expected, err = PrepareParentReader(expected, options)
+	expected, err = PrepareParentReader(specialCareExpectedRows(expected, options), options)
 	if err != nil {
 		return fmt.Errorf("fixed daily expected prepared content: %w", err)
 	}

@@ -216,7 +216,7 @@ func toiletMedicalExpectedDocument(options ReaderOptions, prepared bool) (map[st
 		return nil, fmt.Errorf("independent toilet source master identity changed")
 	}
 	if prepared {
-		expected, err = PrepareParentReader(expected, options)
+		expected, err = PrepareParentReader(specialCareExpectedRows(expected, options), options)
 		if err != nil {
 			return nil, fmt.Errorf("independent prepared toilet source: %w", err)
 		}

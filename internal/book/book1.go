@@ -265,6 +265,13 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		Letter:         letterPage(s.DisplayName),
 		SignoffCredits: signoffCredits(),
 	}
+	b.specialCare, err = loadSpecialCareContext(ctx, pool, s.Conditions, s.ChildID, b.Child, b.Metadata.Language)
+	if err != nil {
+		return Book1{}, nil, err
+	}
+	if b.specialCare != nil {
+		b.specialCareSeal = b.specialCare.seal
+	}
 
 	// Most recent measurement only, rounded for display. Growth[0] is newest: profile.Load
 	// orders them that way.

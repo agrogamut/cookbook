@@ -239,7 +239,7 @@ func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n
 	if resp.raw[0] == nil || len(resp.raw[0].DOCX) != 0 {
 		return bookGenerationAudit{}, fmt.Errorf("fixed guidance raw observation is unavailable or contains document bytes")
 	}
-	readerOptions := book.ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, PairedReferences: resp.pairedReferences}
+	readerOptions := book.ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: set.Book1.Metadata.Language, ExpectedChildID: &s.ChildID, PairedReferences: resp.pairedReferences}
 	if err := book.ValidatePreparedFixedGuidanceFromRaw(*resp.raw[0], *resp.prepared[0], readerOptions); err != nil {
 		return bookGenerationAudit{}, fmt.Errorf("fixed guidance audit: %w", err)
 	}

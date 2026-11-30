@@ -26,6 +26,7 @@ type ReaderOptions struct {
 	Book1SourceContract Book1SourceContract
 	ExpectedBook        int
 	ExpectedLanguage    string
+	ExpectedChildID     *string                     `json:"-"`
 	PairedReferences    *PairedReferenceExpectation `json:"-"`
 	Book2Signoff        *Book2SignoffExpectation    `json:"-"`
 }

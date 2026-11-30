@@ -96,6 +96,8 @@ func TestASpecialCareChildGetsBooksOnEveryRoute(t *testing.T) {
 	cleanupChild(t, h, childID)
 
 	for _, conditionID := range specialCareConditionIDs(t, h) {
+		reader, calls := specialCareRouteReader(t, childID, conditionID, "congenital")
+		h.reader = reader
 		s := profile.Stored{
 			ChildID:     childID,
 			DisplayName: "Special Care Test Child",
@@ -110,6 +112,14 @@ func TestASpecialCareChildGetsBooksOnEveryRoute(t *testing.T) {
 		}
 		if err := profile.Save(context.Background(), h.pool, s); err != nil {
 			t.Fatalf("profile.Save: %v", err)
+		}
+		before, err := profile.Load(context.Background(), h.pool, childID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		beforeHash, err := snapshotSHA256(before)
+		if err != nil {
+			t.Fatal(err)
 		}
 
 		// The HTML routes always run. The printing routes need a browser, and an absent
@@ -144,6 +154,17 @@ func TestASpecialCareChildGetsBooksOnEveryRoute(t *testing.T) {
 				t.Fatalf("%s (%s): the stop gate is removed and no route may return 409",
 					path, conditionID)
 			}
+		}
+		after, err := profile.Load(context.Background(), h.pool, childID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		afterHash, err := snapshotSHA256(after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if beforeHash != afterHash || *calls != 2*len(paths) {
+			t.Fatalf("stored clinical rows changed or route observation missing: calls=%d paths=%d", *calls, len(paths))
 		}
 	}
 }

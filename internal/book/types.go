@@ -439,6 +439,8 @@ func (b Book1) SectionCount() int { return len(b.Sections) }
 // is the one claim this project must never make. Conformance arrives with the generation-job
 // and release layer, not before it.
 type Book1 struct {
+	specialCare            *specialCareContext
+	specialCareSeal        string
 	ConstipationSelected   bool               `json:"constipation_selected,omitempty"`
 	PlannerRows            []string           `json:"planner_rows,omitempty"`
 	ToiletTrainingSelected bool               `json:"toilet_training_selected,omitempty"`

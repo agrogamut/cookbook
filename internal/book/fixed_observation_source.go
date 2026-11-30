@@ -310,7 +310,7 @@ func validatePreparedObservationSource(d bookdocx.ReaderDocument, options Reader
 		}
 		trusted.Nodes = append(trusted.Nodes, bookdocx.ReaderNode{Module: m})
 	}
-	trusted, err = PrepareParentReader(trusted, options)
+	trusted, err = PrepareParentReader(specialCareExpectedRows(trusted, options), options)
 	if err != nil {
 		return fmt.Errorf("prepare fixed observation expectation: %w", err)
 	}

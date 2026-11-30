@@ -250,6 +250,8 @@ func TestGenerateProducesBooksForEverySpecialCareCondition(t *testing.T) {
 	r.Post("/api/books/generate", h.BookGenerate)
 
 	for _, id := range specialCareConditionIDs(t, h) {
+		reader, calls := specialCareRouteReader(t, "", id, "chronic")
+		h.reader = reader
 		body := `{"display_name":"SC Child","date_of_birth":"2022-05-01","conditions":[
 		           {"trigger_field":"Special_Care_Condition","flag_value":"` + id + `","class":"chronic"}]}`
 		rec := postGenerate(t, r, "/api/books/generate", body)
@@ -268,6 +270,25 @@ func TestGenerateProducesBooksForEverySpecialCareCondition(t *testing.T) {
 		}
 		if !strings.Contains(got.Book1HTML, "<html") || !strings.Contains(got.Book2HTML, "<html") {
 			t.Fatalf("%s: the response is missing one of the two documents", id)
+		}
+		var response bookSetResponse
+		var input generateRequest
+		if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(body), &input); err != nil {
+			t.Fatal(err)
+		}
+		stored, err := input.toStored()
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantHash, err := snapshotSHA256(stored)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if *calls != 2 || response.Audit == nil || response.Audit.ProfileSHA256 != wantHash || response.Audit.RequestBody.SHA256 != bytesSHA256([]byte(body)) {
+			t.Fatal("special-care generation lost exact raw profile/request audit")
 		}
 	}
 }
