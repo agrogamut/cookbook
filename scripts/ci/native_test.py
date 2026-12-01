@@ -53,6 +53,8 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_OBSERVATION_PDF', values)
                     self.assertNotIn('BOOK_GROWTH_LOG_LAYOUT', values)
                     self.assertNotIn('BOOK_DENTAL_PDF', values)
+                    self.assertNotIn('BOOK_FIXED_DAILY_PDF', values)
+                    self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', values)
                     for key in native.FIXTURE_KEYS:
                         self.assertNotIn(key, values)
                     self.assertEqual(kwargs, {})
@@ -69,6 +71,8 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_OBSERVATION_PDF', values)
                     self.assertNotIn('BOOK_GROWTH_LOG_LAYOUT', values)
                     self.assertNotIn('BOOK_DENTAL_PDF', values)
+                    self.assertNotIn('BOOK_FIXED_DAILY_PDF', values)
+                    self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', values)
                     self.assertEqual(kwargs, {})
                     return fixture_exit
                 self.assertEqual(name, 'native-full')
@@ -118,8 +122,10 @@ class NativeCommandTest(unittest.TestCase):
         self.assertEqual(env['BOOK_OBSERVATION_PDF'], '1')
         self.assertEqual(env['BOOK_GROWTH_LOG_LAYOUT'], '1')
         self.assertEqual(env['BOOK_DENTAL_PDF'], '1')
+        self.assertEqual(env['BOOK_FIXED_DAILY_PDF'], '1')
         self.assertNotIn('BOOK_GROWTH_LOG_EVIDENCE', env)
         self.assertNotIn('BOOK_DENTAL_PDF_DIR', env)
+        self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', env)
         self.assertNotIn('BOOK_READER_ADMIN_DSN', env)
         self.assertEqual(validation.args[1:], (0, ['example/package']))
         self.assertEqual(receipt['errors'], [])

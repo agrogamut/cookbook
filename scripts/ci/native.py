@@ -79,6 +79,7 @@ def main():
     env['BOOK_OBSERVATION_PDF'] = '1'
     env['BOOK_GROWTH_LOG_LAYOUT'] = '1'
     env['BOOK_DENTAL_PDF'] = '1'
+    env['BOOK_FIXED_DAILY_PDF'] = '1'
     packages = subprocess.check_output(['go', 'list', './...'], env=env, text=True, timeout=120).splitlines()
     (reports/'packages.txt').write_text('\n'.join(packages)+'\n')
     code = run(['go', 'test', '-p=1', '-json', '-count=1', '-timeout=45m', './...'], reports, 'native-full', 3300, env,

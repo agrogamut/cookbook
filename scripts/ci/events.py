@@ -30,7 +30,7 @@ REQUIRED = {
                       "TestObservationSourcePrivatePDF/native-held-true",
                       "TestObservationSourcePrivatePDF/legacy-held-true",
                       "TestObservationSourcePrivatePDF/explicit-legacy-unbound",
-                      "TestGrowthLogProductionLayout", "TestDentalPrivatePDF"],
+                      "TestGrowthLogProductionLayout", "TestDentalPrivatePDF", "TestBook1FixedDailyPDF"],
     "internal/bookdocx": ["TestNative", "TestNativeImages", "TestNativeTallRows"],
     "internal/casesource": ["TestFinalSourceActivation"],
     "internal/engine": ["TestFinalSourceSuspectedAllergens"],

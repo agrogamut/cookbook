@@ -908,7 +908,10 @@ func fixedDailyHTMLRows(table *html.Node) [][]string {
 func TestBook1FixedDailyPDF(t *testing.T) {
 	dir := os.Getenv("BOOK_FIXED_DAILY_PDF_DIR")
 	if dir == "" {
-		t.Skip("set BOOK_FIXED_DAILY_PDF_DIR for controlled native and legacy print checks")
+		if os.Getenv("BOOK_FIXED_DAILY_PDF") != "1" {
+			t.Skip("set BOOK_FIXED_DAILY_PDF=1 or BOOK_FIXED_DAILY_PDF_DIR for controlled native and legacy print checks")
+		}
+		dir = t.TempDir()
 	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
