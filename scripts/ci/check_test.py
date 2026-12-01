@@ -74,6 +74,8 @@ class CheckTest(unittest.TestCase):
                               "BOOK_ORAL_RETURNED_COMPONENT": "0", "BOOK_ORAL_COMPONENT_DIR": "/untrusted",
                               "BOOK_GROWTH_LAYOUT_PDF": "0", "BOOK_GROWTH_LAYOUT_OUTPUT": "/untrusted",
                               "BOOK_GROWTH_BASELINE_HTML": "/untrusted/baseline.html",
+                              "BOOK_SOURCE_PICTURE_NATIVE": "1", "BOOK_SOURCE_PICTURE_EVIDENCE": "/untrusted",
+                              "BOOK_SOURCE_PICTURE_FIXTURE": "/untrusted/fixture.json",
                               "BOOK_READER_EVIDENCE_DIR": "/caller-reader"})
         self.assertNotIn("UNRELATED_SECRET", result)
         self.assertNotIn("BOOK_READER_NATIVE", result)
@@ -86,6 +88,9 @@ class CheckTest(unittest.TestCase):
         self.assertNotIn("BOOK_GROWTH_LAYOUT_PDF", result)
         self.assertNotIn("BOOK_GROWTH_LAYOUT_OUTPUT", result)
         self.assertNotIn("BOOK_GROWTH_BASELINE_HTML", result)
+        self.assertNotIn("BOOK_SOURCE_PICTURE_NATIVE", result)
+        self.assertNotIn("BOOK_SOURCE_PICTURE_EVIDENCE", result)
+        self.assertNotIn("BOOK_SOURCE_PICTURE_FIXTURE", result)
         self.assertEqual(result["BOOK_READER_EVIDENCE_DIR"], "/caller-reader")
         with self.assertRaises(ValueError):
             environment({"GEMINI_API_KEY": "test-value"})
