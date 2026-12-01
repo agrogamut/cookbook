@@ -110,13 +110,13 @@ func TestGrowthRecordComponentBounds(t *testing.T) {
 				}
 				if renderer == "native" {
 					labels := 0
-					for _, page := range strings.Split(string(layout), "\f") {
+					for pageIndex, page := range strings.Split(string(layout), "\f") {
 						for _, line := range strings.Split(page, "\n") {
 							if strings.TrimSpace(line) != "Recorded measurements" {
 								continue
 							}
 							labels++
-							if !strings.Contains(page, "Weight") || (!strings.Contains(page, "2026-01-02") && !strings.Contains(page, "2026-11-24")) {
+							if !strings.Contains(page, "Weight") || (!strings.Contains(page, "2026-01-02") && !strings.Contains(page, "2026-11-24") && !inspectGrowthBlankContinuation(t, path, pageIndex+1)) {
 								t.Error("recorded measurements label separated from table")
 							}
 						}
@@ -241,6 +241,131 @@ type growthPDFWord struct {
 type growthPDFBox struct{ left, right, top, bottom float64 }
 
 var growthSVGNumber = regexp.MustCompile(`[-+]?(?:[0-9]*\.)?[0-9]+(?:[eE][-+]?[0-9]+)?`)
+
+func inspectGrowthBlankContinuation(t *testing.T, path string, pageNumber int) bool {
+	t.Helper()
+	number := strconv.Itoa(pageNumber)
+	bbox, err := exec.Command("pdftotext", "-f", number, "-l", number, "-bbox", path, "-").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Pages []struct {
+			Words []growthPDFWord `xml:"word"`
+		} `xml:"body>doc>page"`
+	}
+	if err := xml.Unmarshal(bbox, &document); err != nil {
+		t.Fatal(err)
+	}
+	if len(document.Pages) != 1 {
+		t.Fatalf("growth page %d: extracted %d pages", pageNumber, len(document.Pages))
+	}
+	svgPath := fmt.Sprintf("%s-blank-page-%02d.svg", strings.TrimSuffix(path, ".pdf"), pageNumber)
+	if out, err := exec.Command("pdftocairo", "-f", number, "-l", number, "-svg", path, svgPath).CombinedOutput(); err != nil {
+		t.Fatalf("growth page vector extraction: %v: %s", err, out)
+	}
+	rows := growthBlankContinuationRows(document.Pages[0].Words, growthSVGBoxes(t, svgPath, 0))
+	t.Logf("COMPONENT_BLANK_CONTINUATION %s page=%d complete_blank_rows=%d", filepath.Base(path), pageNumber, rows)
+	return rows > 0
+}
+
+func growthBlankContinuationRows(words []growthPDFWord, boxes []growthPDFBox) int {
+	label := -1
+	for i := 0; i+1 < len(words); i++ {
+		if words[i].Text == "Recorded" && words[i+1].Text == "measurements" {
+			if label >= 0 {
+				return 0
+			}
+			label = i
+		}
+	}
+	if label < 0 {
+		return 0
+	}
+	anchors := map[string]growthPDFWord{}
+	for _, word := range words[label+2:] {
+		if word.Top < words[label].Bottom-1 || word.Bottom > words[label].Bottom+55 {
+			continue
+		}
+		switch word.Text {
+		case "Date", "Weight", "Height", "Head", "z-scores", "note", "Measured", "length", "circumference", "by":
+			if _, exists := anchors[word.Text]; exists {
+				return 0
+			}
+			anchors[word.Text] = word
+		}
+	}
+	var lefts []float64
+	var headerBottom float64
+	for _, key := range []string{"Date", "Weight", "Height", "Head", "z-scores", "note", "Measured"} {
+		word, ok := anchors[key]
+		if !ok || (len(lefts) > 0 && word.Left <= lefts[len(lefts)-1]) {
+			return 0
+		}
+		lefts = append(lefts, word.Left)
+	}
+	for _, word := range anchors {
+		headerBottom = math.Max(headerBottom, word.Bottom)
+	}
+	// Later content can contain unrelated writing boxes with the same column positions.
+	end := math.Inf(1)
+	for _, word := range words {
+		if word.Top > headerBottom {
+			end = math.Min(end, word.Top)
+		}
+	}
+	var scoped []growthPDFBox
+	for _, box := range boxes {
+		if box.top > headerBottom && box.bottom < end {
+			scoped = append(scoped, box)
+		}
+	}
+	rows := growthBoxRows(scoped, lefts)
+	if rows*7 != len(scoped) {
+		return 0
+	}
+	return rows
+}
+
+func TestGrowthRecordBlankContinuation(t *testing.T) {
+	words := []growthPDFWord{
+		{Text: "Recorded", Left: 50, Top: 90, Bottom: 100},
+		{Text: "measurements", Left: 90, Top: 90, Bottom: 100},
+	}
+	var boxes []growthPDFBox
+	for i, key := range []string{"Date", "Weight", "Height", "Head", "z-scores", "note", "Measured"} {
+		left := float64(50 + i*60)
+		words = append(words, growthPDFWord{Text: key, Left: left, Top: 110, Bottom: 120})
+		boxes = append(boxes, growthPDFBox{left: left, right: left + 45, top: 140, bottom: 150})
+	}
+	for _, tc := range []struct {
+		name   string
+		change func(*[]growthPDFWord, *[]growthPDFBox)
+		want   int
+	}{
+		{name: "complete", want: 1},
+		{name: "orphan", change: func(_ *[]growthPDFWord, b *[]growthPDFBox) { *b = nil }},
+		{name: "partial", change: func(_ *[]growthPDFWord, b *[]growthPDFBox) { *b = (*b)[:6] }},
+		{name: "misaligned", change: func(_ *[]growthPDFWord, b *[]growthPDFBox) { (*b)[3].left += 9 }},
+		{name: "following-content", change: func(w *[]growthPDFWord, _ *[]growthPDFBox) {
+			*w = append(*w, growthPDFWord{Text: "Following", Left: 50, Top: 130, Bottom: 135})
+		}},
+		{name: "missing-header", change: func(w *[]growthPDFWord, _ *[]growthPDFBox) { (*w)[3].Text = "Missing" }},
+		{name: "reordered-header", change: func(w *[]growthPDFWord, _ *[]growthPDFBox) { (*w)[3].Left = 40 }},
+		{name: "wrong-label", change: func(w *[]growthPDFWord, _ *[]growthPDFBox) { (*w)[0].Text = "Other" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pageWords := append([]growthPDFWord(nil), words...)
+			pageBoxes := append([]growthPDFBox(nil), boxes...)
+			if tc.change != nil {
+				tc.change(&pageWords, &pageBoxes)
+			}
+			if got := growthBlankContinuationRows(pageWords, pageBoxes); got != tc.want {
+				t.Fatalf("complete blank rows = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
 
 func inspectGrowthProbe(t *testing.T, path, dir, name string, wantBlank bool) (int, int) {
 	t.Helper()
