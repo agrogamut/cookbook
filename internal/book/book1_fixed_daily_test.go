@@ -919,11 +919,6 @@ func TestBook1FixedDailyPDF(t *testing.T) {
 		set = heldSet(s, set)
 		n := NativeBindings(s, set)
 		request := n.Books[0]
-		for code := range request.Modules {
-			if _, ok := book1FixedDailySource[code]; !ok {
-				request.Modules[code] = bookdocx.Module{Suppressed: true, Gap: "Not included in this controlled check."}
-			}
-		}
 		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 		result, err := RenderReader(ctx, request, fixedDailyOptions(set, n))
 		cancel()
