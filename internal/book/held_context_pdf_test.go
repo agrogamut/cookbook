@@ -31,14 +31,26 @@ func TestHeldContextPrivatePDF(t *testing.T) {
 	for _, held := range []bool{false, true} {
 		s, set := heldContextFixture(t)
 		s.LinkedSwallowingConcern = held
-		set = heldSet(s, set)
+		set = heldContextTestProjection(t, s, set)
 		n := NativeBindings(s, set)
+		pair := n.PairedReferenceExpectation()
+		wantPair := "available"
+		if held {
+			wantPair = "held"
+		}
+		if pair.State != wantPair {
+			t.Fatalf("paired outcome %q, want %q", pair.State, wantPair)
+		}
 		for book, req := range n.Books {
 			if book == 1 {
 				continue
 			}
+			options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+			if err := validatePairedReferences(req.RecipeReferences, options); err != nil {
+				t.Fatal(err)
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
-			result, err := RenderReader(ctx, req, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2})
+			result, err := RenderReader(ctx, req, options)
 			cancel()
 			if err != nil {
 				t.Fatal(err)
