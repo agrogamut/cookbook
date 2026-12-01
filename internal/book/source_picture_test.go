@@ -294,6 +294,7 @@ func TestResponsiveSourceNativePDF(t *testing.T) {
 	}
 	defer ShutdownBrowser()
 	s, set := responsiveFixture(t)
+	set.Book2.SelectionRuns = []SelectionRun{syntheticCompletedEmptyRun()}
 	fixtureScope := "deterministic source-only fixture; assembled provider content absent"
 	var inputFixture []byte
 	if path := os.Getenv("BOOK_SOURCE_PICTURE_FIXTURE"); path != "" {
@@ -316,13 +317,24 @@ func TestResponsiveSourceNativePDF(t *testing.T) {
 		s, set = fixture.Stored, fixture.Set
 		fixtureScope = "supplied assembled fictional same-record snapshot; no browser equality claim"
 	}
+	if err := validateHeldAssembly(s, set.Book1, set.Book2); err != nil {
+		t.Fatalf("invalid fixture hold or selection state: %v", err)
+	}
 	n := NativeBindings(s, set)
 	if err := NativePhotos(&n, set); err != nil {
 		t.Fatal(err)
 	}
+	pair := n.PairedReferenceExpectation()
+	if len(inputFixture) == 0 && (pair.State != "none_selected" || pair.Reason == "" || len(pair.References) != 0) {
+		t.Fatalf("unexpected default paired selection outcome: %+v", pair)
+	}
+	options := ReaderOptions{Book1: &set.Book1, Book2: &set.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair}
+	if err := validatePairedReferences(n.Books[0].RecipeReferences, options); err != nil {
+		t.Fatalf("paired references differ from binding snapshot: %v", err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	result, err := RenderReader(ctx, n.Books[0], ReaderOptions{Book1: &set.Book1, Book2: &set.Book2})
+	result, err := RenderReader(ctx, n.Books[0], options)
 	if err != nil {
 		t.Fatal(err)
 	}
