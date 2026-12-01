@@ -20,6 +20,8 @@ class NativeCommandTest(unittest.TestCase):
             lock = root/'runtime.lock'
             lock.write_bytes(b'lock fixture\n')
             calls = []
+            directories = []
+            make_tempdir = tempfile.mkdtemp
             env = environment({'PATH': '/usr/bin', 'TEST_DATABASE_URL': 'fixture',
                                'CASE_SOURCE_TEST_DATABASE_URL': 'fixture', 'PORTAL_TEST_DATABASE_URL': 'fixture',
                                'BOOK_READER_ADMIN_DSN': 'fixture', 'BOOK_READER_ASSEMBLY_DSN': 'fixture',
@@ -55,6 +57,8 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_DENTAL_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', values)
+                    self.assertNotIn('BOOK_ORAL_RETURNED_COMPONENT', values)
+                    self.assertNotIn('BOOK_ORAL_COMPONENT_DIR', values)
                     for key in native.FIXTURE_KEYS:
                         self.assertNotIn(key, values)
                     self.assertEqual(kwargs, {})
@@ -73,9 +77,20 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_DENTAL_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', values)
+                    self.assertNotIn('BOOK_ORAL_RETURNED_COMPONENT', values)
+                    self.assertNotIn('BOOK_ORAL_COMPONENT_DIR', values)
                     self.assertEqual(kwargs, {})
                     return fixture_exit
                 self.assertEqual(name, 'native-full')
+                self.assertEqual(values['BOOK_ORAL_RETURNED_COMPONENT'], '1')
+                oral_dir = Path(values['BOOK_ORAL_COMPONENT_DIR'])
+                self.assertEqual(oral_dir, directories[1])
+                self.assertNotEqual(oral_dir, Path(calls[0][0][3]).parent)
+                self.assertTrue(oral_dir.is_dir())
+                self.assertFalse(oral_dir.is_symlink())
+                self.assertEqual(oral_dir.stat().st_mode & 0o777, 0o700)
+                self.assertEqual((oral_dir.stat().st_uid, oral_dir.stat().st_gid), (os.getuid(), os.getgid()))
+                self.assertEqual(list(oral_dir.iterdir()), [])
                 self.assertEqual(kwargs, {'stderr_path': reports/'native-full.stderr.log'})
                 output = json.dumps({'Action': 'pass', 'Package': 'example/package'})+'\n'+stdout_extra
                 if actual_child:
@@ -88,16 +103,20 @@ class NativeCommandTest(unittest.TestCase):
             validator = native.validate
             if complete_events:
                 validator = lambda events, code, packages: {'errors': []}
-            def build_dir(*args, **kwargs):
-                directory = root/'fixture-build'
-                directory.mkdir(mode=0o700)
-                return str(directory)
+            def private_dir(*, prefix, dir):
+                self.assertEqual(dir, '/work/tmp')
+                self.assertEqual(prefix, 'fixture-build-' if not directories else 'oral-returned-')
+                self.assertEqual([call[1] for call in calls], [] if not directories else ['fixtures-build', 'fixtures'])
+                directory = make_tempdir(prefix=prefix, dir=root)
+                directories.append(Path(directory))
+                return directory
             with patch('native.Path', side_effect=path), patch('native.environment', return_value=env), \
                     patch('native.shutil.which', return_value='/tool'), patch('native.shutil.copyfile'), \
                     patch('native.subprocess.check_output', side_effect=output), patch('native.run', side_effect=run), \
-                    patch('native.tempfile.mkdtemp', side_effect=build_dir), \
+                    patch('native.tempfile.mkdtemp', side_effect=private_dir), \
                     patch('native.validate', wraps=validator) as validate:
                 result = native.main()
+            self.assertEqual(len(directories), 1 if fixture_build_exit or fixture_exit else 2)
             receipt = reports/'native-result.json'
             return result, calls, validate.call_args, json.loads(receipt.read_text()) if receipt.exists() else None
 
@@ -123,6 +142,7 @@ class NativeCommandTest(unittest.TestCase):
         self.assertEqual(env['BOOK_GROWTH_LOG_LAYOUT'], '1')
         self.assertEqual(env['BOOK_DENTAL_PDF'], '1')
         self.assertEqual(env['BOOK_FIXED_DAILY_PDF'], '1')
+        self.assertEqual(env['BOOK_ORAL_RETURNED_COMPONENT'], '1')
         self.assertNotIn('BOOK_GROWTH_LOG_EVIDENCE', env)
         self.assertNotIn('BOOK_DENTAL_PDF_DIR', env)
         self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', env)
