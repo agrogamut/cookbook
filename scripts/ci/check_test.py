@@ -71,7 +71,10 @@ class CheckTest(unittest.TestCase):
         result = environment({"PATH": "/bin", "UNRELATED_SECRET": "discarded", "BOOK_READER_NATIVE": "0",
                               "BOOK_DENTAL_PDF_DIR": "/untrusted", "BOOK_GROWTH_LOG_EVIDENCE": "/untrusted",
                               "BOOK_FIXED_DAILY_PDF": "0", "BOOK_FIXED_DAILY_PDF_DIR": "/untrusted",
-                              "BOOK_ORAL_RETURNED_COMPONENT": "0", "BOOK_ORAL_COMPONENT_DIR": "/untrusted"})
+                              "BOOK_ORAL_RETURNED_COMPONENT": "0", "BOOK_ORAL_COMPONENT_DIR": "/untrusted",
+                              "BOOK_GROWTH_LAYOUT_PDF": "0", "BOOK_GROWTH_LAYOUT_OUTPUT": "/untrusted",
+                              "BOOK_GROWTH_BASELINE_HTML": "/untrusted/baseline.html",
+                              "BOOK_READER_EVIDENCE_DIR": "/caller-reader"})
         self.assertNotIn("UNRELATED_SECRET", result)
         self.assertNotIn("BOOK_READER_NATIVE", result)
         self.assertNotIn("BOOK_DENTAL_PDF_DIR", result)
@@ -80,6 +83,10 @@ class CheckTest(unittest.TestCase):
         self.assertNotIn("BOOK_FIXED_DAILY_PDF_DIR", result)
         self.assertNotIn("BOOK_ORAL_RETURNED_COMPONENT", result)
         self.assertNotIn("BOOK_ORAL_COMPONENT_DIR", result)
+        self.assertNotIn("BOOK_GROWTH_LAYOUT_PDF", result)
+        self.assertNotIn("BOOK_GROWTH_LAYOUT_OUTPUT", result)
+        self.assertNotIn("BOOK_GROWTH_BASELINE_HTML", result)
+        self.assertEqual(result["BOOK_READER_EVIDENCE_DIR"], "/caller-reader")
         with self.assertRaises(ValueError):
             environment({"GEMINI_API_KEY": "test-value"})
 

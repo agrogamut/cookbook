@@ -37,7 +37,7 @@ def fixture_binary_identity(path):
 def main():
     reports = Path('/reports')
     env = environment(os.environ)
-    for name in ('go', 'git', 'chromium', 'libreoffice', 'qpdf', 'pdftotext', 'pdftohtml', 'pdftoppm', 'pdffonts', 'pdfinfo', 'fc-match', 'fc-scan', 'prlimit', 'fish'):
+    for name in ('go', 'git', 'chromium', 'libreoffice', 'qpdf', 'pdftotext', 'pdftocairo', 'pdftohtml', 'pdftoppm', 'pdffonts', 'pdfinfo', 'fc-match', 'fc-scan', 'prlimit', 'fish'):
         if shutil.which(name, path=env['PATH']) is None:
             raise RuntimeError('missing native prerequisite: '+name)
     for name in ('TEST_DATABASE_URL', 'CASE_SOURCE_TEST_DATABASE_URL', 'PORTAL_TEST_DATABASE_URL',
@@ -82,6 +82,8 @@ def main():
     env['BOOK_FIXED_DAILY_PDF'] = '1'
     env['BOOK_ORAL_COMPONENT_DIR'] = tempfile.mkdtemp(prefix='oral-returned-', dir='/work/tmp')
     env['BOOK_ORAL_RETURNED_COMPONENT'] = '1'
+    env['BOOK_GROWTH_LAYOUT_OUTPUT'] = tempfile.mkdtemp(prefix='growth-layout-', dir='/work/tmp')
+    env['BOOK_GROWTH_LAYOUT_PDF'] = '1'
     packages = subprocess.check_output(['go', 'list', './...'], env=env, text=True, timeout=120).splitlines()
     (reports/'packages.txt').write_text('\n'.join(packages)+'\n')
     code = run(['go', 'test', '-p=1', '-json', '-count=1', '-timeout=45m', './...'], reports, 'native-full', 3300, env,
