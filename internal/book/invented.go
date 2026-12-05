@@ -25,6 +25,8 @@ const inventedRecipeMinAgeMonths = 24
 // (pdf_test.go pins the same string elsewhere). Every recipe in this corpus is still Draft
 // either way, so this is true of an invented card too -- it simply stops being a printed tell
 // that this particular card took a different path to the page.
+const fallbackRecipeSource = "ai-invented"
+
 const inventedReviewStatus = "Draft - Culinary/Nutrition/Clinical Review Required"
 
 // topUpInvented tries to fill a category's shortfall against cards with an invented recipe per
@@ -334,10 +336,10 @@ func buildInventedCard(ctx context.Context, pool *pgxpool.Pool, recipeID, versio
 		Ingredients:      ingredients,
 		MethodSteps:      invented.MethodSteps,
 		ReviewStatus:     inventedReviewStatus,
-		Source:           "ai-invented",
+		Source:           fallbackRecipeSource,
 		Mark:             Mark(invented.DishFormatID, archetypeLabel(invented.DishFormatID)),
 	}
-	return card, nil
+	return sealFallbackOrigin(card, invented, cp)
 }
 
 // inventedSelectionReasons draws the same kind of reason selectionReasons builds for a real

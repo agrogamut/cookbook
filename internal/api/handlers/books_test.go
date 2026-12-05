@@ -91,12 +91,14 @@ func specialCareConditionIDs(t *testing.T, h *Handlers) []string {
 // return 409 any more -- that status is gone from this API entirely.
 func TestASpecialCareChildGetsBooksOnEveryRoute(t *testing.T) {
 	r, h := booksRouter(t)
+	h.finalize = bindingFinalizer
 	h.reader = bindingReader
 	const childID = "BOOK-TEST-BLOCKED-001"
 	cleanupChild(t, h, childID)
 
 	for _, conditionID := range specialCareConditionIDs(t, h) {
 		reader, calls := specialCareRouteReader(t, childID, conditionID, "congenital")
+		h.finalize = bindingFinalizer
 		h.reader = reader
 		s := profile.Stored{
 			ChildID:     childID,

@@ -158,7 +158,7 @@ func assembleHeldBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored
 	return Book2{
 		RecipeHold: hold,
 		Metadata:   Metadata{Title: "My Child's Personalized Recipe Book", BookVersion: "V1", GenerationDate: asOf, Language: bookLanguage(s.LanguageID), Logo: logoDataURI},
-		Child:      ChildSummary{DisplayName: s.DisplayName, AgeMonths: cp.AgeMonths, AgeLabel: ageLabel(cp.AgeMonths), FoodPractice: foodPractice, AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens), AllergenScreeningWarning: allergenScreeningWarning(gaps), SuspectedAllergenWarning: suspected},
+		Child:      ChildSummary{DisplayName: s.DisplayName, DateOfBirth: s.DateOfBirth.UTC().Format("2006-01-02"), AgeMonths: cp.AgeMonths, AgeLabel: ageLabel(cp.AgeMonths), FoodPractice: foodPractice, AllergyStatus: allergyStatus(cp.Allergens, cp.SuspectedAllergens), AllergenScreeningWarning: allergenScreeningWarning(gaps), SuspectedAllergenWarning: suspected},
 		SafetySOP:  safety, HoneyRule: honey, ChokingHazards: feedingChokingControls(selectFeedingSafetyStages(cp.AgeMonths, feedingSafetySources)),
 		FeedingSafetySources: feedingSafetySources, SignoffCredits: signoffCredits(),
 		MealSections: []MealSection{},

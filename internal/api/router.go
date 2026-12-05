@@ -94,6 +94,8 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Use(security.RequireStaff)
 
 		r.Post("/api/search", h.Search)
+		r.Post("/api/growth/calculate", h.CalculateGrowth)
+		r.Get("/api/growth/reference", h.GrowthReferenceDocumentation)
 		r.Get("/api/recipes/{recipeID}", h.RecipeDetail)
 		r.Get("/api/ingredients", h.Ingredients)
 		r.With(portal.AdminOnly).Get("/api/audit/nutrition", h.NutritionAudit)
@@ -110,6 +112,7 @@ func NewRouter(pool *pgxpool.Pool, drafter aidraft.Drafter, access ...*portal.Se
 		r.Get("/api/reference/planner-rows", h.ReferencePlannerRows)
 		r.Get("/api/reference/special-care-conditions", h.ReferenceSpecialCareConditions)
 		r.With(security.RequireProfile).Put("/api/profiles/{childID}", h.PutProfile)
+		r.With(security.RequireProfile).Put("/api/profiles/{childID}/growth-metadata", h.PutGrowthMetadata)
 		r.With(security.RequireProfile).Get("/api/profiles/{childID}", h.GetProfile)
 		r.With(security.RequireProfile).Get("/api/profiles/{childID}/engine-input", h.GetProfileEngineInput)
 		r.Get("/api/profile-matches", h.MatchProfiles)

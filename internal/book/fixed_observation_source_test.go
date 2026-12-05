@@ -270,7 +270,7 @@ func removeObservationSources(req *bookdocx.Request, codes ...string) {
 		m := req.Modules[code]
 		var kept []bookdocx.Block
 		for _, b := range m.Blocks {
-			if !strings.HasPrefix(b.Source, observationSourcePrefix) && !reflect.DeepEqual(b, nativeText(observationReferenceGap)) {
+			if !strings.HasPrefix(b.Source, observationSourcePrefix) && !reflect.DeepEqual(b, nativeAbsentText("B1-09", observationReferenceGap)) {
 				kept = append(kept, b)
 			}
 		}
@@ -450,6 +450,7 @@ func TestObservationSourcePreparedProjection(t *testing.T) {
 			if err := json.Unmarshal(encoded, &changed); err != nil {
 				t.Fatal(err)
 			}
+			copyTestOmissionAuthority(t, prepared, changed)
 			for i := range changed.Nodes {
 				m := changed.Nodes[i].Module
 				if m == nil || m.Code != "B1-39" {
@@ -516,6 +517,7 @@ func TestObservationSourceLegacyAuditClaimedSource(t *testing.T) {
 			if err := json.Unmarshal(encoded, &changed); err != nil {
 				t.Fatal(err)
 			}
+			copyTestOmissionAuthority(t, prepared, changed)
 			for _, node := range changed.Nodes {
 				m := node.Module
 				if m == nil || (m.Code != "B1-09" && m.Code != "B1-39") {
@@ -631,6 +633,7 @@ func TestObservationSourceLegacyClaimedProjection(t *testing.T) {
 				if err := json.Unmarshal(data, &changed); err != nil {
 					t.Fatal(err)
 				}
+				copyTestOmissionAuthority(t, prepared, changed)
 				for _, node := range changed.Nodes {
 					if node.Module == nil || node.Module.Code != "B1-39" {
 						continue
@@ -773,7 +776,7 @@ func TestObservationSourceLegacyPreparedClaimRemoval(t *testing.T) {
 				}
 				var kept []bookdocx.Block
 				for _, b := range node.Module.Content.Blocks {
-					if !strings.HasPrefix(b.Source, observationSourcePrefix) && !reflect.DeepEqual(b, nativeText(observationReferenceGap)) {
+					if !strings.HasPrefix(b.Source, observationSourcePrefix) && !reflect.DeepEqual(b, nativeAbsentText("B1-09", observationReferenceGap)) {
 						kept = append(kept, b)
 					}
 				}
@@ -1082,6 +1085,17 @@ func checkObservationHTML(t *testing.T, output string) {
 	}
 	root := bodies[0]
 	text := compactNodeText(root)
+	var purposes []*html.Node
+	_ = navigationWalk(root, func(node *html.Node) error {
+		if navigationAttr(node, "data-navigation-purpose") != "" {
+			purposes = append(purposes, node)
+		}
+		return nil
+	})
+	for _, purpose := range purposes {
+		purpose.Parent.RemoveChild(purpose)
+	}
+	sourceText := compactNodeText(root)
 	for _, e := range observationSource {
 		if e.D == 188 || e.Text == "" || e.Kind == "tbl" {
 			continue
@@ -1090,12 +1104,12 @@ func checkObservationHTML(t *testing.T, output string) {
 			if strings.Contains(text, e.Text) {
 				t.Fatalf("unreleased D%d printed", e.D)
 			}
-		} else if strings.Count(text, e.Text) != 1 {
-			t.Errorf("D%d must appear once, got%d", e.D, strings.Count(text, e.Text))
+		} else if strings.Count(sourceText, e.Text) != 1 {
+			t.Errorf("D%d must appear once in the source body, got%d", e.D, strings.Count(sourceText, e.Text))
 		}
 	}
-	if strings.Count(text, observationReferenceGap) != 1 {
-		t.Fatal("missing or duplicate reference gap")
+	if strings.Contains(text, observationReferenceGap) {
+		t.Fatal("absent reference placeholder printed")
 	}
 	for _, forbidden := range []string{"6.4–11.7", "18.2 (boys)", "3rd–97th percentile envelope", "B1-09", "B1-39"} {
 		if strings.Contains(text, forbidden) {

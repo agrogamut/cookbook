@@ -3,6 +3,7 @@ package book
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
 	"html"
@@ -18,7 +19,7 @@ import (
 	"github.com/madamgy/recipie/internal/bookmasters"
 )
 
-const ReaderLayoutVersion = "ruled-flow-v6"
+const ReaderLayoutVersion = "compact-fields-v9"
 
 type ReaderOptions struct {
 	Book1               *Book1
@@ -65,8 +66,16 @@ func validateReaderIdentity(book int, language string, options ReaderOptions) er
 
 func validateReaderContext(options ReaderOptions) error {
 	current, err := book1FixedSourceRequired(options)
-	if err != nil || !current {
+	if err != nil {
 		return err
+	}
+	if options.Book2 != nil && (current || fallbackBookHasProof(*options.Book2)) {
+		if err := validateFallbackBook(*options.Book2, options.ExpectedChildID, false); err != nil {
+			return err
+		}
+	}
+	if !current {
+		return nil
 	}
 	if options.ExpectedLanguage == "" {
 		return fmt.Errorf("reader generation language is unavailable")
@@ -108,6 +117,8 @@ func validateReaderMaster(content bookdocx.ReaderDocument, options ReaderOptions
 }
 
 type ReaderResult struct {
+	preparation      *readerPreparation
+	Navigation       *NavigationAudit
 	RawDocument      *bookdocx.ReaderDocument `json:"-"`
 	PreparedDocument *bookdocx.ReaderDocument `json:"-"`
 	bookdocx.Result
@@ -140,7 +151,7 @@ func readerCover(content bookdocx.ReaderDocument, options ReaderOptions) any {
 	sections := 0
 	ids := map[string]struct{}{}
 	for _, node := range content.Nodes {
-		if node.Module == nil {
+		if node.Module == nil || !readerModuleHasContent(node.Module.Content) {
 			continue
 		}
 		sections++
@@ -155,7 +166,83 @@ func readerCover(content bookdocx.ReaderDocument, options ReaderOptions) any {
 	return readerBook2Cover{Book2: options.Book2, RecipeCount: len(ids)}
 }
 
+// RenderReader measures local pages only. Cross-book pages require FinalizeReaderPair.
 func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderOptions) (ReaderResult, error) {
+	result, err := PrepareReader(ctx, request, options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	meta, err := readerMetadata(result.Book, result.Language, options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	footer, err := readerFooter(meta)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	if options.Book1SourceContract == Book1SourceLegacyUnbound {
+		browser, err := sharedBrowser()
+		if err != nil {
+			return ReaderResult{}, err
+		}
+		result.PDF, err = printIn(ctx, browser, result.HTML, meta, footer)
+		if err != nil {
+			return ReaderResult{}, err
+		}
+		if len(result.PDF) > bookdocx.MaxPDFBytes {
+			return ReaderResult{}, fmt.Errorf("reader PDF exceeds size limit")
+		}
+		result.Omissions = append(append([]bookdocx.Omission(nil), result.Omissions...), bookdocx.Omission{Module: "navigation", Reason: "Page references are unavailable for the legacy unbound source contract."})
+		return result, nil
+	}
+	navigation, err := nativeNavigation(*result.PreparedDocument, options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	navigation, err = bindNativeNavigationPurposes(result.HTML, navigation, *result.PreparedDocument, options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	result.HTML, err = applyNavigationOccurrences(result.HTML, *result.PreparedDocument, false, options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	result.HTML, err = applyNativeNavigationMode(result.HTML, navigation, false)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	navigation.PairKey = fmt.Sprintf("standalone-%x", sha256.Sum256(result.HTML))
+	labels, err := newParentLabels(options)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	browser, err := sharedBrowser()
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	result.PDF, result.Navigation, err = printSingleNavigation(ctx, result.HTML, navigation, func(ctx context.Context, _ int, body []byte) ([]byte, error) {
+		if err := validateParentHTML(body, labels); err != nil {
+			return nil, err
+		}
+		return printIn(ctx, browser, body, meta, footer)
+	}, measureNavigationPDF)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	var pages [2]navigationPages
+	pages[result.Book-1] = result.Navigation.Pages
+	result.HTML, err = fillNavigationPages(result.HTML, pages, false)
+	if err != nil {
+		return ReaderResult{}, err
+	}
+	if len(navigation.References) > 0 {
+		result.Omissions = append(append([]bookdocx.Omission(nil), result.Omissions...), bookdocx.Omission{Module: "navigation", Reason: "Cross-book page numbers are unavailable in a standalone print; named recipe references are retained. Generate the pair together for page references."})
+	}
+	return result, nil
+}
+
+// PrepareReader completes source validation and display projection without printing.
+func PrepareReader(ctx context.Context, request bookdocx.Request, options ReaderOptions) (ReaderResult, error) {
 	if err := validateReaderIdentity(request.Book, request.Language, options); err != nil {
 		return ReaderResult{}, err
 	}
@@ -196,6 +283,12 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 		return ReaderResult{}, err
 	}
 	if err := validateGrowthLog(content); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateCalculatedGrowth(content, options); err != nil {
+		return ReaderResult{}, err
+	}
+	if err := validateWHOChartSource(content, options); err != nil {
 		return ReaderResult{}, err
 	}
 	if err := validateDentalSource(content, options); err != nil {
@@ -262,33 +355,21 @@ func RenderReader(ctx context.Context, request bookdocx.Request, options ReaderO
 	if err := renderPreparedParentHTML(&out, content, options, sleepBindings); err != nil {
 		return ReaderResult{}, err
 	}
-	meta, err := readerMetadata(content.Book, content.Language, options)
-	if err != nil {
+	if _, err := readerMetadata(content.Book, content.Language, options); err != nil {
 		return ReaderResult{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return ReaderResult{}, err
 	}
-	browser, err := sharedBrowser()
-	if err != nil {
-		return ReaderResult{}, err
-	}
-	footer, err := readerFooter(meta)
-	if err != nil {
-		return ReaderResult{}, err
-	}
-	pdf, err := printIn(ctx, browser, out.Bytes(), meta, footer)
-	if err != nil {
-		return ReaderResult{}, err
-	}
-	if len(pdf) > bookdocx.MaxPDFBytes {
-		return ReaderResult{}, fmt.Errorf("reader PDF exceeds size limit")
-	}
 	availability, sourceHash, sourceBytes, err := applyReaderDOCXBoundary(&content)
 	if err != nil {
 		return ReaderResult{}, err
 	}
-	return ReaderResult{Result: bookdocx.Result{Document: content.Document, PDF: pdf}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, RawDocument: &rawContent, PreparedDocument: &content, DOCXAvailability: availability, SourceDOCXSHA256: sourceHash, SourceDOCXBytes: sourceBytes}, nil
+	result := ReaderResult{Result: bookdocx.Result{Document: content.Document}, HTML: out.Bytes(), LayoutVersion: ReaderLayoutVersion, RawDocument: &rawContent, PreparedDocument: &content, DOCXAvailability: availability, SourceDOCXSHA256: sourceHash, SourceDOCXBytes: sourceBytes}
+	if options.Book1SourceContract == Book1SourceLegacyUnbound {
+		return result, nil
+	}
+	return sealReaderPreparation(result, options)
 }
 
 func rawReaderSnapshot(content bookdocx.ReaderDocument) bookdocx.ReaderDocument {
@@ -347,6 +428,12 @@ func RenderReaderHTML(w io.Writer, content bookdocx.ReaderDocument, options Read
 		return err
 	}
 	if err := validateGrowthLog(content); err != nil {
+		return err
+	}
+	if err := validateCalculatedGrowth(content, options); err != nil {
+		return err
+	}
+	if err := validateWHOChartSource(content, options); err != nil {
 		return err
 	}
 	if err := validateDentalSource(content, options); err != nil {
@@ -430,12 +517,19 @@ func renderPreparedParentHTML(w io.Writer, content bookdocx.ReaderDocument, opti
 	if err := validatePreparedSleepBindings(content, options, sleepBindings); err != nil {
 		return err
 	}
-	var out bytes.Buffer
-	if err := renderReaderDocument(&out, content, options); err != nil {
+	if err := validateReaderDisplayOmissions(content); err != nil {
 		return err
 	}
 	labels, err := newParentLabels(options)
 	if err != nil {
+		return err
+	}
+	display, err := projectReaderNotices(content, labels)
+	if err != nil {
+		return err
+	}
+	var out bytes.Buffer
+	if err := renderReaderDocument(&out, projectRecipeLists(display), options); err != nil {
 		return err
 	}
 	return writeParentHTML(w, out.Bytes(), labels)
@@ -637,7 +731,7 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string, readerOptions
 			}
 			if line != "" {
 				out.WriteString(line)
-			} else {
+			} else if strings.TrimSpace(parentBook2Runs(p.Runs)) != "" {
 				fmt.Fprintf(&out, `<%s class="%s"%s>%s</%s>`, tag, class, readerSlotAttributes(p.SourceSlot, "fixed"), readerRuns(p.Paragraph), tag)
 			}
 		}
@@ -652,6 +746,9 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string, readerOptions
 			readerFixedTable(&out, *t, nil)
 		}
 		if m := n.Module; m != nil {
+			if !readerModuleHasContent(m.Content) {
+				continue
+			}
 			blocks := m.Content.Blocks
 			if d.Book == 2 && m.Code == "B2-56" {
 				start := -1
@@ -696,7 +793,6 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string, readerOptions
 			if readerResponsiveModule(&out, *m, copy, context) {
 				continue
 			}
-			pairIndex := d.Book == 1 && m.Code == "B1-03" && len(d.RecipeReferences) > 0
 			var title strings.Builder
 			for _, p := range m.Title {
 				title.WriteString(readerRuns(p.Paragraph))
@@ -704,9 +800,6 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string, readerOptions
 			heading := "<span" + readerSlotAttributes(m.Code+".title", "module-title") + ">" + title.String() + "</span>"
 			if d.Book == 2 && m.Code == "B2-56" {
 				heading = map[string]string{"en": "Sign-off", "bn": "স্বাক্ষর", "hi": "हस्ताक्षर"}[d.Language]
-			}
-			if pairIndex && len(fixedGuidanceParts(m.Content.Blocks)) == 0 {
-				heading = "Recipe links"
 			}
 			out.WriteString(`<section class="reader-module" data-module="` + html.EscapeString(m.Code) + `"` + readerSlotAttributes(m.Code, "module") + `>`)
 			subject := ""
@@ -724,15 +817,7 @@ func readerBody(d bookdocx.ReaderDocument, copy map[string]string, readerOptions
 			if m.Content.Gap != "" {
 				readerRow(&out, "<p"+readerSlotAttributes(m.Code+".output.gap", "gap")+">"+html.EscapeString(m.Content.Gap)+"</p>")
 			}
-			if pairIndex {
-				if blocks := fixedGuidanceParts(m.Content.Blocks); len(blocks) != 0 {
-					readerBlocks(&out, blocks, m.Code, copy, context)
-					readerRow(&out, "<h4>Recipe links</h4>")
-				}
-				readerPairIndex(&out, d.RecipeReferences)
-			} else {
-				readerBlocks(&out, blocks, m.Code, copy, context)
-			}
+			readerBlocks(&out, blocks, m.Code, copy, context)
 			out.WriteString("</tbody></table>")
 			for entryIndex, e := range m.Content.Entries {
 				ref := readerPairEntry(d.RecipeReferences, m.Code, entryIndex, e)
@@ -773,6 +858,9 @@ func readerFixedTable(out *strings.Builder, table bookdocx.ReaderTable, context 
 			for _, cell := range row.Cells {
 				out.WriteString("<td>")
 				for _, p := range cell {
+					if strings.TrimSpace(parentBook2Runs(p.Runs)) == "" {
+						continue
+					}
 					out.WriteString("<p" + readerSlotAttributes(p.SourceSlot, "fixed") + ">" + readerRuns(p.Paragraph) + "</p>")
 				}
 				out.WriteString("</td>")
@@ -789,6 +877,9 @@ func readerFixedTable(out *strings.Builder, table bookdocx.ReaderTable, context 
 		out.WriteString("</colgroup><thead>")
 		fmt.Fprintf(out, `<tr class="reader-fixed-caption"><td colspan="%d">`, len(table.Rows[0].Cells))
 		for i, node := range context {
+			if strings.TrimSpace(parentBook2Runs(node.Paragraph.Runs)) == "" {
+				continue
+			}
 			tag := "p"
 			if i == 0 {
 				tag = "h2"
@@ -848,7 +939,11 @@ func readerContextStart(out *strings.Builder, heading, class string) {
 	fmt.Fprintf(out, `<table class="reader-context %s"><thead><tr><th><h3>%s</h3></th></tr></thead><tbody>`, class, heading)
 }
 
-func readerRow(out *strings.Builder, body string) { out.WriteString("<tr><td>" + body + "</td></tr>") }
+func readerRow(out *strings.Builder, body string) {
+	if strings.TrimSpace(body) != "" {
+		out.WriteString("<tr><td>" + body + "</td></tr>")
+	}
+}
 
 type readerBlockContext struct {
 	language     string
@@ -866,6 +961,14 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 	}
 	for i := 0; i < len(blocks); i++ {
 		b := blocks[i]
+		if b.DisplayOmitted() || b.Source == "" && b.Role == "" && b.Paragraph != nil && !b.HasDisplayContent() {
+			continue
+		}
+		if code == "B1-10" && b.Paragraph != nil && i+1 < len(blocks) && blocks[i+1].Image != nil && strings.HasPrefix(blocks[i+1].Source, "who-chart/") {
+			readerRow(out, `<div class="reader-short-record"><p>`+readerRuns(*b.Paragraph)+readerOccurrenceMarker(b.RecipeOccurrences)+`</p>`+readerImage(*blocks[i+1].Image)+`</div>`)
+			i++
+			continue
+		}
 		if strings.HasPrefix(b.Source, book1FixedDailyPrefix) {
 			if book1FixedDailyHeading(b) && i+1 < len(blocks) && blocks[i+1].Table != nil && strings.HasPrefix(blocks[i+1].Source, book1FixedDailyPrefix) {
 				readerFixedDailyBlock(out, blocks[i+1], *b.Paragraph)
@@ -948,15 +1051,26 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 		}
 		if kind := readerRecordKind(code, b.Table); kind != "" {
 			rows := append([][]string(nil), b.Table.Rows...)
+			occurrences := map[int][]bookdocx.RecipeOccurrence{}
+			for row, refs := range b.Table.RecipeOccurrences {
+				occurrences[row] = refs
+			}
 			for i+1 < len(blocks) && kind != "index" && readerRecordKind(code, blocks[i+1].Table) == kind {
 				i++
+				for row, refs := range blocks[i].Table.RecipeOccurrences {
+					occurrences[len(rows)+row] = refs
+				}
 				rows = append(rows, blocks[i].Table.Rows...)
 			}
 			headers := readerRecordLabels(context.language, kind)
 			if kind == "index" {
 				headers, rows = rows[0], rows[1:]
+				occurrences = map[int][]bookdocx.RecipeOccurrence{}
+				for row, refs := range b.Table.RecipeOccurrences {
+					occurrences[row-1] = refs
+				}
 			}
-			readerRow(out, readerRecordTable(kind, headers, rows))
+			readerRow(out, readerRecordTable(kind, headers, rows, occurrences))
 			continue
 		}
 		if code == "B1-50" && b.Paragraph != nil && i+1 < len(blocks) && blocks[i+1].Table != nil {
@@ -965,36 +1079,35 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 				var situation strings.Builder
 				readerContextStart(&situation, readerRuns(*b.Paragraph), "illness reader-situation")
 				row := t.Rows[0]
+				var fields [][]string
 				for j, key := range []string{"illness_action", "illness_monitor"} {
-					readerRow(&situation, `<p class="reader-label">`+html.EscapeString(copy[key])+`</p><p>`+html.EscapeString(row[j])+`</p>`)
+					fields = append(fields, []string{copy[key], row[j]})
 				}
-				readerRow(&situation, `<div class="callout warning"><h3>`+html.EscapeString(copy["illness_warning"])+`</h3><p>`+html.EscapeString(row[2])+`</p></div>`)
-				readerRow(&situation, `<p class="domain-limit">`+html.EscapeString(row[3])+`</p>`)
+				if table := readerFieldTable(bookdocx.Table{KeyValue: true, Rows: fields}, ""); table != "" {
+					readerRow(&situation, table)
+				}
+				if displayText(row[2]) != "" {
+					readerRow(&situation, `<div class="callout warning"><h3>`+html.EscapeString(copy["illness_warning"])+`</h3><p>`+html.EscapeString(row[2])+`</p></div>`)
+				}
+				if displayText(row[3]) != "" {
+					readerRow(&situation, `<p class="domain-limit">`+html.EscapeString(row[3])+`</p>`)
+				}
 				situation.WriteString("</tbody></table>")
 				readerRow(out, situation.String())
 				i++
 				continue
 			}
 		}
-		if b.Paragraph != nil {
-			readerRow(out, "<p>"+readerRuns(*b.Paragraph)+"</p>")
+		if b.Paragraph != nil && strings.TrimSpace(parentBook2Runs(b.Paragraph.Runs)) != "" {
+			paragraph := "<p>" + readerRuns(*b.Paragraph) + readerOccurrenceMarker(b.RecipeOccurrences) + "</p>"
+			if b.Source == fixedGuidancePrefix+"D316" || b.Source == fixedGuidancePrefix+"D318" || b.Source == fixedGuidancePrefix+"D321" || b.Source == fixedGuidancePrefix+"D323" {
+				out.WriteString(`<tr class="reader-source-heading"><td>` + paragraph + `</td></tr>`)
+			} else {
+				readerRow(out, paragraph)
+			}
 		}
 		if b.Image != nil {
-			img := b.Image
-			// Fill has already validated these bytes and dimensions.
-			mime := img.MIMEType
-			if mime == "" {
-				mime = http.DetectContentType(img.Data)
-			}
-			uri := "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(img.Data)
-			limits := ""
-			if img.WidthTwips > 0 {
-				limits += fmt.Sprintf("max-width:min(100%%,%.2fpt);", float64(img.WidthTwips)/20)
-			}
-			if img.HeightTwips > 0 {
-				limits += fmt.Sprintf("max-height:min(180mm,%.2fpt);", float64(img.HeightTwips)/20)
-			}
-			readerRow(out, fmt.Sprintf(`<figure class="reader-upload"><img src="%s" alt="%s" style="%s"></figure>`, html.EscapeString(uri), html.EscapeString(img.Alt), limits))
+			readerRow(out, readerImage(*b.Image))
 		}
 		if b.Table != nil {
 			table := *b.Table
@@ -1008,13 +1121,34 @@ func readerBlocks(out *strings.Builder, blocks []bookdocx.Block, code string, co
 					}
 				}
 			}
-			if comparison, ok := readerStageComparison(table, code); ok {
+			if strings.HasPrefix(b.Source, calculatedGrowthSource) && table.Header && len(table.Rows) > 1 {
+				for rowIndex, row := range table.Rows[1:] {
+					readerRow(out, `<div class="reader-short-record">`+readerDetailedRecord(table.Rows[0], row, tableRecipeOccurrences(table.RecipeOccurrences, rowIndex+1))+`</div>`)
+				}
+			} else if comparison, ok := readerStageComparison(table, code); ok {
 				readerRow(out, comparison)
 			} else {
 				readerRow(out, readerTable(table))
 			}
 		}
 	}
+}
+
+func readerImage(img bookdocx.Image) string {
+	// Fill has already validated these bytes and dimensions.
+	mime := img.MIMEType
+	if mime == "" {
+		mime = http.DetectContentType(img.Data)
+	}
+	uri := "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(img.Data)
+	limits := ""
+	if img.WidthTwips > 0 {
+		limits += fmt.Sprintf("max-width:min(100%%,%.2fpt);", float64(img.WidthTwips)/20)
+	}
+	if img.HeightTwips > 0 {
+		limits += fmt.Sprintf("max-height:min(180mm,%.2fpt);", float64(img.HeightTwips)/20)
+	}
+	return fmt.Sprintf(`<figure class="reader-upload"><img src="%s" alt="%s" style="%s"></figure>`, html.EscapeString(uri), html.EscapeString(img.Alt), limits)
 }
 
 func readerStageComparison(table bookdocx.Table, code string) (string, bool) {
@@ -1112,16 +1246,20 @@ func readerRecordLabels(language, kind string) []string {
 	return labels["en"][kind]
 }
 
-func readerRecordTable(kind string, headers []string, rows [][]string) string {
+func readerRecordTable(kind string, headers []string, rows [][]string, references ...map[int][]bookdocx.RecipeOccurrence) string {
 	var out strings.Builder
+	var occurrences map[int][]bookdocx.RecipeOccurrence
+	if len(references) > 0 {
+		occurrences = references[0]
+	}
 	if kind == "citation" {
-		for _, row := range rows {
-			out.WriteString(readerDetailedRecord(headers, row))
+		for rowIndex, row := range rows {
+			out.WriteString(readerDetailedRecord(headers, row, tableRecipeOccurrences(occurrences, rowIndex)))
 		}
 		return out.String()
 	}
 	open := false
-	for _, row := range rows {
+	for rowIndex, row := range rows {
 		characters := 0
 		longCell := false
 		for _, cell := range row {
@@ -1134,7 +1272,7 @@ func readerRecordTable(kind string, headers []string, rows [][]string) string {
 				out.WriteString("</tbody></table>")
 				open = false
 			}
-			out.WriteString(readerDetailedRecord(headers, row))
+			out.WriteString(readerDetailedRecord(headers, row, tableRecipeOccurrences(occurrences, rowIndex)))
 			continue
 		}
 		if !open {
@@ -1148,7 +1286,7 @@ func readerRecordTable(kind string, headers []string, rows [][]string) string {
 		out.WriteString("<tr>")
 		for i, cell := range row {
 			if i == 0 {
-				fmt.Fprintf(&out, `<th scope="row">%s</th>`, html.EscapeString(cell))
+				fmt.Fprintf(&out, `<th scope="row">%s%s</th>`, html.EscapeString(cell), tableRecipeOccurrences(occurrences, rowIndex))
 			} else {
 				fmt.Fprintf(&out, "<td>%s</td>", html.EscapeString(cell))
 			}
@@ -1161,28 +1299,40 @@ func readerRecordTable(kind string, headers []string, rows [][]string) string {
 	return out.String()
 }
 
-func readerDetailedRecord(headers, row []string) string {
+func readerDetailedRecord(headers, row []string, references ...string) string {
 	var out strings.Builder
 	identity := html.EscapeString(headers[0]) + ": " + html.EscapeString(row[0])
+	marker := ""
+	if len(references) > 0 {
+		marker = references[0]
+	}
 	open := false
 	for i := 1; i < len(row); i++ {
+		if strings.TrimSpace(row[i]) == "" {
+			continue
+		}
 		if readerLongField(row[i]) {
 			if open {
 				out.WriteString("</tbody></table>")
 				open = false
 			}
 			// A split body row cannot repeat its row label; the field needs its own header.
-			fmt.Fprintf(&out, `<table class="reader-compact reader-field-value"><thead><tr><th scope="col">%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, identity, html.EscapeString(headers[i]), html.EscapeString(row[i]))
+			fmt.Fprintf(&out, `<table class="reader-compact reader-field-value"><thead><tr><th scope="col">%s%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, identity, marker, html.EscapeString(headers[i]), html.EscapeString(row[i]))
+			marker = ""
 			continue
 		}
 		if !open {
-			fmt.Fprintf(&out, `<table class="reader-compact reader-details"><colgroup><col style="width:24%%"><col style="width:76%%"></colgroup><thead><tr><th colspan="2" scope="colgroup">%s</th></tr></thead><tbody>`, identity)
+			fmt.Fprintf(&out, `<table class="reader-compact reader-details"><colgroup><col style="width:24%%"><col style="width:76%%"></colgroup><thead><tr><th colspan="2" scope="colgroup">%s%s</th></tr></thead><tbody>`, identity, marker)
+			marker = ""
 			open = true
 		}
 		fmt.Fprintf(&out, `<tr><th scope="row">%s</th><td>%s</td></tr>`, html.EscapeString(headers[i]), html.EscapeString(row[i]))
 	}
 	if open {
 		out.WriteString("</tbody></table>")
+	}
+	if out.Len() == 0 && strings.TrimSpace(row[0]) != "" {
+		return readerFieldTable(bookdocx.Table{KeyValue: true, Rows: [][]string{{headers[0], row[0]}}}, "") + marker
 	}
 	return out.String()
 }
@@ -1253,6 +1403,9 @@ func readerProvenance(out *strings.Builder, blocks []bookdocx.Block, context rea
 }
 
 func readerTable(t bookdocx.Table) string {
+	if t.KeyValue {
+		return readerFieldTable(t, "")
+	}
 	if t.Writable && t.Header {
 		return readerWritingTable(t)
 	}
@@ -1271,6 +1424,12 @@ func readerTable(t bookdocx.Table) string {
 		}
 	}
 	if stacked && !t.Writable {
+		if t.Header {
+			for rowIndex, row := range t.Rows[1:] {
+				out.WriteString(readerDetailedRecord(t.Rows[0], row, tableRecipeOccurrences(t.RecipeOccurrences, rowIndex+1)))
+			}
+			return out.String()
+		}
 		out.WriteString(`<div class="reader-records">`)
 		for i, row := range t.Rows {
 			class := "reader-record"
@@ -1286,7 +1445,11 @@ func readerTable(t bookdocx.Table) string {
 				if i > 0 && t.Header {
 					out.WriteString(`<p class="reader-label">` + html.EscapeString(t.Rows[0][j]) + `</p>`)
 				}
-				out.WriteString("<p>" + html.EscapeString(cell) + "</p>")
+				marker := ""
+				if j == 0 {
+					marker = tableRecipeOccurrences(t.RecipeOccurrences, i)
+				}
+				out.WriteString("<p>" + html.EscapeString(cell) + marker + "</p>")
 			}
 			out.WriteString("</div>")
 		}
@@ -1310,12 +1473,19 @@ func readerTable(t bookdocx.Table) string {
 			if i == 0 && t.Header {
 				tag = "th"
 			}
-			for _, cell := range row {
+			for column, cell := range row {
 				content := html.EscapeString(cell)
 				if t.Writable && cell == "" && tag == "td" {
 					content = `<span class="write-line"></span>`
 				}
-				fmt.Fprintf(&out, "<%s>%s</%s>", tag, content, tag)
+				if column == 0 {
+					content += tableRecipeOccurrences(t.RecipeOccurrences, i)
+				}
+				if tag == "th" {
+					fmt.Fprintf(&out, `<th scope="col">%s</th>`, content)
+				} else {
+					fmt.Fprintf(&out, "<td>%s</td>", content)
+				}
 			}
 			out.WriteString("</tr>")
 			if i == 0 && t.Header {
@@ -1330,6 +1500,7 @@ func readerTable(t bookdocx.Table) string {
 func readerWritingTable(t bookdocx.Table, headings ...bookdocx.Paragraph) string {
 	var out strings.Builder
 	var short [][]string
+	var shortIndices []int
 	flush := func() {
 		if len(short) == 0 {
 			return
@@ -1358,15 +1529,20 @@ func readerWritingTable(t bookdocx.Table, headings ...bookdocx.Paragraph) string
 			fmt.Fprintf(&out, `<th scope="col">%s</th>`, html.EscapeString(label))
 		}
 		out.WriteString(`</tr></thead><tbody>`)
-		for _, row := range short {
+		for rowIndex, row := range short {
 			out.WriteString(`<tr>`)
-			for _, value := range row {
-				fmt.Fprintf(&out, `<td>%s</td>`, readerWritingValue(value))
+			for column, value := range row {
+				marker := ""
+				if column == 0 {
+					marker = tableRecipeOccurrences(t.RecipeOccurrences, shortIndices[rowIndex])
+				}
+				fmt.Fprintf(&out, `<td>%s%s</td>`, readerWritingValue(value), marker)
 			}
 			out.WriteString(`</tr>`)
 		}
 		out.WriteString(`</tbody></table>`)
 		short = nil
+		shortIndices = nil
 	}
 	for i, row := range t.Rows[1:] {
 		long := false
@@ -1375,6 +1551,7 @@ func readerWritingTable(t bookdocx.Table, headings ...bookdocx.Paragraph) string
 		}
 		if !long {
 			short = append(short, row)
+			shortIndices = append(shortIndices, i+1)
 			continue
 		}
 		flush()
@@ -1387,7 +1564,11 @@ func readerWritingTable(t bookdocx.Table, headings ...bookdocx.Paragraph) string
 			for _, heading := range headings {
 				out.WriteString(`<tr><th class="reader-writing-heading" scope="col">` + readerRuns(heading) + `</th></tr>`)
 			}
-			fmt.Fprintf(&out, `<tr><th>%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, html.EscapeString(identity), html.EscapeString(t.Rows[0][j]), readerWritingValue(value))
+			marker := ""
+			if j == 0 {
+				marker = tableRecipeOccurrences(t.RecipeOccurrences, i+1)
+			}
+			fmt.Fprintf(&out, `<tr><th>%s%s</th></tr><tr><th scope="col">%s</th></tr></thead><tbody><tr class="reader-long-field"><td>%s</td></tr></tbody></table>`, html.EscapeString(identity), marker, html.EscapeString(t.Rows[0][j]), readerWritingValue(value))
 		}
 	}
 	flush()

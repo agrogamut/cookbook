@@ -33,6 +33,16 @@ func nativeTable(rows ...[]string) bookdocx.Block {
 	return bookdocx.Block{Table: &bookdocx.Table{Rows: rows}}
 }
 
+func nativeClinicalTable(rows ...[]string) bookdocx.Block {
+	block := nativeTable(rows...)
+	block.Table.Header = true
+	return block
+}
+
+func nativeFields(rows ...[]string) bookdocx.Block {
+	return bookdocx.Block{Table: &bookdocx.Table{Rows: rows, KeyValue: true}}
+}
+
 func nativeSourceLanguage(b Book2) (Book2, map[string]*casesource.Locale) {
 	locales := map[string]*casesource.Locale{}
 	if b.Metadata.Language != "bn" {
@@ -90,15 +100,19 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		key := fmt.Sprintf("B%d-%02d", book, module)
 		n.Books[book-1].Modules[key] = bookdocx.Module{Gap: reason}
 	}
-	partial := func(book, module int, reason string) {
+	partial := func(book, module int, reason string, scope ...string) {
 		key := fmt.Sprintf("B%d-%02d", book, module)
 		m := n.Books[book-1].Modules[key]
 		if m.Gap != "" {
 			n.Omissions[book-1] = append(n.Omissions[book-1], key+": "+m.Gap)
-			m.Blocks = append(m.Blocks, nativeText(m.Gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock(key, m.Gap))
 			m.Gap = ""
 		}
-		m.Blocks = append(m.Blocks, nativeText(reason))
+		if len(scope) > 0 {
+			m.Blocks = append(m.Blocks, nativeAbsentScope(key, reason, scope[0])...)
+		} else {
+			m.Blocks = append(m.Blocks, nativeGapBlocks(key, reason)...)
+		}
 		n.Books[book-1].Modules[key] = m
 		n.Omissions[book-1] = append(n.Omissions[book-1], key+": "+reason)
 	}
@@ -130,7 +144,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 			put(1, module, blocks...)
 		}
 	}
-	identity := nativeTable([]string{"Name", s.DisplayName}, []string{"Date of birth", set.Book1.Child.DateOfBirth}, []string{"Age in completed months", strconv.Itoa(set.Book1.Child.AgeMonths)}, []string{"Recorded language", s.LanguageID}, []string{"Region", s.RegionCulture}, []string{"Generated", set.AsOf.UTC().Format("2006-01-02")})
+	identity := nativeFields([]string{"Name", s.DisplayName}, []string{"Date of birth", set.Book1.Child.DateOfBirth}, []string{"Age in completed months", strconv.Itoa(set.Book1.Child.AgeMonths)}, []string{"Recorded language", s.LanguageID}, []string{"Region", s.RegionCulture}, []string{"Generated", set.AsOf.UTC().Format("2006-01-02")})
 	put(1, 1, identity)
 	put(2, 1, identity)
 	put(1, 2, nativeText(s.DisplayName), nativeText(strings.Join(set.Book1.Letter.Body, "\n\n")))
@@ -143,9 +157,10 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		clinical = append(clinical, []string{c.TriggerField, c.FlagValue, c.Class})
 	}
 	if len(clinical) > 1 {
-		put(1, 5, nativeTable(clinical...))
-		put(1, 52, nativeTable(clinical...))
-		put(1, 60, nativeTable(clinical...))
+		history := nativeClinicalTable(clinical...)
+		put(1, 5, history)
+		put(1, 52, history)
+		put(1, 60, history)
 	} else {
 		gap(1, 5, "No birth or medical history was recorded in this profile.")
 		gap(1, 52, "No chronic-condition or specialist treatment plan was recorded.")
@@ -161,11 +176,11 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		foodRows = append(foodRows, []string{"Vegan declaration", "Yes"})
 	}
 	foodRows = append(foodRows, []string{"Region", s.RegionCulture}, []string{"Cuisine", s.CuisineCode}, []string{"Religious restriction", s.ReligiousRestriction}, []string{"Budget band", s.BudgetBand})
-	food := nativeTable(foodRows...)
+	food := nativeFields(foodRows...)
 	put(1, 6, food)
 	put(2, 2, food)
 	profileModule := n.Books[1].Modules["B2-02"]
-	profileModule.Blocks = append(profileModule.Blocks, nativeTable([]string{"Age at generation", set.Book2.Child.AgeLabel}, []string{"Food practice", set.Book2.Child.FoodPractice}, []string{"Allergy status", set.Book2.Child.AllergyStatus}))
+	profileModule.Blocks = append(profileModule.Blocks, nativeFields([]string{"Age at generation", set.Book2.Child.AgeLabel}, []string{"Food practice", set.Book2.Child.FoodPractice}, []string{"Allergy status", displayAllergyStatus(set.Book2.Child.AllergyStatus)}))
 	for _, warning := range []string{set.Book2.Child.AllergenScreeningWarning, set.Book2.Child.SuspectedAllergenWarning} {
 		if warning != "" {
 			profileModule.Blocks = append(profileModule.Blocks, nativeScreeningWarning(warning)...)
@@ -186,10 +201,13 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	provider(8, "B1-008")
 	partial(1, 8, "No swallowing assessment, aspiration clearance or prescribed IDDSI level is recorded.")
 	provider(9, "B1-003")
-	gap(1, 10, "WHO reference curves and validated percentile calculations are not installed. No chart or calculated z-score is produced.")
+	n.nativeCalculatedGrowth(set.Book1)
+	boundSections[calculatedGrowthID] = true
+	n.nativeWHOCharts(s)
 	provider(11, "B1-003")
-	partial(1, 11, "Only recorded measurements, z-scores and interpretations are shown. No new percentile or growth-trend interpretation is calculated.")
-	gap(1, 12, "No child-specific growth target, target date or next-measurement plan was recorded.")
+	partial(1, 11, "Entered scores and interpretations remain recorded values. Derived WHO results appear separately in the growth assessment. No growth-trend interpretation is calculated.")
+	n.nativeRecordedGrowthPlan(s.GrowthPlan)
+	boundSections[recordedGrowthPlanID] = true
 	provider(13, "B1-003")
 	provider(14, "B1-NUTRITION-01")
 	partial(1, 14, "Provider target actions are guidance. No individual calorie or macronutrient prescription is recorded.")
@@ -197,17 +215,20 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	partial(1, 15, "No child-specific micronutrient dose or calculated deficiency is recorded.")
 	provider(16, "B1-005")
 	partial(1, 16, "No individualized daily fluid volume or fibre target is recorded.")
-	put(1, 17, nativeText("Selected recipes retain their source serving grams in Book2's meal entries and B2-05. Household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable."))
+	put(1, 17, nativeGapBlocks("B1-17", "Selected recipes retain their source serving grams in Book 2's recipe cards. Household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable.")...)
 	gap(1, 18, "No measured food-intake record and approved numerical nutrient targets are available for an intake-gap calculation.")
 	var meals []bookdocx.Block
 	for _, section := range set.Book2.MealSections {
+		if len(section.Recipes) == 0 {
+			continue
+		}
 		meals = append(meals, nativeText(section.Title+": "+strconv.Itoa(len(section.Recipes))+" selected recipes."))
 	}
 	put(1, 19, meals...)
 	partial(1, 19, "These are selected meal categories, not a timed daily feeding schedule. No clock times were recorded.")
 	gap(1, 20, "No approved seven-day assignment of these selected recipes to dates or meals was supplied.")
 	gap(1, 21, "No four-week rotation, repetition limits or dated meal assignments were supplied.")
-	put(1, 22, nativeRecipeIndex(set.Book2.MealSections, []string{"School Tiffin"})...)
+	put(1, 22, nativeRecipeIndexAt(set.Book2.MealSections, []string{"School Tiffin"}, "B1-22")...)
 	partial(1, 22, "Travel and festival plans are not recorded; school-tiffin entries appear only when selected from their source meal category.")
 	gap(1, 23, "No child-specific water volume or drinking schedule was recorded.")
 	gap(1, 24, "No approved beverage schedule or beverage-master collection was supplied.")
@@ -255,9 +276,10 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	gap(1, 61, "The supplied fixed FAQ questions have no approved answer master. Answer cells remain blank.")
 	gap(1, 62, "No parent questions or consultation notes were recorded. Writing areas remain blank.")
 	provider(63, "B1-022")
-	partial(1, 63, "Template version v1; generation date "+set.AsOf.UTC().Format("2006-01-02")+". Printed names are not signatures. Human approval fields remain blank.")
-	put(2, 3, index...)
-	gap(2, 4, "Source quantities are in grams. No validated household-measure conversion, cooked-yield or serving-count table was supplied.")
+	partial(1, 63, "Template version v1; generation date "+set.AsOf.UTC().Format("2006-01-02")+". Printed names are not signatures. Human approval fields remain blank.", "Template version v1; generation date "+set.AsOf.UTC().Format("2006-01-02")+". Printed names are not signatures.")
+	put(2, 3, nativeRecipeIndexAt(set.Book2.MealSections, nil, "B2-03")...)
+	put(2, 4, nativeAbsentScope("B2-04", "Source quantities are in grams. No validated household-measure conversion, cooked-yield or serving-count table was supplied.", "Source quantities are in grams.")...)
+	n.Omissions[1] = append(n.Omissions[1], "B2-04: Source quantities are in grams. No validated household-measure conversion, cooked-yield or serving-count table was supplied.")
 	put(2, 5, nativeServing(set.Book2)...)
 	providerSafety := nativeSection(sections["B1-018"])
 	if len(providerSafety) > 0 {
@@ -267,7 +289,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		gap(2, 6, "No applicable provider allergen guide was assembled.")
 	}
 	partial(2, 6, "Source allergen tags are retained per recipe. No validated ingredient-substitution crosswalk was supplied.")
-	put(2, 7, safety...)
+	put(2, 7, nativeSafetyAt(set.Book2, "B2-07")...)
 	put(2, 8, nativeFeedingSafety(set.Book2)...)
 	for _, pair := range []struct {
 		module int
@@ -285,11 +307,21 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 				continue
 			}
 			for _, card := range meal.Recipes {
-				blocks := nativeRecipe(card, meal.Title, 43)
+				owner := fmt.Sprintf("B2-%02d", pair.module)
+				blocks := nativeRecipeAt(card, meal.Title, 43, owner)
 				for module := 44; module <= 48; module++ {
-					section := nativeRecipe(card, meal.Title, module)[1:]
+					section := nativeRecipeAt(card, meal.Title, module, owner)[1:]
 					if len(section) > 0 {
-						section[0].Role = fmt.Sprintf("recipe-section-%d", module)
+						role := fmt.Sprintf("recipe-section-%d", module)
+						if section[0].ProtectedNotice() {
+							var err error
+							section[0], err = bookdocx.WithGeneratedNoticeRole(section[0], role)
+							if err != nil {
+								panic(err)
+							}
+						} else {
+							section[0].Role = role
+						}
 					}
 					blocks = append(blocks, section...)
 				}
@@ -311,21 +343,22 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	for module, target := range map[int]string{23: "growth or energy", 24: "protein", 25: "iron", 26: "calcium or bone", 27: "fibre or bowel", 29: "fever or poor intake", 30: "diarrhoea or vomiting", 31: "constipation"} {
 		gap(2, module, "No explicit selected-recipe category mapping for "+target+" has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.")
 	}
-	put(2, 28, nativeServing(set.Book2)...)
+	put(2, 28, nativeServingAt(set.Book2, "B2-28")...)
 	partial(2, 28, "A source texture is not confirmation of this child's self-feeding or swallowing readiness.")
 	gap(2, 32, "Post-vaccination source cases require previously tolerated foods and a recorded feeding assessment; these prerequisites are not present in the current profile.")
 	var modifications []bookdocx.Block
 	for _, meal := range set.Book2.MealSections {
 		for _, card := range meal.Recipes {
 			if card.ModificationNote != nil {
-				modifications = append(modifications, nativeText(card.RecipeID), nativeText(card.ModificationNote.Text))
+				modifications = append(modifications, recipeOccurrenceBlock(nativeText(card.RecipeID), card), nativeText(card.ModificationNote.Text))
 			}
 		}
 	}
 	if len(modifications) > 0 {
 		put(2, 33, modifications...)
 	} else {
-		gap(2, 33, "No applicable provider-backed recipe modification was assembled. No specialist plan is inferred from source case numbers.")
+		put(2, 33, nativeAbsentScope("B2-33", "No applicable provider-backed recipe modification was assembled. No specialist plan is inferred from source case numbers.", "No specialist plan is inferred from source case numbers.")...)
+		n.Omissions[1] = append(n.Omissions[1], "B2-33: No applicable provider-backed recipe modification was assembled. No specialist plan is inferred from source case numbers.")
 	}
 	gap(2, 34, "No validated allergy-specific ingredient substitutions or replacement quantities were supplied.")
 	for module, subject := range nativeBeverageSubjects() {
@@ -336,7 +369,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	put(2, 45, nativeText("The complete source preparation method and recorded preparation/cooking minutes appear in each meal entry. Steps are not shortened or replaced. Recipe IDs and meal locations are indexed in B2-03."))
 	put(2, 46, nativeText("Each meal entry includes recorded derived nutrition where available, with its formula, ingredient-mass basis and verified coverage. Source case estimates have no verified ingredient crosswalk and retain an explicit nutrition gap. No nutrient values are inferred from ingredient names."))
 	put(2, 47, nativeText("Source safety, age, diet, allergen, clinical and review fields are retained with each complete meal entry. Selection does not turn a source review flag into approval. Unsupported conditional prerequisites exclude affected source recipes before ranking; their precise gaps are reported with this generation."))
-	put(2, 48, nativeText("Each complete meal entry carries its source serving and recipe-specific storage rule when recorded. An absent per-recipe storage rule is identified there; general provider handling guidance is in B2-07."))
+	put(2, 48, nativeAbsentScope("B2-48", "Each complete meal entry carries its source serving and recipe-specific storage rule when recorded. An absent per-recipe storage rule is identified there; general provider handling guidance is in B2-07.", "Each complete meal entry carries its source serving and recipe-specific storage rule when recorded. General provider handling guidance is in B2-07.")...)
 	gap(2, 49, "No validated substitution table or equivalent quantities were supplied for the selected recipes.")
 	gap(2, 50, "No approved seven-day recipe schedule was recorded. The selected-recipe index does not assign days.")
 	gap(2, 51, "No approved four-week recipe rotation or repetition policy was supplied.")
@@ -347,7 +380,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	gap(2, 55, "The supplied fixed FAQ questions have no approved answer master. Answer cells remain blank.")
 	put(2, 56, nativeSources(set.Book2, &n)...)
 	if set.Book1.Metadata.PrescriptionPhoto != nil {
-		partial(1, 60, "The supplied prescription scan follows the template pages as a separately numbered annex in this Book1. Its clinical content is retained as uploaded; the template's prescription and signature blanks remain blank.")
+		partial(1, 60, "The supplied prescription scan follows the template pages as a separately numbered annex in this Book1. Its clinical content is retained as uploaded; the template's prescription and signature blanks remain blank.", "The supplied prescription scan follows the template pages as a separately numbered annex in this Book1. Its clinical content is retained as uploaded.")
 	}
 	additionalSlots := map[string]int{
 		"B1-001": 1, "B1-002": 62, "B1-006": 19, "B1-013": 13,
@@ -368,7 +401,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		key := fmt.Sprintf("B1-%02d", slot)
 		module := n.Books[0].Modules[key]
 		if module.Gap != "" {
-			module.Blocks = append(module.Blocks, nativeText(module.Gap))
+			module.Blocks = append(module.Blocks, nativeGapBlock(key, module.Gap))
 			module.Gap = ""
 		}
 		blocks := nativeSection(sec)
@@ -390,7 +423,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 		key := fmt.Sprintf("B%d-%02d", form.book, form.slot)
 		module := n.Books[form.book-1].Modules[key]
 		if module.Gap != "" {
-			module.Blocks = append(module.Blocks, nativeText(module.Gap))
+			module.Blocks = append(module.Blocks, nativeGapBlock(key, module.Gap))
 			module.Gap = ""
 		}
 		n.nativeOwnBlocks(nativeModulePath(form.book, key), form.blocks, len(module.Blocks), nativeFallbackOwner{Source: "assembled-form", Revision: nativeContentHash(form.blocks), Field: key}, true)
@@ -425,6 +458,7 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 	n.nativeObservationSource()
 	applyNativeRecipeHold(set, &n)
 	n.nativeFixedGuidance(set)
+	n.suppressAbsentModules()
 	n.nativeCaptureBindings(s, set)
 	n.captureInternalReferences()
 	n.nativeBook1SafetyOwnership()
@@ -438,6 +472,10 @@ func NativeBindings(s profile.Stored, set Set) NativeSet {
 }
 
 func nativeRecipeIndex(meals []MealSection, titles []string) []bookdocx.Block {
+	return nativeRecipeIndexAt(meals, titles, "B1-03")
+}
+
+func nativeRecipeIndexAt(meals []MealSection, titles []string, code string) []bookdocx.Block {
 	var blocks []bookdocx.Block
 	for _, meal := range meals {
 		include := titles == nil
@@ -450,19 +488,21 @@ func nativeRecipeIndex(meals []MealSection, titles []string) []bookdocx.Block {
 			continue
 		}
 		for _, r := range meal.Recipes {
-			blocks = append(blocks, nativeText(fmt.Sprintf("%s | %d. %s | %s | %s", r.RecipeID, r.Number, r.Title, meal.Title, r.Serving)))
+			blocks = append(blocks, recipeOccurrenceBlock(nativeText(strings.Join(displayTexts([]string{r.RecipeID, fmt.Sprintf("%d. %s", r.Number, r.Title), meal.Title, r.Serving}), " | ")), r))
 		}
 	}
 	if len(blocks) == 0 {
-		return []bookdocx.Block{nativeText("No eligible recipe was selected in this meal category for this child.")}
+		return []bookdocx.Block{nativeAbsentText(code, "No eligible recipe was selected in this meal category for this child.")}
 	}
 	return blocks
 }
 
 func nativeSection(s Section) []bookdocx.Block {
 	s = parentSectionContext(s)
+	var visible bool
+	s, visible = compactSection(s)
 	var b []bookdocx.Block
-	if s.BlockID == "" {
+	if s.BlockID == "" || !visible {
 		return b
 	}
 	b = append(b, nativeText(s.BlockID+": "+s.Title))
@@ -507,13 +547,18 @@ func nativeSection(s Section) []bookdocx.Block {
 	if s.Stage != nil && s.Stage.Current != nil {
 		r := s.Stage.Current
 		heading := nativeText(r.StageCode + ": " + r.StageName)
-		table := nativeTable([]string{"Milk", r.MilkContext}, []string{"Food", r.ComplementaryFood}, []string{"Texture", r.TextureMinimum}, []string{"Progression", r.TextureProgression}, []string{"Self-feeding", r.SelfFeeding}, []string{"Responsive feeding", r.ResponsiveFeeding}, []string{"Quantity rule", r.QuantityRule}, []string{"Safety", r.HardExclusion}, []string{"Source status", r.ReviewStatus})
+		table := nativeFields([]string{"Milk", r.MilkContext}, []string{"Food", r.ComplementaryFood}, []string{"Texture", r.TextureMinimum}, []string{"Progression", r.TextureProgression}, []string{"Self-feeding", r.SelfFeeding}, []string{"Responsive feeding", r.ResponsiveFeeding}, []string{"Quantity rule", r.QuantityRule}, []string{"Safety", r.HardExclusion}, []string{"Source status", r.ReviewStatus})
 		heading.Role, table.Role = "stage-heading", "stage-table"
 		stageBlocks := append([]bookdocx.Block{heading, table}, nativeStageDetails(s)...)
 		b = append(b, nativeHeldStage(s, stageBlocks)...)
 	}
 	if s.Safety != nil {
-		b = append(b, nativeText("Confirmed: "+strings.Join(s.Safety.Confirmed, ", ")), nativeText("Suspected: "+strings.Join(s.Safety.Suspected, ", ")))
+		if confirmed := displayTexts(s.Safety.Confirmed); len(confirmed) > 0 {
+			b = append(b, nativeText("Confirmed: "+strings.Join(confirmed, ", ")))
+		}
+		if suspected := displayTexts(s.Safety.Suspected); len(suspected) > 0 {
+			b = append(b, nativeText("Suspected: "+strings.Join(suspected, ", ")))
+		}
 		for _, r := range s.Safety.Rules {
 			b = append(b, nativeTable([]string{r.Label, r.Reference, r.Note}))
 		}
@@ -526,15 +571,28 @@ func nativeSection(s Section) []bookdocx.Block {
 	}
 	for _, r := range s.Refs {
 		b = append(b, nativeTable([]string{r.SourceID, r.Authority, r.Reference, r.URL, r.Limitation, r.Status}))
-		if r.Topic != "" || r.HowUsed != "" {
-			b = append(b, nativeText(r.SourceID), nativeTable([]string{"Topic", r.Topic}, []string{"How it is used", r.HowUsed}))
+		if displayText(r.Topic) != "" || displayText(r.HowUsed) != "" {
+			b = append(b, nativeText(r.SourceID), nativeFields([]string{"Topic", r.Topic}, []string{"How it is used", r.HowUsed}))
 		}
 	}
 	for _, t := range s.Trackers {
 		b = append(b, nativeTracker(t)...)
 	}
 	for _, chapter := range s.RecipeLinkIndex {
-		b = append(b, nativeTable([]string{fmt.Sprintf("%02d %s", chapter.ChapterNumber, chapter.Title), fmt.Sprintf("Recipes %d-%d (%d)", chapter.FirstRecipeNumber, chapter.LastRecipeNumber, chapter.RecipeCount), strings.Join(chapter.RecipeIDs, ", ")}))
+		table := nativeTable([]string{fmt.Sprintf("%02d %s", chapter.ChapterNumber, chapter.Title), fmt.Sprintf("Recipes %d-%d (%d)", chapter.FirstRecipeNumber, chapter.LastRecipeNumber, chapter.RecipeCount), strings.Join(chapter.RecipeIDs, ", ")})
+		var occurrences []bookdocx.RecipeOccurrence
+		for _, ref := range chapter.References {
+			occurrences = append(occurrences, referenceOccurrence(ref))
+		}
+		if len(occurrences) != len(chapter.RecipeIDs) {
+			for _, id := range chapter.RecipeIDs {
+				occurrences = append(occurrences, missingRecipeOccurrence(id))
+			}
+		}
+		if len(occurrences) > 0 {
+			table.Table.RecipeOccurrences = map[int][]bookdocx.RecipeOccurrence{0: occurrences}
+		}
+		b = append(b, table)
 	}
 	if s.Callout != nil {
 		b = append(b, nativeText(s.Callout.Heading), nativeText(s.Callout.Body))
@@ -551,6 +609,10 @@ func nativeSection(s Section) []bookdocx.Block {
 }
 
 func nativeSafety(b Book2) []bookdocx.Block {
+	return nativeSafetyAt(b, "B1-57")
+}
+
+func nativeSafetyAt(b Book2, code string) []bookdocx.Block {
 	out := []bookdocx.Block{
 		nativeText("Food-safety practice behind every recipe in this book, drawn from the provider's own safety standard operating procedures. Most of the rules below trace to two named public-health frameworks: the World Health Organization's \"Five Keys to Food Safety\" (keep clean, separate raw and cooked, cook thoroughly, keep food at safe temperatures, use safe water and raw materials), and CDC food-safety guidance for preparing food for young children."),
 		nativeText("The general practice behind these rules"),
@@ -566,35 +628,58 @@ func nativeSafety(b Book2) []bookdocx.Block {
 		out[len(out)-1].Role = "safety-record"
 	}
 	if len(b.SafetySOP) == 0 {
-		out = append(out, nativeText("No applicable food-safety SOP was assembled from the provider corpus."))
+		out = append(out, nativeAbsentText(code, "No applicable food-safety SOP was assembled from the provider corpus."))
 	}
 	return out
 }
 
 func nativeServing(b Book2) []bookdocx.Block {
+	return nativeServingAt(b, "B2-05")
+}
+
+func nativeServingAt(b Book2, code string) []bookdocx.Block {
 	var blocks []bookdocx.Block
+	hasValues := false
 	for _, m := range b.MealSections {
 		for _, r := range m.Recipes {
 			texture := ""
 			if r.TextureServing != nil {
 				texture = *r.TextureServing
 			}
-			blocks = append(blocks, nativeText(r.RecipeID+": "+r.Serving+"; source texture: "+texture))
+			values := displayTexts([]string{r.Serving, displayLabel("source texture: ", texture)})
+			text := r.RecipeID
+			if len(values) > 0 {
+				hasValues = true
+				text += ": " + strings.Join(values, "; ")
+			}
+			blocks = append(blocks, recipeOccurrenceBlock(nativeText(text), r))
 		}
 	}
-	if len(blocks) == 0 {
-		blocks = append(blocks, nativeText("No eligible recipe serving or texture was selected for this child."))
+	if !hasValues {
+		blocks = append(blocks, nativeAbsentText(code, "No eligible recipe serving or texture was selected for this child."))
 	}
 	return blocks
 }
 
 func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
+	return nativeRecipeAt(r, meal, module, fmt.Sprintf("B2-%02d", module))
+}
+
+func nativeRecipeAt(r RecipeCard, meal string, module int, code string) []bookdocx.Block {
+	_, sourceKey := recipeIdentity(r)
+	owner := bookdocx.NoticeOwner{Module: code, EntryID: r.RecipeID, SourceKey: sourceKey}
+	notice := func(text string) []bookdocx.Block {
+		if sourceKey == "" {
+			return []bookdocx.Block{nativeText(text)}
+		}
+		return nativeNoticeBlocks(owner, "", text)
+	}
 	b := []bookdocx.Block{nativeText(fmt.Sprintf("%d. %s [%s]", r.Number, r.Title, r.RecipeID))}
 	switch module {
 	case 43:
-		b = append(b, nativeText("Meal: "+meal+"; region: "+r.RegionCulture), nativeText("Source: "+r.Source), nativeText("Source review status: "+r.ReviewStatus), nativeText("Immutable revision and source locator: B2-56, "+r.RecipeID))
+		b = append(b, nativeText(strings.Join(displayTexts([]string{displayLabel("Meal: ", meal), displayLabel("region: ", r.RegionCulture)}), "; ")), nativeLabeledText("Source: ", r.Source), nativeLabeledText("Source review status: ", r.ReviewStatus), nativeText("Immutable revision and source locator: B2-56, "+r.RecipeID))
 		for _, meta := range r.Meta {
-			b = append(b, nativeTable([]string{meta.Label, meta.Value}))
+			b = append(b, nativeFields([]string{meta.Label, meta.Value}))
 		}
 	case 44:
 		for i, v := range r.Ingredients {
@@ -612,7 +697,10 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 			}
 			b = append(b, block)
 		}
-		b = append(b, nativeText("Source serving: "+r.Serving), nativeText("Cooked yield and household measures are not recorded."))
+		if strings.TrimSpace(r.Serving) != "" {
+			b = append(b, nativeText("Source serving: "+r.Serving))
+		}
+		b = append(b, notice("Cooked yield and household measures are not recorded.")...)
 	case 45:
 		for _, step := range r.MethodSteps {
 			b = append(b, nativeText(step))
@@ -624,46 +712,46 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 			b = append(b, nativeText("Cooking minutes: "+strconv.Itoa(*r.CookTimeMinutes)))
 		}
 	case 46:
-		if gap := r.SourceFields["Nutrient_Gap"]; gap != "" {
+		if gap := r.SourceFields["Nutrient_Gap"]; displayText(gap) != "" {
 			b = append(b, nativeText("Nutrient_Gap: "+gap))
 		}
 		if r.Nutrition == nil {
-			b = append(b, nativeText("Verified recipe nutrition is unavailable. Source estimates have no validated ingredient equivalence and are not presented as verified nutrition."))
+			b = append(b, notice("Verified recipe nutrition is unavailable. Source estimates have no validated ingredient equivalence and are not presented as verified nutrition.")...)
 		} else {
 			n := r.Nutrition
-			b = append(b, nativeTable([]string{"Energy kcal", n.EnergyKcal}, []string{"Protein g", n.ProteinG}, []string{"Iron mg", n.IronMg}, []string{"Calcium mg", n.CalciumMg}, []string{"Ingredient mass basis", n.BasisG}, []string{"Verified ingredient mass coverage", strconv.FormatFloat(n.Coverage, 'f', -1, 64)}, []string{"Derived formula", n.Formula}))
+			b = append(b, nativeFields([]string{"Energy kcal", n.EnergyKcal}, []string{"Protein g", n.ProteinG}, []string{"Iron mg", n.IronMg}, []string{"Calcium mg", n.CalciumMg}, []string{"Ingredient mass basis", n.BasisG}, []string{"Verified ingredient mass coverage", strconv.FormatFloat(n.Coverage, 'f', -1, 64)}, []string{"Derived formula", n.Formula}))
 			coverage := n.CoveragePct
 			if n.FullyVerified {
 				coverage = 100
 			}
-			b = append(b, nativeTable([]string{"IFCT-verified by mass", strconv.Itoa(coverage) + "%"}))
+			b = append(b, nativeFields([]string{"IFCT-verified by mass", strconv.Itoa(coverage) + "%"}))
 		}
 	case 47:
-		b = append(b, nativeText(r.Safety), nativeText("Source review status: "+r.ReviewStatus))
-		if r.ModificationNote != nil {
+		b = append(b, nativeText(r.Safety), nativeLabeledText("Source review status: ", r.ReviewStatus))
+		if r.ModificationNote != nil && displayText(r.ModificationNote.Text) != "" {
 			b = append(b, nativeText("Feeding note"), nativeText(r.ModificationNote.Text))
 		}
-		if len(r.SelectionReasons) > 0 {
+		if reasons := displayTexts(r.SelectionReasons); len(reasons) > 0 {
 			heading := nativeText("Chosen because")
 			heading.Role = "recipe-reason-heading"
 			b = append(b, heading)
-			for _, reason := range r.SelectionReasons {
+			for _, reason := range reasons {
 				b = append(b, nativeText(reason))
 			}
 		}
-		if len(r.NutritionTags) > 0 {
+		if tags := displayTexts(r.NutritionTags); len(tags) > 0 {
 			heading := nativeText("Source recipe information")
 			heading.Role = "recipe-reason-heading"
 			b = append(b, heading)
-			for _, tag := range r.NutritionTags {
+			for _, tag := range tags {
 				b = append(b, nativeText(tag))
 			}
 		}
 		if r.SourcePolicy != nil {
-			b = append(b, nativeText("Ingredient-backed allergen codes: "+strings.Join(r.SourcePolicy.AllergenCodes, "; ")), nativeText("Derived source contract: "+r.SourcePolicy.Version+"; provenance in B2-56."))
+			b = append(b, nativeLabeledText("Ingredient-backed allergen codes: ", strings.Join(displayTexts(r.SourcePolicy.AllergenCodes), "; ")), nativeText("Derived source contract: "+r.SourcePolicy.Version+"; provenance in B2-56."))
 		}
 		for _, key := range []string{"Min_Age_Months", "Max_Age_Months", "Diet_Type", "Allergen_Tags", "Clinical_Tag", "Growth_Target", "Texture", "Book1_Use", "Book2_Use", "AI_Adaptation_Rule"} {
-			if v := r.SourceFields[key]; v != "" {
+			if v := r.SourceFields[key]; displayText(v) != "" {
 				if key == "Book2_Use" && r.SourceRevision != nil {
 					source := casesource.Recipe{CandidateID: r.SourceCandidateID, Citation: *r.SourceRevision, Fields: r.SourceFields}
 					v = source.PresentationText(key, "en", v)
@@ -672,11 +760,13 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 			}
 		}
 	case 48:
-		b = append(b, nativeText("Source serving: "+r.Serving))
-		if r.StorageRule != "" {
+		if strings.TrimSpace(r.Serving) != "" {
+			b = append(b, nativeText("Source serving: "+r.Serving))
+		}
+		if displayText(r.StorageRule) != "" {
 			b = append(b, nativeText(r.StorageRule))
 		} else {
-			b = append(b, nativeText("No recipe-specific storage or reheating rule was recorded; general provider SOPs are listed in B2-07."))
+			b = append(b, notice("No recipe-specific storage or reheating rule was recorded; general provider SOPs are listed in B2-07.")...)
 		}
 		b = append(b, nativeWritingHeading("When you cooked this", nativeWritingTable([]string{"Tried on", "Amount accepted", "Response", "Parent note"}, nil, 2))...)
 	}
@@ -686,8 +776,9 @@ func nativeRecipe(r RecipeCard, meal string, module int) []bookdocx.Block {
 func nativeIngredientIndex(b Book2) []bookdocx.Block {
 	var blocks []bookdocx.Block
 	type occurrenceIndex struct {
-		name, id string
-		refs     []string
+		name, id    string
+		refs        []string
+		occurrences []bookdocx.RecipeOccurrence
 	}
 	index := map[string]*occurrenceIndex{}
 	var keys []string
@@ -704,6 +795,7 @@ func nativeIngredientIndex(b Book2) []bookdocx.Block {
 					keys = append(keys, key)
 				}
 				index[key].refs = append(index[key].refs, fmt.Sprintf("%s (%d)", r.RecipeID, ordinal))
+				index[key].occurrences = append(index[key].occurrences, recipeOccurrence(r))
 			}
 		}
 	}
@@ -711,13 +803,15 @@ func nativeIngredientIndex(b Book2) []bookdocx.Block {
 	for _, key := range keys {
 		entry := index[key]
 		label := entry.name
-		if entry.id != "" || b.Metadata.Language != "en" {
+		if displayText(entry.id) != "" {
 			label += " [" + entry.id + "]"
 		}
-		blocks = append(blocks, nativeText(label+": "+strings.Join(entry.refs, ", ")))
+		block := nativeText(label + ": " + strings.Join(entry.refs, ", "))
+		block.RecipeOccurrences = uniqueRecipeOccurrences(entry.occurrences)
+		blocks = append(blocks, block)
 	}
 	if len(blocks) == 0 {
-		blocks = append(blocks, nativeText("No eligible recipes were selected; the ingredient index is empty."))
+		blocks = append(blocks, nativeAbsentText("B2-54", "No eligible recipes were selected; the ingredient index is empty."))
 	}
 	return blocks
 }
@@ -733,7 +827,7 @@ func nativeSources(b Book2, n *NativeSet) []bookdocx.Block {
 			}
 			seen[r.RecipeID] = true
 			start := len(out)
-			out = append(out, nativeText(r.RecipeID), nativeText("Source: "+r.Source), nativeText("Source review status: "+r.ReviewStatus))
+			out = append(out, nativeText(r.RecipeID), nativeLabeledText("Source: ", r.Source), nativeLabeledText("Source review status: ", r.ReviewStatus))
 			out[start].Role = "provenance-heading"
 			if p := r.SourcePolicy; p != nil {
 				out = append(out, nativeText("Policy contract SHA256: "+p.ContractSHA256))
@@ -757,7 +851,7 @@ func nativeSources(b Book2, n *NativeSet) []bookdocx.Block {
 				}
 				out = append(out, nativeText(fmt.Sprintf("Case %d; %s row %d; workbook %s", c.Case, c.Sheet, c.Row, c.Workbook)))
 			} else {
-				out = append(out, nativeText("Revision: "+r.RecipeVersion))
+				out = append(out, nativeLabeledText("Revision: ", r.RecipeVersion))
 			}
 			keys := make([]string, 0, len(r.SourceFields))
 			for k := range r.SourceFields {
@@ -767,14 +861,14 @@ func nativeSources(b Book2, n *NativeSet) []bookdocx.Block {
 			}
 			sort.Strings(keys)
 			for _, k := range keys {
-				out = append(out, nativeTable([]string{k, r.SourceFields[k]}))
+				out = append(out, nativeFields([]string{k, r.SourceFields[k]}))
 			}
 			original := n.fallback.Cards[r.RecipeID]
 			n.nativeOwnBlocks(nativeModulePath(2, "B2-56"), out[start:], start, nativeCardOwner(original, "source-provenance", 0, nativeObjectHash(original.SourceFields)), false)
 		}
 	}
 	if len(out) == 0 {
-		out = append(out, nativeText("No recipes were selected. No recipe-source approval is implied."))
+		out = append(out, nativeAbsentScope("B2-56", "No recipes were selected. No recipe-source approval is implied.", "No recipe-source approval is implied.")...)
 	}
 	return out
 }

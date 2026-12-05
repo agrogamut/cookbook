@@ -8,7 +8,27 @@ import (
 
 type budget struct {
 	text, blocks, entries, runs, cells int
+	occurrences                        int
 	images                             *imageSet
+}
+
+func (b *budget) recipeOccurrences(refs []RecipeOccurrence) error {
+	b.occurrences += len(refs)
+	if len(refs) > MaxEntries || b.occurrences > MaxRuns {
+		return fmt.Errorf("too many recipe reference occurrences")
+	}
+	for _, ref := range refs {
+		if ref.Number < 0 {
+			return fmt.Errorf("invalid recipe occurrence number")
+		}
+		if err := b.string(ref.SourceKey); err != nil {
+			return err
+		}
+		if err := b.string(ref.RecipeID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (b *budget) string(s string) error {
@@ -33,6 +53,15 @@ func (b *budget) validateBlocks(blocks []Block) error {
 		return fmt.Errorf("too many blocks")
 	}
 	for i, block := range blocks {
+		if block.DisplayOmitted() && (block.Paragraph == nil || block.Role != "" && !strings.HasPrefix(block.Role, "recipe-section-")) {
+			return fmt.Errorf("display omission requires an independent generated paragraph")
+		}
+		if len(block.RecipeOccurrences) > 0 && block.Paragraph == nil {
+			return fmt.Errorf("recipe occurrence requires a paragraph")
+		}
+		if err := b.recipeOccurrences(block.RecipeOccurrences); err != nil {
+			return err
+		}
 		if err := b.string(block.Source); err != nil {
 			return fmt.Errorf("block source: %w", err)
 		}
@@ -142,10 +171,21 @@ func (b *budget) validateBlocks(blocks []Block) error {
 			}
 		}
 		if t := block.Table; t != nil {
+			for row, refs := range t.RecipeOccurrences {
+				if row < 0 || row >= len(t.Rows) || t.Header && row == 0 || len(refs) == 0 {
+					return fmt.Errorf("recipe occurrence requires a data row")
+				}
+				if err := b.recipeOccurrences(refs); err != nil {
+					return err
+				}
+			}
 			if len(t.Rows) == 0 || len(t.Rows) > MaxTableRows {
 				return fmt.Errorf("table requires 1 to %d rows", MaxTableRows)
 			}
 			cols := len(t.Rows[0])
+			if t.KeyValue && (cols != 2 || t.Writable) {
+				return fmt.Errorf("field table requires two non-writable columns")
+			}
 			if len(t.Widths) > 0 {
 				total := 0
 				for _, width := range t.Widths {
@@ -181,6 +221,9 @@ func (b *budget) validateBlocks(blocks []Block) error {
 }
 
 func (b *budget) module(m Module) error {
+	if m.RetainForValidation && !m.Suppressed {
+		return fmt.Errorf("retained validation destination must be suppressed")
+	}
 	if m.Suppressed {
 		if strings.TrimSpace(m.Gap) == "" || len(m.Blocks)+len(m.Entries) != 0 {
 			return fmt.Errorf("suppressed module requires an omission reason and no content")
@@ -256,6 +299,9 @@ func paragraph(p Paragraph, language, pPr string) string {
 func renderBlocks(blocks []Block, language, pPr string, width int, images *imageSet) string {
 	var b strings.Builder
 	for _, block := range blocks {
+		if block.DisplayOmitted() || block.Source == "" && block.Role == "" && block.Paragraph != nil && !block.HasDisplayContent() {
+			continue
+		}
 		if p := block.Paragraph; p != nil {
 			b.WriteString(paragraph(*p, language, pPr))
 			continue
@@ -265,6 +311,10 @@ func renderBlocks(blocks []Block, language, pPr string, width int, images *image
 			continue
 		}
 		t := block.Table
+		rows := t.DisplayRows()
+		if len(rows) == 0 {
+			continue
+		}
 		cols := len(t.Rows[0])
 		colWidth := width / cols
 		// Relative width prevents column collapse when older Writer versions split the outer row.
@@ -273,7 +323,7 @@ func renderBlocks(blocks []Block, language, pPr string, width int, images *image
 			b.WriteString(fmt.Sprintf(`<w:gridCol w:w="%d"/>`, colWidth))
 		}
 		b.WriteString("</w:tblGrid>")
-		for i, row := range t.Rows {
+		for i, row := range rows {
 			// Avoid header-only continuations when Writer splits short nested rows.
 			b.WriteString("<w:tr><w:trPr><w:cantSplit/>")
 			if i == 0 && t.Header {
@@ -283,9 +333,9 @@ func renderBlocks(blocks []Block, language, pPr string, width int, images *image
 				b.WriteString(`<w:trHeight w:val="420" w:hRule="atLeast"/>`)
 			}
 			b.WriteString("</w:trPr>")
-			for _, v := range row {
+			for j, v := range row {
 				b.WriteString(fmt.Sprintf(`<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/></w:tcPr>`, colWidth))
-				b.WriteString(paragraph(Paragraph{Runs: []Run{{Text: v, Bold: i == 0 && t.Header}}}, language, pPr))
+				b.WriteString(paragraph(Paragraph{Runs: []Run{{Text: v, Bold: i == 0 && t.Header || j == 0 && t.KeyValue}}}, language, pPr))
 				b.WriteString("</w:tc>")
 			}
 			b.WriteString("</w:tr>")

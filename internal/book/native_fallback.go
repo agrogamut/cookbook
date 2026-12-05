@@ -29,6 +29,7 @@ const nativeFallbackBuilder = "native-bindings-v1"
 
 type nativeFallbackOwner struct {
 	Source        string `json:"source"`
+	RecipeSource  string `json:"recipe_source,omitempty"`
 	Revision      string `json:"revision"`
 	RecipeID      string `json:"recipe_id,omitempty"`
 	Field         string `json:"field"`
@@ -92,8 +93,9 @@ type nativeFallbackBinding struct {
 }
 
 type nativeFallbackContext struct {
-	Bindings map[string]nativeFallbackBinding
-	Cards    map[string]RecipeCard
+	Bindings    map[string]nativeFallbackBinding
+	Cards       map[string]RecipeCard
+	Occurrences map[bookdocx.RecipeOccurrence]RecipeCard
 }
 
 type nativeCell struct {
@@ -293,6 +295,9 @@ func nativeBlockCells(blocks []bookdocx.Block, prefix string) []nativeCell {
 	for i := range blocks {
 		base := fmt.Sprintf("%s/Blocks/%d", prefix, i)
 		b := &blocks[i]
+		if b.ProtectedNotice() {
+			continue
+		}
 		allowed := map[*string]bool{}
 		for _, p := range nativeTextCells(blocks[i : i+1]) {
 			allowed[p] = true
@@ -324,10 +329,11 @@ func nativeModulePath(book int, key string) string {
 }
 
 func nativeNewContext(s profile.Stored, set Set) *nativeFallbackContext {
-	c := &nativeFallbackContext{Bindings: map[string]nativeFallbackBinding{}, Cards: map[string]RecipeCard{}}
+	c := &nativeFallbackContext{Bindings: map[string]nativeFallbackBinding{}, Cards: map[string]RecipeCard{}, Occurrences: map[bookdocx.RecipeOccurrence]RecipeCard{}}
 	for _, meal := range set.Book2.MealSections {
 		for _, r := range meal.Recipes {
 			c.Cards[r.RecipeID] = r
+			c.Occurrences[recipeOccurrence(r)] = r
 		}
 	}
 	base := nativeModulePath(1, "B1-02")
@@ -395,12 +401,21 @@ func nativeContentHash(blocks []bookdocx.Block) string {
 	content := append([]bookdocx.Block(nil), blocks...)
 	for i := range content {
 		content[i].Role = ""
+		if content[i].Table != nil && content[i].Table.KeyValue {
+			table := *content[i].Table
+			table.KeyValue = false
+			content[i].Table = &table
+		}
 	}
 	return nativeObjectHash(content)
 }
 
 func nativeCardOwner(r RecipeCard, field string, ordinal int, english string) nativeFallbackOwner {
 	o := nativeFallbackOwner{Source: "provider-recipe", Revision: r.RecipeVersion, RecipeID: r.RecipeID, Field: field, Ordinal: ordinal, EnglishSHA256: nativeHash(english)}
+	if r.selectedSnapshot != nil {
+		o.Source, o.RecipeSource = "selected-recipe-snapshot", r.Source
+		_, o.Revision = recipeIdentity(r)
+	}
 	if r.SourceRevision != nil {
 		o.Source = "case-recipe"
 		o.Revision = nativeObjectHash(r.SourceRevision)
@@ -411,11 +426,11 @@ func nativeCardOwner(r RecipeCard, field string, ordinal int, english string) na
 }
 
 func (n *NativeSet) nativeOwnRecipe(key string, entry int, r RecipeCard, meal string) {
-	original := n.fallback.Cards[r.RecipeID]
+	original := n.fallback.Occurrences[recipeOccurrence(r)]
 	prefix := fmt.Sprintf("%s/Entries/%d", nativeModulePath(2, key), entry)
 	offset := 0
 	for part := 43; part <= 48; part++ {
-		blocks := nativeRecipe(r, meal, part)
+		blocks := nativeRecipeAt(r, meal, part, key)
 		if part != 43 {
 			blocks = blocks[1:]
 		}
@@ -486,7 +501,7 @@ func (n *NativeSet) nativeCaptureBindings(_ profile.Stored, set Set) {
 				continue
 			}
 			for _, card := range meal.Recipes {
-				r := n.fallback.Cards[card.RecipeID]
+				r := n.fallback.Occurrences[recipeOccurrence(card)]
 				key := fmt.Sprintf("B%d-%02d", pair.book, pair.module)
 				m := n.Books[pair.book-1].Modules[key]
 				if block < len(m.Blocks) {
@@ -518,7 +533,7 @@ func (n *NativeSet) nativeCaptureBindings(_ profile.Stored, set Set) {
 	}
 }
 
-func (n *NativeSet) nativeOwnIndex(key string, blocks []bookdocx.Block, values [][]string) {
+func (n *NativeSet) nativeOwnIndex(key string, blocks []bookdocx.Block, values [][]string, selected ...[]RecipeCard) {
 	if n.fallback == nil {
 		return
 	}
@@ -529,6 +544,9 @@ func (n *NativeSet) nativeOwnIndex(key string, blocks []bookdocx.Block, values [
 			continue
 		}
 		r, ok := n.fallback.Cards[row[0]]
+		if len(selected) == 1 && i < len(selected[0]) {
+			r, ok = n.fallback.Occurrences[recipeOccurrence(selected[0][i])]
+		}
 		if !ok {
 			continue
 		}
@@ -552,7 +570,7 @@ func (n *NativeSet) nativeOwnIngredientIndex(b Book2) {
 	groups := map[string]*group{}
 	for _, meal := range b.MealSections {
 		for _, card := range meal.Recipes {
-			r := n.fallback.Cards[card.RecipeID]
+			r := n.fallback.Occurrences[recipeOccurrence(card)]
 			for i, v := range card.Ingredients {
 				key := v.SourceID + "\x00" + v.Name
 				if groups[key] == nil {

@@ -55,6 +55,8 @@ func TestNoBookCarriesTheProvisionalBanner(t *testing.T) {
 			var data any
 			if kind == Kind1 {
 				data = Book1{Metadata: meta}
+			} else {
+				data = Book2{Metadata: meta}
 			}
 			if err := RenderHTML(&buf, kind, meta, data); err != nil {
 				t.Fatalf("render: %v", err)
@@ -88,6 +90,7 @@ func TestBengaliConjunctFixtureRendersInTheBengaliDocument(t *testing.T) {
 	data := Book1{
 		Metadata: meta,
 		Sections: []Section{{
+			BlockID:    "LAYOUT-BENGALI",
 			TemplateID: "B1-PROFILE-01",
 			Title:      fixture,
 			Rows:       []Row{{Label: fixture, Note: fixture}},
@@ -134,6 +137,8 @@ func TestEachBookCarriesItsOwnPaletteClass(t *testing.T) {
 			var data any
 			if tc.kind == Kind1 {
 				data = Book1{Metadata: meta}
+			} else {
+				data = Book2{Metadata: meta}
 			}
 			if err := RenderHTML(&buf, tc.kind, meta, data); err != nil {
 				t.Fatalf("render: %v", err)
@@ -237,7 +242,7 @@ func TestUnrecordedValueRendersAsAWritingLine(t *testing.T) {
 			b := Book1{
 				Metadata: Metadata{Language: "en"},
 				Sections: []Section{{
-					TemplateID: "B1-PROFILE-01", Title: "Child profile",
+					BlockID: "LAYOUT-PROFILE-WRITING", TemplateID: "B1-PROFILE-01", Title: "Child profile",
 					Rows: []Row{{Label: "Age", Note: tc.note}, {Label: "Unrelated blank field"}},
 				}},
 			}
@@ -369,12 +374,8 @@ func TestEveryContentKindReachesThePage(t *testing.T) {
 				Referral: "DOMAINREFERRAL", AILimit: "DOMAINLIMIT", Tracker: &grid,
 			}}},
 			want: []string{"DOMAINNAME", "AGECONTEXT", "DOMAINREF", "DOMAINGOAL",
-				"DOMAINREDFLAG", "DOMAINREFERRAL",
+				"DOMAINREDFLAG", "DOMAINREFERRAL", "DOMAINLIMIT",
 				"TRACKERTITLE", "COLONE", "COLTWO", "TRACKERALARM", "TRACKERREVIEW"},
-			// ai_limit is a constraint on this generator, addressed to this generator. The
-			// page obeying it is the evidence; a line of small print at the foot of thirteen
-			// consecutive domains is not. Still on the struct and in the JSON.
-			notWant: []string{"DOMAINLIMIT"},
 		},
 		{
 			templateID: "B1-ILLNESS-01",
@@ -388,11 +389,7 @@ func TestEveryContentKindReachesThePage(t *testing.T) {
 				Trackers: []TrackerSpec{grid},
 			},
 			want: []string{"SITUATIONNAME", "ILLNESSMESSAGE", "ILLNESSMONITOR",
-				"ILLNESSREDFLAG", "TRACKERTITLE", "COLONE"},
-			// book_engine_limit said, at every one of five situations, that the guidance
-			// beside it was general rather than specific to this child -- on a page a doctor
-			// has entered this child's conditions into and will sign.
-			notWant: []string{"ILLNESSLIMIT"},
+				"ILLNESSREDFLAG", "ILLNESSLIMIT", "TRACKERTITLE", "COLONE"},
 		},
 		{
 			templateID: "B1-TRACKER-01",
@@ -432,6 +429,8 @@ func TestEveryContentKindReachesThePage(t *testing.T) {
 		},
 	} {
 		t.Run(tc.templateID, func(t *testing.T) {
+			tc.section.BlockID = "LAYOUT-CONTENT-" + tc.templateID
+			tc.section.Title = "Synthetic content section"
 			tc.section.TemplateID = tc.templateID
 			html := renderOneSection(t, tc.section)
 			for _, want := range tc.want {
@@ -470,6 +469,7 @@ func TestEveryStageFacetPrintsSomething(t *testing.T) {
 	} {
 		t.Run(facet, func(t *testing.T) {
 			html := renderOneSection(t, Section{
+				BlockID: "LAYOUT-STAGE-" + facet, Title: "Synthetic feeding stage",
 				TemplateID: "B1-STAGE-01",
 				Stage:      &StagePage{Current: stage, Facet: facet},
 			})
@@ -506,9 +506,10 @@ func renderOneSection(t *testing.T, sec Section) string {
 // that still has a struct field to be wrong about.
 func TestARecipePagePrintsNoPictureEvenWhenTheMarkIsSet(t *testing.T) {
 	card := RecipeCard{
-		Number: 1,
-		Title:  "Test Recipe",
-		Mark:   &DishMark{FormatLabel: "Test format", SVG: template.HTML("<svg></svg>")},
+		RecipeID: "LAYOUT-RECIPE",
+		Number:   1,
+		Title:    "Test Recipe",
+		Mark:     &DishMark{FormatLabel: "Test format", SVG: template.HTML("<svg></svg>")},
 	}
 	var buf bytes.Buffer
 	if err := RenderHTML(&buf, Kind2, Metadata{Language: "en"}, Book2{
@@ -636,15 +637,7 @@ func TestSignoffPagePrecedesTheImprint(t *testing.T) {
 	}
 }
 
-// Book 1 carries the single centered brand watermark (water1.jpeg); Book 2 carries four
-// scattered food illustrations instead, never the brand mark -- see tokens.css's .watermark
-// and .food-scatter notes for why the two books diverge here. Verified by a real
-// headless-Chrome print spike (2026-08-24, not committed here) that a position: fixed img
-// with a negative z-index repeats identically on every physical page with no tiling bug --
-// unlike the in-document banner that was tried and rejected, this is a non-flow
-// pseudo-element-like box, not a block competing with document layout, which is what made
-// the difference. That property holds for the four Book 2 elements as much as for Book 1's
-// one.
+// Both books carry the brand watermark; Book 2 also retains its food illustrations.
 func TestWatermarkAppearsOnEveryBook(t *testing.T) {
 	t.Run("book1", func(t *testing.T) {
 		var buf bytes.Buffer
@@ -665,12 +658,13 @@ func TestWatermarkAppearsOnEveryBook(t *testing.T) {
 	})
 	t.Run("book2", func(t *testing.T) {
 		var buf bytes.Buffer
-		if err := RenderHTML(&buf, Kind2, Metadata{Language: "en"}, nil); err != nil {
+		meta := Metadata{Language: "en"}
+		if err := RenderHTML(&buf, Kind2, meta, Book2{Metadata: meta}); err != nil {
 			t.Fatalf("render: %v", err)
 		}
 		out := buf.String()
-		if strings.Contains(out, `class="watermark"`) {
-			t.Fatal("book2 must not render Book 1's brand watermark")
+		if !strings.Contains(out, `class="watermark"`) {
+			t.Fatal("book2 must render the brand watermark")
 		}
 		if got := strings.Count(out, `class="food-scatter `); got != 4 {
 			t.Fatalf("want 4 scattered food-illustration elements, got %d", got)
@@ -876,7 +870,10 @@ func TestBook1BackCoverWithNoParentsPhotoPrintsThePlainImprintPage(t *testing.T)
 }
 
 func TestPrescriptionPagePrintsTheUploadedPhotoInPlaceOfTheBlankForm(t *testing.T) {
-	photo := &ChildPhoto{DataURI: template.URL("data:image/png;base64,iVBORw0KGgo="), Caption: "Dr Sen, 4 Sept"}
+	photo, err := ParsePhoto("data:image/png;base64,"+onePixelPNG, "Dr Sen, 4 Sept")
+	if err != nil {
+		t.Fatal(err)
+	}
 	meta := Metadata{Language: "en", PrescriptionPhoto: photo}
 	b := Book1{Metadata: meta, Child: ChildSummary{DisplayName: "Test Child"}}
 	var buf bytes.Buffer
@@ -926,7 +923,7 @@ func TestChapterOpenerPrintsADecorativeIllustration(t *testing.T) {
 	var buf bytes.Buffer
 	b2 := Book2{
 		Child:        ChildSummary{DisplayName: "Test Child"},
-		MealSections: []MealSection{{Number: 1, Title: "Breakfast", Recipes: nil}},
+		MealSections: []MealSection{{Number: 1, Title: "Breakfast", Recipes: []RecipeCard{{RecipeID: "LAYOUT-RECIPE", Number: 1, Title: "Synthetic chapter recipe"}}}},
 	}
 	if err := RenderHTML(&buf, Kind2, Metadata{Language: "en"}, b2); err != nil {
 		t.Fatalf("render: %v", err)
@@ -971,7 +968,7 @@ func TestChapterOpenerStaysOnOnePageAtMaxRecipes(t *testing.T) {
 	}
 	recipes := make([]RecipeCard, len(titles))
 	for i, title := range titles {
-		recipes[i] = RecipeCard{RecipeID: "MG-R-TEST", Title: title, Number: i + 1}
+		recipes[i] = RecipeCard{RecipeID: "MG-R-TEST", Title: title, Number: i + 1, Ingredients: []IngredientLine{{Name: "Synthetic ingredient", Quantity: "0.30 g"}}}
 	}
 	b2 := Book2{
 		Child: ChildSummary{DisplayName: "Test Child"},

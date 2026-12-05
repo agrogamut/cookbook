@@ -58,6 +58,8 @@ type generateRequest struct {
 }
 
 type generateGrowthDTO struct {
+	MeasurementPosition string             `json:"measurement_position"`
+	Edema               *bool              `json:"edema"`
 	ExactValues         map[string]*string `json:"exact_values,omitempty"`
 	numericPresent      map[string]bool
 	numericText         map[string]*string
@@ -124,8 +126,7 @@ func (g generateRequest) toStored() (profile.Stored, error) {
 
 	s, err := fromDTO(g.profileDTO)
 	if err != nil {
-		return profile.Stored{}, fmt.Errorf(
-			"date_of_birth %q is not a YYYY-MM-DD date", g.DateOfBirth)
+		return profile.Stored{}, fmt.Errorf("profile input: %w", err)
 	}
 
 	for i, m := range g.Growth {
@@ -135,6 +136,7 @@ func (g generateRequest) toStored() (profile.Stored, error) {
 				"growth measurement %d: measured_on %q is not a YYYY-MM-DD date", i+1, m.MeasuredOn)
 		}
 		measurement := profile.GrowthMeasurement{
+			MeasurementPosition: m.MeasurementPosition, Edema: m.Edema, MetadataPresent: m.numericPresent,
 			MeasuredOn: on, WeightKg: m.WeightKg, HeightCm: m.HeightCm,
 			HeadCircumferenceCm: m.HeadCircumferenceCm,
 			BMIForAgeZ:          m.BMIForAgeZ, WeightForAgeZ: m.WeightForAgeZ,

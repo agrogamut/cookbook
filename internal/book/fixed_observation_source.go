@@ -51,7 +51,7 @@ func observationBlocks(module string) []bookdocx.Block {
 	for _, e := range observationSource {
 		if module == "B1-09" {
 			if e.D == 196 {
-				blocks = append(blocks, nativeText(observationReferenceGap))
+				blocks = append(blocks, nativeAbsentText("B1-09", observationReferenceGap))
 			}
 			if e.D < 189 || e.D > 213 || e.D >= 196 && e.D <= 200 {
 				continue
@@ -97,7 +97,7 @@ func (n *NativeSet) nativeObservationSource() {
 		}
 		if m.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+m.Gap)
-			m.Blocks = append(m.Blocks, nativeText(m.Gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock(code, m.Gap))
 			m.Gap = ""
 		}
 		for _, b := range observationBlocks(code) {
@@ -116,6 +116,9 @@ func (n *NativeSet) nativeObservationSource() {
 }
 
 func validateObservationSource(d bookdocx.ReaderDocument, options ReaderOptions) error {
+	if err := validateCalculatedGrowth(d, options); err != nil {
+		return err
+	}
 	required, err := book1FixedSourceRequired(options)
 	if err != nil {
 		return err
@@ -145,7 +148,7 @@ func validateObservationSource(d bookdocx.ReaderDocument, options ReaderOptions)
 				if strings.HasPrefix(b.Source, "supplied-word/observation/") {
 					return fmt.Errorf("fixed observation source identity is unknown")
 				}
-				if (m.Code == "B1-09" || m.Code == "B1-39") && b.Source != "" && (required || claimed) {
+				if (m.Code == "B1-09" || m.Code == "B1-39") && b.Source != "" && (required || claimed) && !(m.Code == "B1-09" && strings.HasPrefix(b.Source, calculatedGrowthSource)) {
 					return fmt.Errorf("fixed observation source identity is unknown")
 				}
 				continue
@@ -254,10 +257,11 @@ func expectedObservationModule(code string, b Book1) bookdocx.Module {
 			}
 		}
 		if len(blocks) == 0 {
-			blocks = []bookdocx.Block{nativeText("No applicable provider content was assembled from B1-003 for this child's recorded age and profile.")}
+			blocks = []bookdocx.Block{nativeGapBlock(code, "No applicable provider content was assembled from B1-003 for this child's recorded age and profile.")}
 		}
+		blocks = append(blocks, calculatedGrowthBlocks(b)...)
 	} else {
-		blocks = []bookdocx.Block{nativeText(observationInputGap)}
+		blocks = []bookdocx.Block{nativeAbsentText("B1-39", observationInputGap)}
 	}
 	return bookdocx.Module{Blocks: append(blocks, observationBlocks(code)...)}
 }
@@ -479,6 +483,9 @@ func legacyObservationHTML(code string) template.HTML {
 	var out strings.Builder
 	for i := 0; i < len(blocks); i++ {
 		b := blocks[i]
+		if b.DisplayOmitted() {
+			continue
+		}
 		if content, count := observationDisplay(blocks[i:]); count > 0 {
 			out.WriteString(content)
 			i += count - 1

@@ -3,7 +3,7 @@ import type {
   ChildProfile, EngineResult, RecipeDetail, Ingredient, NutritionDiscrepancy,
   Gap, ImportRun, Region, Cuisine, NutritionTarget, Book1Block,
   Allergen, ClinicalMarker, ReferenceEnums, StoredProfile, EngineInputResult, SpecialCareCondition,
-  MatchCandidate, StoredProfileAllergen, StoredProfileGrowth, StoredProfileCondition,
+  MatchCandidate, StoredProfileAllergen, StoredProfileGrowth, StoredProfileCondition, RecordedGrowthPlan,
 } from "./types";
 import type {
   StaffAccount, Registration, RegistrationList, ConsultationSettings, PublicSettings,
@@ -193,6 +193,14 @@ export function getProfile(childID: string): Promise<StoredProfile> {
   return request<StoredProfile>(`/api/profiles/${encodeURIComponent(childID)}`);
 }
 
+export function putGrowthMetadata(childID: string, growth_revision: string, visits: {
+  measured_on: string; measurement_position: string | null; edema: boolean | null;
+}[]): Promise<{ growth_revision: string }> {
+  return request(`/api/profiles/${encodeURIComponent(childID)}/growth-metadata`, {
+    method: "PUT", body: JSON.stringify({ growth_revision, visits }),
+  });
+}
+
 export function putProfile(childID: string, body: StoredProfile): Promise<StoredProfile> {
   return request<StoredProfile>(`/api/profiles/${encodeURIComponent(childID)}`, {
     method: "PUT",
@@ -347,6 +355,7 @@ export interface GenerateInput {
   allergens: StoredProfileAllergen[];
   conditions?: StoredProfileCondition[];
   growth?: StoredProfileGrowth[];
+  growth_plan?: RecordedGrowthPlan;
   photo_data_uri?: string;
   photo_caption?: string;
   parents_photo_data_uri?: string;

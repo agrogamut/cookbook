@@ -146,7 +146,15 @@ func PrintPDF(ctx context.Context, htmlDoc []byte, meta Metadata) ([]byte, error
 	if err != nil {
 		return nil, err
 	}
-	if err := validateParentHTML(htmlDoc, labels); err != nil {
+	photo, err := legacyPrintPrescriptionUpload(htmlDoc, meta)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateLegacyParentHTML(htmlDoc, labels, photo); err != nil {
+		return nil, err
+	}
+	htmlDoc, navigation, err := standaloneLegacyNavigation(htmlDoc)
+	if err != nil {
 		return nil, err
 	}
 	// Probed before the run, so the two failures stay distinguishable. Wrapping every
@@ -156,6 +164,15 @@ func PrintPDF(ctx context.Context, htmlDoc []byte, meta Metadata) ([]byte, error
 	browser, err := sharedBrowser()
 	if err != nil {
 		return nil, err
+	}
+	if navigation != nil {
+		pdf, _, err := printSingleNavigation(ctx, htmlDoc, *navigation, func(ctx context.Context, _ int, body []byte) ([]byte, error) {
+			if err := validateLegacyParentHTML(body, labels, photo); err != nil {
+				return nil, err
+			}
+			return printIn(ctx, browser, body, meta)
+		}, measureNavigationPDF)
+		return pdf, err
 	}
 	return printIn(ctx, browser, htmlDoc, meta)
 }
@@ -267,14 +284,9 @@ func PrintPDFAll(ctx context.Context, docs []PrintJob) ([][]byte, error) {
 	if len(docs) == 0 {
 		return nil, nil
 	}
-	browser, err := sharedBrowser()
-	if err != nil {
-		return nil, err
-	}
-
 	out := make([][]byte, 0, len(docs))
 	for _, d := range docs {
-		pdf, err := printIn(ctx, browser, d.HTML, d.Metadata)
+		pdf, err := PrintPDF(ctx, d.HTML, d.Metadata)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", d.Name, err)
 		}

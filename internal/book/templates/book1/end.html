@@ -10,7 +10,7 @@
      section always follows B1-PRESCRIPTION-01's own <section class="page-break">. See the
      .backcover-page rule in tokens.css for why that margin, left in place, overflowed this
      page by exactly its own 10mm and split the back cover across two printed pages. */}}
-<section class="page-break backcover-page">
+<section class="page-break backcover-page" data-navigation-fixed="B1-END-01">
   <div class="backcover {{ if .ParentsPhoto }}with-photo{{ else }}no-photo{{ end }}">
     {{ with .ParentsPhoto }}
     <div class="backcover-bg"><img class="backcover-bg-img" src="{{ .DataURI }}" alt=""></div>

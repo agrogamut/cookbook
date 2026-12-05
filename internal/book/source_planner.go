@@ -239,7 +239,7 @@ func (n *NativeSet) nativePlanner(b Book1) {
 	}
 	m := n.Books[0].Modules["B1-49"]
 	if len(blocks) > 0 && m.Gap != "" {
-		prior := []bookdocx.Block{nativeText(m.Gap)}
+		prior := []bookdocx.Block{nativeGapBlock("B1-49", m.Gap)}
 		n.nativeOwnBlocks(nativeModulePath(1, "B1-49"), prior, len(m.Blocks), nativeFallbackOwner{Source: "builder", Revision: nativeContentHash(prior), Field: "B1-49/schedule-gap"}, true)
 		m.Blocks = append(m.Blocks, prior...)
 		m.Gap = ""
@@ -248,7 +248,7 @@ func (n *NativeSet) nativePlanner(b Book1) {
 		if len(m.Blocks) == 0 {
 			m.Gap = gap
 		} else {
-			m.Blocks = append(m.Blocks, nativeText(gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock("B1-49", gap))
 		}
 	}
 	n.nativeOwnBlocks(nativeModulePath(1, "B1-49"), blocks, len(m.Blocks), nativeFallbackOwner{Source: "supplied-word/B1-49", Revision: plannerWordSHA, Field: "D1250..1285;T81..89;selected rows"}, true)
@@ -266,15 +266,15 @@ func plannerExpectedOther(b Book1, selected []bookdocx.Block, gap string) ([]boo
 			return nil, "", fmt.Errorf("unscoped daily planner content requires review during the feeding hold")
 		}
 		if len(other) == 0 {
-			other = append(other, nativeText(plannerScheduleGap))
+			other = append(other, nativeGapBlock("B1-49", plannerScheduleGap))
 		}
 		other = append(other, nativeSection(section)...)
 	}
 	if len(other) == 0 && len(selected) > 0 {
-		other = append(other, nativeText(plannerScheduleGap))
+		other = append(other, nativeGapBlock("B1-49", plannerScheduleGap))
 	}
 	if gap != "" && len(other) > 0 {
-		other = append(other, nativeText(gap))
+		other = append(other, nativeGapBlock("B1-49", gap))
 		gap = ""
 	}
 	return other, gap, nil
@@ -317,6 +317,9 @@ func plannerProjectedOther(d bookdocx.ReaderDocument, options ReaderOptions, oth
 	}
 	var copyBlocks []bookdocx.Block
 	if err := json.Unmarshal(raw, &copyBlocks); err != nil {
+		return nil, err
+	}
+	if err := bookdocx.CopyDisplayOmissions(other, copyBlocks); err != nil {
 		return nil, err
 	}
 	return parentBlocks(copyBlocks, labels, options, "B1-49", "", language)

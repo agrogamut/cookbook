@@ -26,12 +26,13 @@
      console never read, for a picture this page had twice decided not to print. Keeping a
      struct field the API serialises is a fair price for something a template might print
      tomorrow; it is not a fair price for something two decisions say it will not. */}}
-<div class="recipe">
+<div class="recipe" id="{{ .NavigationTarget }}">
   <div class="recipe-head">
     <span class="recipe-num">{{ printf "%02d" .Number }}</span>
     <span class="recipe-kicker">{{ with .RegionCulture }}{{ . }}{{ end }}</span>
   </div>
   <h2>{{ .Title }}</h2>
+  <p class="navigation-own-page"><a class="navigation-link" href="#{{ .NavigationTarget }}">Book 2, p. <span class="navigation-page" data-navigation-book="2" data-navigation-target="{{ .NavigationTarget }}">?</span></a></p>
   {{/* Per-card "Draft - Culinary/Nutrition/Clinical Review Required" no longer prints here.
        This is a final, physically signed document (book1/signoff.html carries the real
        sign-off), and repeating the row's own draft status on every single card read as an
@@ -42,9 +43,9 @@
   {{/* Production strip: prep, cook, serving, texture, cost band. Every value is a
        recipe_master column that has always been loaded and was never printed. An unset
        column yields no cell rather than a cell reading zero. */}}
-  {{ if .Meta }}
+  {{ with displayRecipeMeta .Meta }}
   <div class="metastrip">
-    {{ range .Meta }}
+    {{ range . }}
     <div class="metacell">
       <span class="label">{{ .Label }}</span>
       <span class="value{{ if .Mono }} mono{{ end }}">{{ .Value }}</span>
@@ -53,7 +54,11 @@
   </div>
   {{ end }}
 
+  {{ $method := parentRecipeMethod . }}
+  {{ $steps := displayTexts $method.Steps }}
+  {{ if or .Ingredients $steps $method.Qualification }}
   <div class="recipe-cols">
+    {{ if .Ingredients }}
     <div class="ingredients">
       <h3>Ingredients</h3>
       <ul class="ing">
@@ -74,23 +79,26 @@
            printed page no longer flags it -- a family reading a signed book does not need a
            footnote telling them a paragraph is shared. */}}
     </div>
+    {{ end }}
+    {{ if or $steps $method.Qualification }}
     <div class="method">
       <h3>Method</h3>
-      {{ $method := parentRecipeMethod . }}
       {{ if $method.Numbered }}
-      {{ range $method.Steps }}<p>{{ . }}</p>{{ end }}
+      {{ range $steps }}<p>{{ . }}</p>{{ end }}
       {{ else }}
       <ol class="steps">
-        {{ range $method.Steps }}<li>{{ . }}</li>{{ end }}
+        {{ range $steps }}<li>{{ . }}</li>{{ end }}
       </ol>
       {{ end }}
       {{ with $method.Qualification }}<p class="source-portion">{{ . }}</p>{{ end }}
     </div>
+    {{ end }}
   </div>
+  {{ end }}
 
   {{ template "B2-NUTRI-01" . }}
 
-  {{ with .Safety }}
+  {{ with displayText .Safety }}
   <p class="safety-band"><span class="label">Safety</span>{{ . }}</p>
   {{ end }}
 
@@ -99,20 +107,22 @@
        never phrased as a clinician's own note, the same restraint the ranker applies to a
        computed score. */}}
   {{ with .ModificationNote }}
+  {{ if displayText .Text }}
   <div class="mod-note">
     <p class="mod-note-label">Feeding note</p>
     <p>{{ .Text }}</p>
   </div>
   {{ end }}
+  {{ end }}
 
   {{/* The engine's own recorded reasons, never prose composed here. Set small and across the
        page: in the ingredients column they made that side of the grid taller than the method
        beside it, which pushed the nutrition, safety and tracker blocks onto a second sheet. */}}
-  {{ if .SelectionReasons }}
+  {{ with displayTexts .SelectionReasons }}
   <p class="chosen"><span class="label">Chosen because</span>
-    {{ range $i, $r := .SelectionReasons }}{{ if $i }} &middot; {{ end }}{{ $r }}{{ end }}</p>
+    {{ range $i, $r := . }}{{ if $i }} &middot; {{ end }}{{ $r }}{{ end }}</p>
   {{ end }}
-  {{ with parentRecipeTags .NutritionTags }}
+  {{ with displayTexts (parentRecipeTags .NutritionTags) }}
   <p class="source-recipe"><span class="label">Source recipe information</span>
     {{ range $i, $t := . }}{{ if $i }} &middot; {{ end }}{{ $t }}{{ end }}</p>
   {{ end }}
@@ -133,13 +143,13 @@
 {{ with .Nutrition }}
 <div class="nutri">
   <div class="nutri-figures">
-    <div><span class="value">{{ .EnergyKcal }}</span> <span class="unit">kcal</span>
-         <span class="label">Energy</span></div>
-    {{ with .ProteinG }}<div><span class="value">{{ . }}</span> <span class="unit">g</span>
+    {{ with displayText .EnergyKcal }}<div><span class="value">{{ . }}</span> <span class="unit">kcal</span>
+         <span class="label">Energy</span></div>{{ end }}
+    {{ with displayText .ProteinG }}<div><span class="value">{{ . }}</span> <span class="unit">g</span>
          <span class="label">Protein</span></div>{{ end }}
-    {{ with .IronMg }}<div><span class="value">{{ . }}</span> <span class="unit">mg</span>
+    {{ with displayText .IronMg }}<div><span class="value">{{ . }}</span> <span class="unit">mg</span>
          <span class="label">Iron</span></div>{{ end }}
-    {{ with .CalciumMg }}<div><span class="value">{{ . }}</span> <span class="unit">mg</span>
+    {{ with displayText .CalciumMg }}<div><span class="value">{{ . }}</span> <span class="unit">mg</span>
          <span class="label">Calcium</span></div>{{ end }}
     {{/* Coverage as a fifth figure rather than as a sentence under the row. It is the same
          kind of thing as the four beside it -- a measured quantity about this dish -- and as
@@ -157,8 +167,8 @@
       <span class="label">IFCT-verified by mass</span>
     </div>
   </div>
-  <p class="nutri-basis">Totals for the {{ .BasisG }} of ingredients listed above, rebuilt from
-    IFCT 2017 values.</p>
+  {{ if displayText .BasisG }}<p class="nutri-basis">Totals for the {{ .BasisG }} of ingredients listed above, rebuilt from
+    IFCT 2017 values.</p>{{ end }}
 </div>
 {{ end }}
 {{ end }}

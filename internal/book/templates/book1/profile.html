@@ -14,7 +14,7 @@
     {{ range .Rows }}
     <tr>
       <td>{{ .Label }}</td>
-      <td>{{ if .Note }}{{ .Note }}{{ else }}<span class="write-line"></span>{{ end }}</td>
+      <td>{{ if displayText .Note }}{{ .Note }}{{ else }}<span class="write-line"></span>{{ end }}</td>
     </tr>
     {{ end }}
   </tbody>

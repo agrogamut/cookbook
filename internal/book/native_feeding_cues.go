@@ -91,7 +91,7 @@ func (n *NativeSet) nativeFeedingCueGuidance(s profile.Stored, set Set) {
 	}
 	if m.Gap != "" {
 		n.Omissions[0] = append(n.Omissions[0], "B1-28: "+m.Gap)
-		m.Blocks = append(m.Blocks, nativeText(m.Gap))
+		m.Blocks = append(m.Blocks, nativeGapBlock("B1-28", m.Gap))
 		m.Gap = ""
 	}
 	for _, b := range blocks {

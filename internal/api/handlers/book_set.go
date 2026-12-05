@@ -26,6 +26,7 @@ import (
 // without a null check.
 type bookSetResponse struct {
 	pdfs                [2][]byte
+	navigation          [2]*book.NavigationAudit
 	docx                [2][]byte
 	raw                 [2]*bookdocx.ReaderDocument
 	prepared            [2]*bookdocx.ReaderDocument
@@ -122,6 +123,7 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 		writeError(w, http.StatusInternalServerError, "Book 2 sign-off source failed: "+err.Error())
 		return bookSetResponse{}, book.Set{}, false
 	}
+	var prepared [2]book.ReaderResult
 	for i, request := range bindings.Books {
 		language := set.Book1.Metadata.Language
 		if i == 1 {
@@ -132,7 +134,17 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 			writeError(w, http.StatusInternalServerError, fmt.Sprintf("book%d reader render failed: %v", i+1, err))
 			return bookSetResponse{}, book.Set{}, false
 		}
+		prepared[i] = result
+	}
+	prepared, annexOmissions, err := h.finalize(ctx, set, prepared, pairReferences, h.drafter)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "book pair pagination failed: "+err.Error())
+		return bookSetResponse{}, book.Set{}, false
+	}
+	resp.Book1Omissions = append(resp.Book1Omissions, annexOmissions...)
+	for i, result := range prepared {
 		resp.pdfs[i], resp.docx[i] = result.PDF, result.DOCX
+		resp.navigation[i] = result.Navigation
 		resp.raw[i] = result.RawDocument
 		resp.prepared[i] = result.PreparedDocument
 		resp.docxAvailability[i] = result.DOCXAvailability
@@ -152,13 +164,6 @@ func (h *Handlers) renderSetWithPhotos(w http.ResponseWriter, r *http.Request, s
 				resp.Book2Omissions = append(resp.Book2Omissions, message)
 			}
 		}
-	}
-	var annexOmissions []string
-	resp.pdfs[0], annexOmissions, err = book.AppendPrescription(ctx, resp.pdfs[0], set.Book1, h.drafter)
-	resp.Book1Omissions = append(resp.Book1Omissions, annexOmissions...)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "supplied prescription could not be retained: "+err.Error())
-		return bookSetResponse{}, book.Set{}, false
 	}
 	resp.Book1 = nativePDFPreview(resp.pdfs[0])
 	resp.Book2 = nativePDFPreview(resp.pdfs[1])

@@ -229,6 +229,7 @@ func TestOralFormsHeldOrdinaryNativeLegacy(t *testing.T) {
 					if err := json.Unmarshal(data, &changed); err != nil {
 						t.Fatal(err)
 					}
+					copyTestOmissionAuthority(t, original, changed)
 					for _, node := range changed.Nodes {
 						if node.Module != nil && node.Module.Code == code {
 							node.Module.Title[0].Runs[0].Text = "Altered heading"
@@ -251,6 +252,7 @@ func TestOralFormsHeldOrdinaryNativeLegacy(t *testing.T) {
 			if err := json.Unmarshal(rawPrepared, &tampered); err != nil {
 				t.Fatal(err)
 			}
+			copyTestOmissionAuthority(t, prepared, tampered)
 			for _, node := range tampered.Nodes {
 				if node.Module != nil && node.Module.Code == "B1-43" {
 					node.Module.Content.Blocks = append(node.Module.Content.Blocks, nativeText("Unverified finding"))
@@ -275,8 +277,8 @@ func TestOralFormsHeldOrdinaryNativeLegacy(t *testing.T) {
 						t.Fatalf("%s %s sections=%d", route, code, len(modules))
 					}
 					got := compactNodeText(modules[0])
-					if !strings.Contains(got, oralGap) {
-						t.Fatal("missing record gap")
+					if strings.Contains(got, oralGap) {
+						t.Fatal("absent record placeholder printed")
 					}
 					for _, e := range oralElements(code) {
 						if e.Kind == "p" {
@@ -426,7 +428,7 @@ func TestOralSourceDriftAndPrivacy(t *testing.T) {
 		{"removed form", func(_ *bookdocx.ReaderDocument, m *bookdocx.ReaderModule) {
 			var keep []bookdocx.Block
 			for _, b := range m.Content.Blocks {
-				if !strings.HasPrefix(b.Source, oralPrefix) && !reflect.DeepEqual(b, nativeOralMarker()) {
+				if !strings.HasPrefix(b.Source, oralPrefix) && !reflect.DeepEqual(b, nativeOralMarker(m.Code)) {
 					keep = append(keep, b)
 				}
 			}
@@ -443,6 +445,7 @@ func TestOralSourceDriftAndPrivacy(t *testing.T) {
 			if err := json.Unmarshal(raw, &clone); err != nil {
 				t.Fatal(err)
 			}
+			copyTestOmissionAuthority(t, d, clone)
 			for _, node := range clone.Nodes {
 				if node.Module != nil && node.Module.Code == "B1-43" {
 					tc.edit(&clone, node.Module)
@@ -557,6 +560,7 @@ func TestOralTitleStructure(t *testing.T) {
 							if err := json.Unmarshal(data, &changed); err != nil {
 								t.Fatal(err)
 							}
+							copyTestOmissionAuthority(t, original, changed)
 							for _, node := range changed.Nodes {
 								if node.Module != nil && node.Module.Code == code {
 									change.edit(node.Module)
@@ -685,6 +689,7 @@ func TestOralUnboundRejectsSourceClaims(t *testing.T) {
 						if err := json.Unmarshal(data, &changed); err != nil {
 							t.Fatal(err)
 						}
+						copyTestOmissionAuthority(t, original, changed)
 						for _, node := range changed.Nodes {
 							if node.Module != nil && node.Module.Code == "B1-44" {
 								change.edit(node.Module)
@@ -858,6 +863,7 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 				if err := json.Unmarshal(data, &suppressed); err != nil {
 					t.Fatal(err)
 				}
+				copyTestOmissionAuthority(t, req, suppressed)
 				suppressed.Modules[code] = bookdocx.Module{Suppressed: true, Gap: "Untrusted omission"}
 				doc, err := bookdocx.ReadContent(context.Background(), suppressed)
 				if err != nil {
@@ -876,7 +882,7 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 				m := req.Modules[code]
 				var keep []bookdocx.Block
 				for _, b := range m.Blocks {
-					if !strings.HasPrefix(b.Source, oralPrefix) && !reflect.DeepEqual(b, nativeOralMarker()) && !reflect.DeepEqual(b, nativeOralScope()) {
+					if !strings.HasPrefix(b.Source, oralPrefix) && !reflect.DeepEqual(b, nativeOralMarker(code)) && !reflect.DeepEqual(b, nativeOralScope()) {
 						keep = append(keep, b)
 					}
 				}
@@ -898,6 +904,7 @@ func TestOralSourceCurrentContractRequiresEveryModule(t *testing.T) {
 				if err := json.Unmarshal(raw, &changed); err != nil {
 					t.Fatal(err)
 				}
+				copyTestOmissionAuthority(t, d, changed)
 				spoof(&changed)
 				var out bytes.Buffer
 				if err := RenderReaderHTML(&out, changed, options); err == nil || !strings.Contains(err.Error(), "expected book and language") || out.Len() != 0 {

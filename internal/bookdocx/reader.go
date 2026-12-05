@@ -15,6 +15,8 @@ type ReaderDocument struct {
 	Document
 	Nodes            []ReaderNode
 	RecipeReferences []RecipeReference
+
+	collectionPurpose *collectionPurposeProof
 }
 
 type ReaderNode struct {
@@ -136,7 +138,7 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 				}
 				cells := row.direct("tc")
 				if b, ok := bound[[2]int{tableIndex, i + 1}]; ok {
-					if req.Modules[b.Code].Suppressed {
+					if req.Modules[b.Code].DisplaySuppressed() {
 						suppressedModules++
 						continue
 					}
@@ -170,6 +172,23 @@ func ReadContent(ctx context.Context, req Request) (ReaderDocument, error) {
 			if err := flush(); err != nil {
 				return ReaderDocument{}, err
 			}
+		}
+	}
+	// Display filtering must not remove raw notices before source validation.
+	tables := root.direct("document")[0].direct("body")[0].direct("tbl")
+	for _, binding := range m.Bindings {
+		module := req.Modules[binding.Code]
+		if !module.DisplaySuppressed() || module.Suppressed && !module.RetainForValidation {
+			continue
+		}
+		cells := tables[binding.Table-1].direct("tr")[binding.Row-1].direct("tc")
+		out.Nodes = append(out.Nodes, ReaderNode{Module: &ReaderModule{
+			Code: binding.Code, Title: readerCell(cells[1]), Content: copyModule(module),
+		}})
+	}
+	if req.Book == 2 && req.Version == "v1" && recipeCollectionSuppressed(req) {
+		if err := out.bindCollectionPurpose(); err != nil {
+			return ReaderDocument{}, err
 		}
 	}
 	return out, nil
@@ -261,11 +280,19 @@ func copyModule(m Module) Module {
 		for i, b := range in {
 			out[i].Role = b.Role
 			out[i].Source = b.Source
+			out[i].displayOmission = b.displayOmission
+			out[i].RecipeOccurrences = append([]RecipeOccurrence(nil), b.RecipeOccurrences...)
 			if b.Paragraph != nil {
 				out[i].Paragraph = &Paragraph{Runs: append([]Run(nil), b.Paragraph.Runs...)}
 			}
 			if b.Table != nil {
-				t := &Table{Header: b.Table.Header, Writable: b.Table.Writable, Widths: append([]int(nil), b.Table.Widths...)}
+				t := &Table{Header: b.Table.Header, KeyValue: b.Table.KeyValue, Writable: b.Table.Writable, Widths: append([]int(nil), b.Table.Widths...)}
+				if b.Table.RecipeOccurrences != nil {
+					t.RecipeOccurrences = make(map[int][]RecipeOccurrence, len(b.Table.RecipeOccurrences))
+					for row, refs := range b.Table.RecipeOccurrences {
+						t.RecipeOccurrences[row] = append([]RecipeOccurrence(nil), refs...)
+					}
+				}
 				for _, row := range b.Table.Rows {
 					t.Rows = append(t.Rows, append([]string(nil), row...))
 				}
@@ -279,7 +306,7 @@ func copyModule(m Module) Module {
 		}
 		return out
 	}
-	out := Module{Gap: m.Gap, Suppressed: m.Suppressed, Blocks: copyBlocks(m.Blocks)}
+	out := Module{Gap: m.Gap, Suppressed: m.Suppressed, RetainForValidation: m.RetainForValidation, Blocks: copyBlocks(m.Blocks)}
 	for _, e := range m.Entries {
 		out.Entries = append(out.Entries, Entry{ID: e.ID, SourceKey: e.SourceKey, Blocks: copyBlocks(e.Blocks)})
 	}

@@ -126,8 +126,26 @@ func fill(ctx context.Context, req Request, master []byte, m Manifest) (Document
 		if err := budget.module(mod); err != nil {
 			return Document{}, fmt.Errorf("module %s: %w", b.Code, err)
 		}
+		if err := mod.ValidateDisplayOmissions(b.Code); err != nil {
+			return Document{}, err
+		}
 		if mod.Gap != "" {
 			omissions = append(omissions, Omission{Module: b.Code, Reason: mod.Gap})
+		}
+		record := func(blocks []Block, entryID, sourceKey string) {
+			for _, block := range blocks {
+				if block.DisplayOmitted() {
+					var reason strings.Builder
+					for _, run := range block.Paragraph.Runs {
+						reason.WriteString(run.Text)
+					}
+					omissions = append(omissions, Omission{Module: b.Code, Reason: reason.String(), EntryID: entryID, SourceKey: sourceKey})
+				}
+			}
+		}
+		record(mod.Blocks, "", "")
+		for _, entry := range mod.Entries {
+			record(entry.Blocks, entry.ID, entry.SourceKey)
 		}
 	}
 	zr, err := zip.NewReader(bytes.NewReader(master), int64(len(master)))
@@ -201,7 +219,7 @@ func fill(ctx context.Context, req Request, master []byte, m Manifest) (Document
 			}
 			edits = append(kept, removed...)
 			for i, cell := range cells {
-				if req.Modules[m.Bindings[i].Code].Suppressed {
+				if req.Modules[m.Bindings[i].Code].DisplaySuppressed() {
 					continue
 				}
 				start := cell.openEnd

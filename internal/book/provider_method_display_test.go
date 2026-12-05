@@ -182,6 +182,7 @@ func TestProviderMethodDisplayNativeAndLegacy(t *testing.T) {
 		if err := json.Unmarshal(rawDoc, &copy); err != nil {
 			t.Fatal(err)
 		}
+		copyTestOmissionAuthority(t, doc, copy)
 		opts := options
 		b1, b2 := *options.Book1, *options.Book2
 		opts.Book1, opts.Book2 = &b1, &b2

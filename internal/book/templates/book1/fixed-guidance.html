@@ -1,5 +1,6 @@
 {{ define "B1-FIXED-GUIDANCE" }}
 {{ range fixedGuidanceLegacyBlocks . }}
+{{ if not .DisplayOmitted }}
   {{ with .Paragraph }}<p>{{ range .Runs }}{{ .Text }}{{ end }}</p>{{ end }}
   {{ with .Table }}
     <table>
@@ -7,5 +8,6 @@
       <tbody>{{ range $i, $row := .Rows }}{{ if $i }}<tr>{{ range $row }}<td>{{ . }}</td>{{ end }}</tr>{{ end }}{{ end }}</tbody>
     </table>
   {{ end }}
+{{ end }}
 {{ end }}
 {{ end }}

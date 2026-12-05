@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"github.com/madamgy/recipie/internal/aidraft"
+	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/models"
+	"github.com/madamgy/recipie/internal/profile"
 )
 
 // Omission scope markers. An assembler reports two different things through one skip slice:
@@ -115,7 +117,8 @@ type Section struct {
 	// Growth carries B1-003's dated anthropometry table. It is a distinct shape rather than
 	// more Rows because a monitoring table is one row per visit across several measured
 	// columns, which Row's label/reference/note shape cannot hold.
-	Growth []GrowthRow `json:"growth,omitempty"`
+	Growth             []GrowthRow                 `json:"growth,omitempty"`
+	GrowthCalculations []profile.GrowthCalculation `json:"growth_calculations,omitempty"`
 	// Domains carries the daily-life blocks: sleep, screens, teeth, toilet training,
 	// activity, school, self-care, adolescent self-management.
 	Domains []DailyDomain `json:"domains,omitempty"`
@@ -439,6 +442,7 @@ func (b Book1) SectionCount() int { return len(b.Sections) }
 // is the one claim this project must never make. Conformance arrives with the generation-job
 // and release layer, not before it.
 type Book1 struct {
+	calculatedGrowth       *calculatedGrowthSnapshot
 	specialCare            *specialCareContext
 	specialCareSeal        string
 	ConstipationSelected   bool               `json:"constipation_selected,omitempty"`
@@ -526,6 +530,8 @@ type IngredientLine struct {
 // row as loaded rather than an invented number, and GAP-024 records that the provider does
 // not version recipes.
 type RecipeCard struct {
+	selectedSnapshot  *selectedRecipeSeal
+	selectedDisplay   bool
 	SourceCandidateID string               `json:"source_candidate_id,omitempty"`
 	SourceRevision    *casesource.Citation `json:"source_revision,omitempty"`
 	SourceFields      map[string]string    `json:"source_fields,omitempty"`
@@ -552,14 +558,8 @@ type RecipeCard struct {
 	// itself, so a reader is told the steps are generic rather than discovering it.
 	MethodIsProviderBoilerplate bool `json:"method_is_provider_boilerplate"`
 
-	// Number is the recipe's position in the whole book, counted across chapters from 1.
-	//
-	// It exists because a printed contents page here cannot carry page numbers: Chromium
-	// assigns those at print time and the template has no way to learn them. A stable
-	// per-book recipe number is the navigation key instead -- printed large on the card and
-	// beside the entry in the contents -- so "recipe 7" finds the same page for every reader
-	// of the same book. It is a position in this book, never an identifier of the recipe;
-	// RecipeID is that and is printed alongside.
+	// Number identifies a selected occurrence across chapters, counted from 1.
+	// Navigation resolves its physical page from the printed PDF separately.
 	Number int `json:"number"`
 
 	// Mark is the drawn illustration of this recipe's dish format, or nil.
@@ -640,12 +640,13 @@ type RecipeMeta struct {
 // day assignment: which recipe lands on which day of a week has no source data, so this
 // names a range within a chapter, never a schedule. See ChapterRecipeIndex.
 type ChapterRange struct {
-	ChapterNumber     int      `json:"chapter_number"`
-	Title             string   `json:"title"`
-	FirstRecipeNumber int      `json:"first_recipe_number"`
-	LastRecipeNumber  int      `json:"last_recipe_number"`
-	RecipeCount       int      `json:"recipe_count"`
-	RecipeIDs         []string `json:"recipe_ids"`
+	References        []bookdocx.RecipeReference `json:"recipe_references,omitempty"`
+	ChapterNumber     int                        `json:"chapter_number"`
+	Title             string                     `json:"title"`
+	FirstRecipeNumber int                        `json:"first_recipe_number"`
+	LastRecipeNumber  int                        `json:"last_recipe_number"`
+	RecipeCount       int                        `json:"recipe_count"`
+	RecipeIDs         []string                   `json:"recipe_ids"`
 }
 
 // MealPlanCategory is one meal category's real recipes for B1-006's "This week's plan" table
@@ -661,8 +662,9 @@ type MealPlanCategory struct {
 // clock time or a note would be exactly what the hard "never invent data" rule forbids, so
 // only Dish and Serving are ever filled from here.
 type MealPlanRow struct {
-	Dish    string `json:"dish"`
-	Serving string `json:"serving"`
+	Reference *bookdocx.RecipeReference `json:"recipe_reference,omitempty"`
+	Dish      string                    `json:"dish"`
+	Serving   string                    `json:"serving"`
 }
 
 type MealSection struct {
@@ -680,6 +682,7 @@ type MealSection struct {
 // nil here whenever the selected recipes cannot fill seven days without repetition beyond
 // what the provider's diversity target allows.
 type Book2 struct {
+	selectedDisplay  bool
 	SelectionRuns    []SelectionRun     `json:"selection_runs"`
 	FallbackAttempts []FallbackAttempt  `json:"fallback_attempts"`
 	RecipeHold       *models.RecipeHold `json:"recipe_hold,omitempty"`
@@ -788,6 +791,7 @@ type RotationPlan struct {
 }
 
 type RotationDay struct {
-	Day   string            `json:"day"`
-	Meals map[string]string `json:"meals"`
+	Day        string                                `json:"day"`
+	Meals      map[string]string                     `json:"meals"`
+	References map[string][]bookdocx.RecipeReference `json:"recipe_references,omitempty"`
 }

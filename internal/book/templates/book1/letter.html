@@ -12,12 +12,12 @@
      No credits or signatures here: those are on the sign-off page (B1-SIGNOFF-01), where a
      name next to a role is being approved rather than just introduced. See CreditRow's doc
      comment in types.go. */}}
-<section class="page-break">
+<section class="page-break" data-navigation-fixed="B1-LETTER-01">
   <div class="page-head">
     <p class="kicker">Welcome</p>
     <h2>A note before you begin</h2>
   </div>
 
-  {{ range .Letter.Body }}<p>{{ . }}</p>{{ end }}
+  {{ range .Letter.Body }}<p>{{ . }}</p>{{ else }}<p class="block-purpose">Not available</p>{{ end }}
 </section>
 {{ end }}

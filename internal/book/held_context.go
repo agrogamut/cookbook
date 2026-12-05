@@ -17,15 +17,15 @@ var heldScheduleSources = map[string]struct{ SHA, Paragraph, Purpose, Text strin
 }
 
 func heldStageScope(stage *AgeStage) string {
-	age := "Source age range not available."
-	if stage.StageCode != "" && stage.DisplayAge != "" {
+	age := ""
+	if displayText(stage.StageCode) != "" && displayText(stage.DisplayAge) != "" {
 		age = fmt.Sprintf("%s (%d-%d months).", stage.DisplayAge, stage.AgeFrom, stage.AgeTo)
 	}
-	status := "Source status not available."
-	if stage.ReviewStatus != "" {
+	status := ""
+	if displayText(stage.ReviewStatus) != "" {
 		status = "Source status: " + stage.ReviewStatus
 	}
-	return strings.Join([]string{heldStageReferenceScope, stage.StageName, age, status}, " ")
+	return strings.Join(displayTexts([]string{heldStageReferenceScope, stage.StageName, age, status}), " ")
 }
 
 func parentSectionContext(s Section) Section {

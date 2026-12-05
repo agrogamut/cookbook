@@ -175,8 +175,8 @@ func TestDentalOrdinaryHeldNativeLegacy(t *testing.T) {
 						t.Fatalf("%s: %s count=%d", route, code, len(modules))
 					}
 					text := compactNodeText(modules[0])
-					if !strings.Contains(text, dentalRecordGap(code)) {
-						t.Fatalf("%s: personal gap lost", route)
+					if strings.Contains(text, dentalRecordGap(code)) {
+						t.Fatalf("%s: absent record placeholder printed", route)
 					}
 					if strings.Contains(text, dentalOriginalGap(code)) {
 						t.Fatalf("%s: uncollected input was described as a personal record", route)

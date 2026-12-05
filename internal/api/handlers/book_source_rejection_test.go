@@ -32,6 +32,7 @@ func TestSourceRejectionDoesNotReturnPartialBookSet(t *testing.T) {
 		t.Run(language, func(t *testing.T) {
 			h := New(pool, aidraft.Disabled)
 			calls := 0
+			h.finalize = bindingFinalizer
 			h.reader = func(_ context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 				calls++
 				t.Fatal("reader called after mandatory source became unavailable")
@@ -58,6 +59,7 @@ func TestSourceRejectionDoesNotReturnPartialBookSet(t *testing.T) {
 func TestSourceRejectionInlineRoutes(t *testing.T) {
 	pool := testPool(t)
 	h := New(pool, aidraft.Disabled)
+	h.finalize = bindingFinalizer
 	h.reader = func(_ context.Context, _ bookdocx.Request, _ book.ReaderOptions) (book.ReaderResult, error) {
 		return book.ReaderResult{}, errors.New("reader called after mandatory source became unavailable")
 	}
@@ -103,6 +105,7 @@ func TestSourceRejectionStoredAndRegistrationRoutes(t *testing.T) {
 	}
 	pool := testPool(t)
 	h := New(pool, aidraft.Disabled)
+	h.finalize = bindingFinalizer
 	h.reader = func(_ context.Context, _ bookdocx.Request, _ book.ReaderOptions) (book.ReaderResult, error) {
 		return book.ReaderResult{}, errors.New("reader called after mandatory source became unavailable")
 	}

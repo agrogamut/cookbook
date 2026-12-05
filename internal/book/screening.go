@@ -13,9 +13,10 @@ func allergenScreeningWarning(groups []string) string {
 		return ""
 	}
 	return "Allergen screening unavailable for: " + strings.Join(groups, ", ") + ". " +
-		"The recipe data has no matching tag or documented ingredient override for these declared groups. " +
-		"These declarations have not excluded recipes. Review this limitation before using or signing the book; " +
-		"do not treat the recipe list as screened for these groups."
+		"Provider recipes have no matching tag or mapped ingredient override for these declared groups. " +
+		"Current case-source policies are assessed separately and may exclude individual recipes. " +
+		"Ingredient tagging remains incomplete; product labels and cross-contact need separate review. " +
+		"Do not treat the recipe list as allergen-free. Review this limitation before using or signing the book."
 }
 
 func suspectedAllergenRankingWarning(ctx context.Context, pool *pgxpool.Pool, groups []string) (string, error) {
@@ -27,6 +28,7 @@ func suspectedAllergenRankingWarning(ctx context.Context, pool *pgxpool.Pool, gr
 		return "", nil
 	}
 	return "Suspected-allergen ranking unavailable for: " + strings.Join(gaps, ", ") + ". " +
-		"The recipe data has no matching tag or documented ingredient override for these declared groups. " +
-		"These declarations have not lowered recipe rankings. Existing recipes are not excluded for suspected declarations.", nil
+		"Provider recipes have no matching tag or mapped ingredient override for these declared groups. " +
+		"Current case-source policies may still lower individual recipe rankings. Existing recipes are not excluded for suspected declarations. " +
+		"Fallback ingredients require separate coverage and exclude both confirmed and suspected matches.", nil
 }

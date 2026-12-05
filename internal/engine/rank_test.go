@@ -15,6 +15,15 @@ import (
 func TestFinalSourceSuspectedAllergens(t *testing.T) {
 	pool := casePool(t)
 	ctx := context.Background()
+	prior, err := casesource.AllergenEvidenceCounts(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for code, evidence := range prior {
+		if evidence.Matches != 0 {
+			t.Fatalf("older source counted as current accepted policy: %s %+v", code, evidence)
+		}
+	}
 	baseline, err := os.ReadFile("../../data/case-source/3ae4477c943f672c4912ae532c1096dfc7da351d9aea9414bf03e523799797e2.zip")
 	if err != nil {
 		t.Fatal(err)
@@ -28,6 +37,22 @@ func TestFinalSourceSuspectedAllergens(t *testing.T) {
 	}
 	if _, err := casesource.Activate(ctx, pool, casesource.FinalArchiveSHA256); err != nil {
 		t.Fatal(err)
+	}
+	coverage, err := casesource.AllergenEvidenceCounts(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []string{"ALG-MUSTARD", "ALG-SHELLFISH"} {
+		if coverage[code].Matches == 0 || coverage[code].CurrentRecipes < coverage[code].Matches {
+			t.Fatalf("missing current case-policy association for %s: %+v", code, coverage[code])
+		}
+	}
+	if coverage["ALG-SULPHITE"].Matches != 0 {
+		t.Fatal("invented sulphite association", coverage["ALG-SULPHITE"])
+	}
+	gaps, err := AllergenScreeningGaps(ctx, pool, []string{"Mustard", "Crustacean/Mollusc"})
+	if err != nil || len(gaps) != 1 || gaps[0] != "Crustacean/Mollusc" {
+		t.Fatalf("case association must not close provider recipe gap: %v %v", gaps, err)
 	}
 	for _, test := range []struct{ group, code, rawTag string }{
 		{"Mustard", "ALG-MUSTARD", "Mustard"},

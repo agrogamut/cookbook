@@ -7,16 +7,24 @@
 {{ define "B1-RECIPEINDEX-01" }}
 <table>
   <thead>
-    <tr><th>Chapter</th><th>Recipes</th></tr>
+    <tr><th>Chapter</th><th>Recipes</th><th>Book 2 page</th></tr>
   </thead>
   <tbody>
     {{ range .RecipeLinkIndex }}
+    {{ $references := .NavigationReferences }}
+    {{ if $references }}
+      {{ $chapter := .Title }}
+      {{ range $references }}
+      <tr id="{{ navigationReturnTarget . }}"><td>{{ $chapter }}</td><td>{{ .Title }}</td><td>{{ navigationReference . }}</td></tr>
+      {{ end }}
+    {{ else }}
     <tr>
       <td>{{ printf "%02d" .ChapterNumber }} &nbsp; {{ .Title }}</td>
       <td>{{ if eq .FirstRecipeNumber .LastRecipeNumber }}Recipe {{ .FirstRecipeNumber }}
           {{ else }}Recipes {{ .FirstRecipeNumber }}&ndash;{{ .LastRecipeNumber }}{{ end }}
-          &nbsp;({{ .RecipeCount }})</td>
+          &nbsp;({{ .RecipeCount }})</td><td></td>
     </tr>
+    {{ end }}
     {{ end }}
   </tbody>
 </table>

@@ -18,7 +18,7 @@ const fixedGuidanceArchiveSHA = "f2e2ce235ba67d6825ee97b69f4fcd8d78810bc80a65c95
 const fixedGuidanceAssetSHA = "e54f847b74e8992a59acb5f273bb869121f4c8a37452f220da1520872cb457c0"
 const fixedGuidancePrefix = "fixed-guidance/" + fixedGuidanceWordSHA + "/word/document.xml/"
 const fixedGuidanceTemplate = "B1-FIXED-GUIDANCE"
-const fixedGuidanceGrowthGap = "The numerical percentile-conversion and growth-threshold panels are not included pending source and reference review. Reference-system selection remains unavailable. No new percentile, z-score, growth trend or classification is calculated for this child."
+const fixedGuidanceGrowthGap = "The original percentile-conversion and growth-threshold panels remain withheld pending source and reference review. Derived WHO results, where available, appear separately with their reference sources. No growth-trend interpretation or classification is calculated."
 const fixedGuidancePortionGap = "This is a general portion reference. Child-specific portion prescriptions, cooked yields and conversions from recipe grams to household measures are unavailable. Recipe quantities remain unchanged."
 
 //go:embed assets/book1-fixed-guidance.json
@@ -72,6 +72,10 @@ func fixedGuidanceNote(text, rule string) bookdocx.Block {
 	return b
 }
 
+func fixedGuidanceNotice(code, text, rule string) []bookdocx.Block {
+	return nativeNoticeBlocks(bookdocx.NoticeOwner{Module: code}, fixedGuidancePrefix+"display/"+rule, text)
+}
+
 func fixedGuidanceExpected(code string) []bookdocx.Block {
 	var blocks []bookdocx.Block
 	add := func(ds ...int) {
@@ -102,12 +106,11 @@ func fixedGuidanceExpected(code string) []bookdocx.Block {
 		for d := 242; d <= 254; d++ {
 			add(d)
 		}
-		blocks = append(blocks, fixedGuidanceNote(fixedGuidanceGrowthGap, "numeric-panels-unavailable"))
-		blocks = append(blocks, fixedGuidanceNote("Scope of the withheld growth-threshold panels:", "withheld-threshold-scope"))
-		blocks = append(blocks, fixedGuidanceNote(strings.SplitN(fixedGuidanceSource[256].Text, ". ", 2)[1], "D256/indicator-limit"))
+		blocks = append(blocks, fixedGuidanceNotice(code, fixedGuidanceGrowthGap, "numeric-panels-unavailable")...)
+		blocks = append(blocks, fixedGuidanceNotice(code, "Scope of the withheld growth-threshold panels:", "withheld-threshold-scope")...)
 		add(260)
 	case "B1-17":
-		blocks = append(blocks, fixedGuidanceNote(fixedGuidancePortionGap, "general-reference-only"))
+		blocks = append(blocks, fixedGuidanceNotice(code, fixedGuidancePortionGap, "general-reference-only")...)
 		blocks = append(blocks, fixedGuidanceNote("The general measuring-cup convention in this guide is 250 ml. The supplied household-measure table uses a different cup convention, so its cup entries are withheld pending reconciliation. No recipe amount is changed.", "user-250ml-cup/source-cup-entries-withheld"))
 		for d := 316; d <= 328; d++ {
 			b := fixedGuidanceSourceBlock(d)
@@ -209,11 +212,11 @@ func fixedGuidanceModuleExpected(code string, book1 *Book1, book2 *Book2, held b
 		}
 		blocks = append(blocks, nativeSection(section)...)
 		if len(blocks) == 0 {
-			blocks = append(blocks, nativeText("No applicable provider content was assembled from B1-003 for this child's recorded age and profile."))
+			blocks = append(blocks, nativeGapBlock(code, "No applicable provider content was assembled from B1-003 for this child's recorded age and profile."))
 		}
-		blocks = append(blocks, nativeText("Only recorded measurements, z-scores and interpretations are shown. No new percentile or growth-trend interpretation is calculated."))
+		blocks = append(blocks, nativeText("Entered scores and interpretations remain recorded values. Derived WHO results appear separately in the growth assessment. No growth-trend interpretation is calculated."))
 	case "B1-17":
-		blocks = append(blocks, nativeText("Selected recipes retain their source serving grams in Book2's meal entries and B2-05. Recipe-specific household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable."))
+		blocks = append(blocks, nativeGapBlocks(code, "Selected recipes retain their source serving grams in Book 2's recipe cards. Recipe-specific household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable.")...)
 	default:
 		return nil, fmt.Errorf("unknown fixed guidance module %s", code)
 	}
@@ -242,17 +245,24 @@ func (n *NativeSet) nativeFixedGuidance(set Set) {
 			m.Blocks = nil
 		}
 		if code == "B1-17" {
-			const old = "Selected recipes retain their source serving grams in Book2's meal entries and B2-05. Household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable."
+			if err := m.ValidateDisplayOmissions(code); err != nil {
+				panic(err)
+			}
+			const old = "Selected recipes retain their source serving grams in Book 2's recipe cards. Household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable."
 			for i, b := range m.Blocks {
 				if b.Source == "" && b.Paragraph != nil && parentBook2Runs(b.Paragraph.Runs) == old {
 					m.Blocks = append([]bookdocx.Block(nil), m.Blocks...)
-					m.Blocks[i] = nativeText(strings.Replace(old, "Household-measure conversions", "Recipe-specific household-measure conversions", 1))
+					replacement := nativeAbsentScope(code, strings.Replace(old, "Household-measure conversions", "Recipe-specific household-measure conversions", 1), "Selected recipes retain their source serving grams in Book 2's recipe cards.")
+					if i+1 >= len(m.Blocks) || !m.Blocks[i+1].ProtectedNotice() {
+						panic("portion scope is unavailable")
+					}
+					m.Blocks[i], m.Blocks[i+1] = replacement[0], replacement[1]
 				}
 			}
 		}
 		if m.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+m.Gap)
-			m.Blocks = append(m.Blocks, nativeText(m.Gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock(code, m.Gap))
 			m.Gap = ""
 		}
 		for _, b := range fixedGuidanceExpectedFor(code, held) {
@@ -558,6 +568,9 @@ func parentLegacyFixedGuidance(model any, language string, required bool) (any, 
 	for _, section := range b.Sections {
 		if strings.HasPrefix(section.BlockID, "B1-FIXED-") || section.TemplateID == fixedGuidanceTemplate {
 			return nil, fmt.Errorf("fixed guidance sections must come from the verified source projection")
+		}
+		if section.TemplateID == dentalTemplate && !exactDentalSection(section) {
+			return nil, fmt.Errorf("legacy dental source section identity changed")
 		}
 	}
 	if !required {

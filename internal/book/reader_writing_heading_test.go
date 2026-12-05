@@ -133,6 +133,7 @@ func TestReaderParentProvenanceNames(t *testing.T) {
 		if err := json.Unmarshal(rawBefore, &changed); err != nil {
 			t.Fatal(err)
 		}
+		copyTestOmissionAuthority(t, doc, changed)
 		found := 0
 		for _, node := range changed.Nodes {
 			if node.Module != nil && node.Module.Code == "B2-56" {

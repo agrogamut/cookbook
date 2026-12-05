@@ -59,6 +59,40 @@ func TestReaderPageFlowShortModuleJoinsFollowingChapter(t *testing.T) {
 	}
 }
 
+func TestReaderPortionSourceHeadingStaysWithBody(t *testing.T) {
+	defer ShutdownBrowser()
+	for _, height := range []int{190, 210, 225} {
+		t.Run(fmt.Sprintf("%dmm", height), func(t *testing.T) {
+			blocks := []bookdocx.Block{fixedGuidanceSourceBlock(316), fixedGuidanceSourceBlock(317)}
+			before, _ := json.Marshal(blocks)
+			var body strings.Builder
+			body.WriteString(fmt.Sprintf(`<div style="height:%dmm"></div><table class="reader-context"><tbody>`, height))
+			readerBlocks(&body, blocks, "B1-17", readerTestLocale(t, "en"))
+			body.WriteString("</tbody></table>")
+			_, pages := readerNativePDF(t, "en", body.String())
+			heading, paragraph := fixedGuidanceSource[316].Text, fixedGuidanceSource[317].Text
+			compact := func(value string) string { return strings.Join(strings.Fields(value), "") }
+			all := compact(strings.Join(pages, ""))
+			if strings.Count(all, compact(heading)) != 1 || strings.Count(all, compact(paragraph)) != 1 {
+				t.Fatal("source heading or body changed")
+			}
+			joined := false
+			for _, page := range pages {
+				if strings.Contains(compact(page), compact(heading)) && strings.Contains(compact(page), compact(paragraph)) {
+					joined = true
+				}
+			}
+			if !joined {
+				t.Fatalf("source heading separated from body: %q", pages)
+			}
+			after, _ := json.Marshal(blocks)
+			if !bytes.Equal(before, after) {
+				t.Fatal("source blocks changed")
+			}
+		})
+	}
+}
+
 func TestReaderPageFlowPreservesDedicatedSourcePage(t *testing.T) {
 	defer ShutdownBrowser()
 	for _, code := range []string{"B1-04", "B1-08", "B1-13", "B1-18", "B1-49", "B1-25", "B1-30", "B1-36", "B1-41", "B1-46", "B1-54", "B1-58", "B2-08", "B2-42", "B2-49"} {
@@ -250,7 +284,7 @@ func readerPageFlowBounds(t *testing.T, path string, meta Metadata) {
 				continue
 			}
 			if word.Left < 20*72/25.4-1.5 || word.Right > page.Width-20*72/25.4+1.5 || word.Top < 22*72/25.4-1.5 || word.Bottom > page.Height-20*72/25.4+1.5 {
-				t.Errorf("page %d word outside content margins: %q", i+1, word.Text)
+				t.Errorf("page %d word outside content margins: %q x=%.3f..%.3f y=%.3f..%.3f", i+1, word.Text, word.Left, word.Right, word.Top, word.Bottom)
 			}
 		}
 		wantFooter := fmt.Sprintf("MadamGY · %s %s %d", copy["footer_generated"], meta.GenerationDate.Format("2006-01-02"), i+1)

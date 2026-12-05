@@ -36,9 +36,18 @@ func TestGrowthLegendDoesNotInventRecordedAuthorship(t *testing.T) {
 	if growth.Callout == nil || len(growth.Growth) != 1 || growth.Growth[0].MeasuredBy != "" || growth.Growth[0].Interpretation != s.Growth[0].Interpretation {
 		t.Fatal("recorded growth note or missing author changed")
 	}
-	const retained = "This page reports the numbers as recorded; reading a trend across visits is a clinical judgement"
-	if !strings.Contains(growth.Callout.Body, retained) || strings.Contains(growth.Callout.Body, "recorded by the clinician") {
-		t.Fatal("legend invents authorship or changes surrounding guidance")
+	retained := []string{
+		"This table preserves entered scores; their reference version was not recorded.",
+		"Separately derived results identify their WHO reference.",
+		"Reading a trend across visits remains a clinical judgement.",
+	}
+	for _, want := range retained {
+		if !strings.Contains(growth.Callout.Body, want) {
+			t.Fatalf("legend lost recorded/derived provenance or clinical scope: %q", want)
+		}
+	}
+	if strings.Contains(growth.Callout.Body, "recorded by the clinician") || strings.Contains(growth.Callout.Body, "A z-score compares this child's measurement to the World Health Organization's Child Growth Standards") {
+		t.Fatal("legend invents authorship or an entered score's reference")
 	}
 	native := NativeBindings(s, set)
 	paired := native.PairedReferenceExpectation()
@@ -59,8 +68,13 @@ func TestGrowthLegendDoesNotInventRecordedAuthorship(t *testing.T) {
 	}
 	for _, output := range []string{nativeBody.String(), legacy.String()} {
 		text := compactNodeText(parseParentHTML(t, output))
-		if strings.Contains(text, "recorded by the clinician at each visit") || !strings.Contains(text, retained) || !strings.Contains(text, s.Growth[0].Interpretation) || !strings.Contains(text, "Recorded note") {
+		if strings.Contains(text, "recorded by the clinician at each visit") || !strings.Contains(text, s.Growth[0].Interpretation) || !strings.Contains(text, "Recorded note") {
 			t.Fatal("parent output invents attribution or loses recorded text")
+		}
+		for _, want := range retained {
+			if !strings.Contains(text, want) {
+				t.Fatalf("parent output lost recorded/derived provenance or clinical scope: %q", want)
+			}
 		}
 	}
 	after, _ := json.Marshal(s)

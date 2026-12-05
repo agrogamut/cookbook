@@ -374,8 +374,8 @@ func TestNewGapsAreMeasuredNotGuessed(t *testing.T) {
 		gapID string
 		want  int
 	}{
-		// Four allergen groups with no corpus tag, counted from the vocabulary table.
-		{"GAP-017", 4},
+		// Mustard has existing mapped overrides; three provider recipe gaps remain.
+		{"GAP-017", 3},
 		// Clinical rules at the provider's specialist tier that clinicalFilter's rule
 		// query structurally drops before any escalation check can see them, because the
 		// query excludes the Age/Feeding and Data Quality domains outright. Zero today:

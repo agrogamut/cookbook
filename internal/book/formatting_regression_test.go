@@ -43,6 +43,18 @@ func formattingClass(n *html.Node, class string) bool {
 	return false
 }
 
+func formattingReferralRow(n *html.Node) bool {
+	if n.Data != "tr" {
+		return false
+	}
+	for child := n.FirstChild; child != nil; child = child.NextSibling {
+		if child.Data == "th" && compactAttr(child, "scope") == "row" && strings.TrimSpace(formattingText(child)) == "Who to approach" {
+			return true
+		}
+	}
+	return false
+}
+
 func TestReaderFormattingWarningRoles(t *testing.T) {
 	for _, language := range []string{"en", "bn", "hi"} {
 		t.Run(language, func(t *testing.T) {
@@ -68,13 +80,11 @@ func TestReaderFormattingWarningRoles(t *testing.T) {
 					if !found {
 						t.Errorf("%s red flag lost its own warning role", section.BlockID)
 					}
-					referrals := compactHTMLNodes(t, after, func(n *html.Node) bool {
-						return n.Data == "p" && formattingClass(n, "domain-referral")
-					})
+					referrals := compactHTMLNodes(t, after, formattingReferralRow)
 					found = false
 					for _, referral := range referrals {
 						text := formattingText(referral)
-						found = found || strings.Contains(text, "Who to approach:") && strings.Contains(text, domain.Referral)
+						found = found || strings.Contains(text, "Who to approach") && strings.Contains(text, domain.Referral)
 					}
 					if !found {
 						t.Errorf("%s referral lost its own label", section.BlockID)
@@ -171,7 +181,7 @@ func TestReaderSelectedWarningRoles(t *testing.T) {
 				}
 				check := func(t *testing.T, name, output string) {
 					warnings := compactHTMLNodes(t, output, func(n *html.Node) bool { return n.Data == "div" && formattingClass(n, "warning") })
-					referrals := compactHTMLNodes(t, output, func(n *html.Node) bool { return n.Data == "p" && formattingClass(n, "domain-referral") })
+					referrals := compactHTMLNodes(t, output, formattingReferralRow)
 					for value, selected := range map[string]bool{"BOWEL ALARM": tc.bowel, "FOOD ALARM": tc.food, "TRAINING ALARM": tc.training, "NIGHT ALARM": tc.night, "TRAINING FLAG": tc.training, "NIGHT FLAG": tc.night} {
 						found := false
 						for _, node := range warnings {
@@ -190,7 +200,7 @@ func TestReaderSelectedWarningRoles(t *testing.T) {
 						found := false
 						for _, node := range referrals {
 							text := formattingText(node)
-							found = found || strings.Contains(text, "Who to approach:") && strings.Contains(text, value)
+							found = found || strings.Contains(text, "Who to approach") && strings.Contains(text, value)
 						}
 						if found != selected || (!selected && strings.Contains(output, value)) {
 							t.Errorf("%s referral %q present=%t, selected=%t", name, value, found, selected)
@@ -359,6 +369,11 @@ func TestReaderFormattingPreservesContentOwnership(t *testing.T) {
 		plain := append([]bookdocx.Block(nil), original...)
 		for i := range plain {
 			plain[i].Role = ""
+			if plain[i].Table != nil {
+				table := *plain[i].Table
+				table.KeyValue = false
+				plain[i].Table = &table
+			}
 		}
 		if nativeContentHash(original) != nativeObjectHash(plain) {
 			t.Fatal("presentation changed source-content revision")

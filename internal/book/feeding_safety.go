@@ -25,7 +25,7 @@ func validateParentFeedingSafety(options ReaderOptions) error {
 func nativeFeedingSafety(b Book2) []bookdocx.Block {
 	blocks := []bookdocx.Block{nativeText(b.HoneyRule)}
 	if gap := b.FeedingSafetyGap(); gap != "" {
-		return append(blocks, nativeText(gap))
+		return append(blocks, nativeAbsentText("B2-08", gap))
 	}
 	for _, stage := range b.FeedingSafetyGuidance() {
 		rows := [][]string{{"Age", stage.DisplayAge}, {"Choking safety", stage.ChokingControl}}

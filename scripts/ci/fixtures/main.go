@@ -301,7 +301,7 @@ func verifyReader(ctx context.Context, dsn, expectedSystem string) error {
 		(SELECT count(*) FROM book1_content_block), version, dirty FROM schema_migrations`).Scan(
 		&name, &system, &mode, &defaultMode, &superuser, &member, &writable, &recipes, &ingredients, &blocks, &version, &dirty)
 	if err != nil || name != "ci_reader" || system != expectedSystem || mode != "on" || defaultMode != "on" ||
-		superuser || member || writable || recipes != 940 || ingredients != 406 || blocks != 32 || version != 54 || dirty {
+		superuser || member || writable || recipes != 940 || ingredients != 406 || blocks != 32 || version != 57 || dirty {
 		return fmt.Errorf("reader identity, privileges or source fixture differs")
 	}
 	return nil

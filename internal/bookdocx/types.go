@@ -12,9 +12,11 @@ type Request struct {
 }
 type Module struct {
 	Suppressed bool
-	Blocks     []Block
-	Entries    []Entry
-	Gap        string
+	// Retained destinations remain available to source validators without printing.
+	RetainForValidation bool `json:"RetainForValidation,omitempty"`
+	Blocks              []Block
+	Entries             []Entry
+	Gap                 string
 }
 type Entry struct {
 	ID        string
@@ -32,13 +34,21 @@ type RecipeReference struct {
 	Entry     int
 }
 
+type RecipeOccurrence struct {
+	SourceKey string
+	RecipeID  string
+	Number    int
+}
+
 // Block contains exactly one kind of native Word content.
 type Block struct {
-	Paragraph *Paragraph
-	Table     *Table
-	Image     *Image
-	Role      string `json:"Role,omitempty"`
-	Source    string `json:"Source,omitempty"`
+	Paragraph         *Paragraph
+	Table             *Table
+	Image             *Image
+	Role              string             `json:"Role,omitempty"`
+	Source            string             `json:"Source,omitempty"`
+	RecipeOccurrences []RecipeOccurrence `json:"RecipeOccurrences,omitempty"`
+	displayOmission   *displayOmission
 }
 type Image struct {
 	Data        []byte
@@ -54,12 +64,18 @@ type Run struct {
 	Italic bool
 }
 type Table struct {
-	Rows     [][]string
-	Header   bool
-	Writable bool  `json:"Writable,omitempty"`
-	Widths   []int `json:"Widths,omitempty"`
+	Rows              [][]string
+	Header            bool
+	Writable          bool                       `json:"Writable,omitempty"`
+	Widths            []int                      `json:"Widths,omitempty"`
+	RecipeOccurrences map[int][]RecipeOccurrence `json:"RecipeOccurrences,omitempty"`
+	KeyValue          bool                       `json:"KeyValue,omitempty"`
 }
-type Omission struct{ Module, Reason string }
+type Omission struct {
+	Module, Reason string
+	EntryID        string `json:"EntryID,omitempty"`
+	SourceKey      string `json:"SourceKey,omitempty"`
+}
 type Document struct {
 	DOCX           []byte
 	Book           int

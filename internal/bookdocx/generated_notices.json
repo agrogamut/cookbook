@@ -1,0 +1,1373 @@
+[
+  {
+    "ID": "notice-001",
+    "Modules": [
+      "B1-49"
+    ],
+    "Text": "A structured daily schedule was not supplied as an input for this book.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-002",
+    "Modules": [
+      "B1-05"
+    ],
+    "Text": "Birth details, medical reports and medicine records are not collected by this profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-003",
+    "Modules": [
+      "B2-09",
+      "B2-10",
+      "B2-11",
+      "B2-12",
+      "B2-13",
+      "B2-14",
+      "B2-44"
+    ],
+    "Text": "Cooked yield and household measures are not recorded.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": true,
+    "Dated": false
+  },
+  {
+    "ID": "notice-004",
+    "Modules": [
+      "B1-45"
+    ],
+    "Text": "Dental visit dates, examination findings and appointment details are not collected by this profile.",
+    "Source": "generated/dental-record-gap/B1-45",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-005",
+    "Modules": [
+      "B2-48"
+    ],
+    "Text": "Each complete meal entry carries its source serving and recipe-specific storage rule when recorded. An absent per-recipe storage rule is identified there; general provider handling guidance is in B2-07.",
+    "Source": "",
+    "Scope": "Each complete meal entry carries its source serving and recipe-specific storage rule when recorded. General provider handling guidance is in B2-07.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-006",
+    "Modules": [
+      "B1-57",
+      "B2-07"
+    ],
+    "Text": "No applicable food-safety SOP was assembled from the provider corpus.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-007",
+    "Modules": [
+      "B2-06"
+    ],
+    "Text": "No applicable provider allergen guide was assembled.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-008",
+    "Modules": [
+      "B1-09",
+      "B1-11",
+      "B1-13"
+    ],
+    "Text": "No applicable provider content was assembled from B1-003 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-009",
+    "Modules": [
+      "B1-16",
+      "B1-25"
+    ],
+    "Text": "No applicable provider content was assembled from B1-005 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-010",
+    "Modules": [
+      "B1-28",
+      "B1-30"
+    ],
+    "Text": "No applicable provider content was assembled from B1-007 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-011",
+    "Modules": [
+      "B1-29"
+    ],
+    "Text": "No applicable provider content was assembled from B1-007, B1-019 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-012",
+    "Modules": [
+      "B1-08",
+      "B1-26"
+    ],
+    "Text": "No applicable provider content was assembled from B1-008 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-013",
+    "Modules": [
+      "B1-27"
+    ],
+    "Text": "No applicable provider content was assembled from B1-008, B1-027 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-014",
+    "Modules": [
+      "B1-55"
+    ],
+    "Text": "No applicable provider content was assembled from B1-009 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-015",
+    "Modules": [
+      "B1-56"
+    ],
+    "Text": "No applicable provider content was assembled from B1-010 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-016",
+    "Modules": [
+      "B1-32"
+    ],
+    "Text": "No applicable provider content was assembled from B1-011 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-017",
+    "Modules": [
+      "B1-33"
+    ],
+    "Text": "No applicable provider content was assembled from B1-012 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-018",
+    "Modules": [
+      "B1-54"
+    ],
+    "Text": "No applicable provider content was assembled from B1-012, B1-018 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-019",
+    "Modules": [
+      "B1-31"
+    ],
+    "Text": "No applicable provider content was assembled from B1-014 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-020",
+    "Modules": [
+      "B1-50"
+    ],
+    "Text": "No applicable provider content was assembled from B1-015, B1-016 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-021",
+    "Modules": [
+      "B1-53"
+    ],
+    "Text": "No applicable provider content was assembled from B1-016 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-022",
+    "Modules": [
+      "B1-40"
+    ],
+    "Text": "No applicable provider content was assembled from B1-017, B1-024 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-023",
+    "Modules": [
+      "B1-07",
+      "B1-58"
+    ],
+    "Text": "No applicable provider content was assembled from B1-018 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-024",
+    "Modules": [
+      "B1-59"
+    ],
+    "Text": "No applicable provider content was assembled from B1-019, B1-020, B1-021, B1-031 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-025",
+    "Modules": [
+      "B1-59"
+    ],
+    "Text": "No applicable provider content was assembled from B1-020, B1-021, B1-031 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-026",
+    "Modules": [
+      "B1-63"
+    ],
+    "Text": "No applicable provider content was assembled from B1-022 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-027",
+    "Modules": [
+      "B1-37",
+      "B1-38",
+      "B1-41"
+    ],
+    "Text": "No applicable provider content was assembled from B1-023 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-028",
+    "Modules": [
+      "B1-47",
+      "B1-48"
+    ],
+    "Text": "No applicable provider content was assembled from B1-025 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-029",
+    "Modules": [
+      "B1-43",
+      "B1-44",
+      "B1-46"
+    ],
+    "Text": "No applicable provider content was assembled from B1-026 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-030",
+    "Modules": [
+      "B1-36"
+    ],
+    "Text": "No applicable provider content was assembled from B1-028 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-031",
+    "Modules": [
+      "B1-34",
+      "B1-35"
+    ],
+    "Text": "No applicable provider content was assembled from B1-029 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-032",
+    "Modules": [
+      "B1-14",
+      "B1-15",
+      "B1-51"
+    ],
+    "Text": "No applicable provider content was assembled from B1-NUTRITION-01 for this child's recorded age and profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-033",
+    "Modules": [
+      "B2-33"
+    ],
+    "Text": "No applicable provider-backed recipe modification was assembled. No specialist plan is inferred from source case numbers.",
+    "Source": "",
+    "Scope": "No specialist plan is inferred from source case numbers.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-034",
+    "Modules": [
+      "B2-52"
+    ],
+    "Text": "No approved beverage rotation or dated beverage schedule was supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-035",
+    "Modules": [
+      "B1-24"
+    ],
+    "Text": "No approved beverage schedule or beverage-master collection was supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-036",
+    "Modules": [
+      "B2-51"
+    ],
+    "Text": "No approved four-week recipe rotation or repetition policy was supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-037",
+    "Modules": [
+      "B1-20"
+    ],
+    "Text": "No approved seven-day assignment of these selected recipes to dates or meals was supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-038",
+    "Modules": [
+      "B2-50"
+    ],
+    "Text": "No approved seven-day recipe schedule was recorded. The selected-recipe index does not assign days.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-039",
+    "Modules": [
+      "B1-05"
+    ],
+    "Text": "No birth or medical history was recorded in this profile.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-040",
+    "Modules": [
+      "B1-12"
+    ],
+    "Text": "No child-specific growth target, target date or next-measurement plan was recorded.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-041",
+    "Modules": [
+      "B1-23"
+    ],
+    "Text": "No child-specific water volume or drinking schedule was recorded.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-042",
+    "Modules": [
+      "B1-52"
+    ],
+    "Text": "No chronic-condition or specialist treatment plan was recorded.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-043",
+    "Modules": [
+      "B1-49"
+    ],
+    "Text": "No daily planner rows were selected for this generation.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-044",
+    "Modules": [
+      "B2-53"
+    ],
+    "Text": "No dated acceptance, exposure or reaction observations were supplied. Tracking cells remain blank.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-045",
+    "Modules": [
+      "B1-45"
+    ],
+    "Text": "No dental visit date, examination result or next appointment was supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-046",
+    "Modules": [
+      "B2-05",
+      "B2-28"
+    ],
+    "Text": "No eligible recipe serving or texture was selected for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-047",
+    "Modules": [
+      "B2-09"
+    ],
+    "Text": "No eligible recipe was selected from the source meal categories Breakfast for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-048",
+    "Modules": [
+      "B2-14"
+    ],
+    "Text": "No eligible recipe was selected from the source meal categories Dinner for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-049",
+    "Modules": [
+      "B2-13"
+    ],
+    "Text": "No eligible recipe was selected from the source meal categories Evening snack, Snack for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-050",
+    "Modules": [
+      "B2-11"
+    ],
+    "Text": "No eligible recipe was selected from the source meal categories Lunch for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-051",
+    "Modules": [
+      "B2-10"
+    ],
+    "Text": "No eligible recipe was selected from the source meal categories Mid-morning for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-052",
+    "Modules": [
+      "B2-12"
+    ],
+    "Text": "No eligible recipe was selected from the source meal categories School Tiffin for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-053",
+    "Modules": [
+      "B1-03",
+      "B1-22",
+      "B2-03"
+    ],
+    "Text": "No eligible recipe was selected in this meal category for this child.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-054",
+    "Modules": [
+      "B2-54"
+    ],
+    "Text": "No eligible recipes were selected; the ingredient index is empty.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-055",
+    "Modules": [
+      "B2-35"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Daily hydration\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-056",
+    "Modules": [
+      "B2-38"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Fruit vegetable cereal and pulse\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-057",
+    "Modules": [
+      "B2-36"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Growth and protein support\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-058",
+    "Modules": [
+      "B2-41"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Illness and recovery beverages\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-059",
+    "Modules": [
+      "B2-37"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Iron and calcium support\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-060",
+    "Modules": [
+      "B2-39"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Milk-based and milk-free\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-061",
+    "Modules": [
+      "B2-40"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Seasonal beverages\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-062",
+    "Modules": [
+      "B2-42"
+    ],
+    "Text": "No eligible selected beverage records or dedicated source master support \"Travel beverages\".",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-063",
+    "Modules": [
+      "B2-26"
+    ],
+    "Text": "No explicit selected-recipe category mapping for calcium or bone has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-064",
+    "Modules": [
+      "B2-31"
+    ],
+    "Text": "No explicit selected-recipe category mapping for constipation has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-065",
+    "Modules": [
+      "B2-30"
+    ],
+    "Text": "No explicit selected-recipe category mapping for diarrhoea or vomiting has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-066",
+    "Modules": [
+      "B2-29"
+    ],
+    "Text": "No explicit selected-recipe category mapping for fever or poor intake has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-067",
+    "Modules": [
+      "B2-27"
+    ],
+    "Text": "No explicit selected-recipe category mapping for fibre or bowel has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-068",
+    "Modules": [
+      "B2-23"
+    ],
+    "Text": "No explicit selected-recipe category mapping for growth or energy has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-069",
+    "Modules": [
+      "B2-25"
+    ],
+    "Text": "No explicit selected-recipe category mapping for iron has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-070",
+    "Modules": [
+      "B2-24"
+    ],
+    "Text": "No explicit selected-recipe category mapping for protein has been recorded. Ingredient names and unverified nutrient estimates are not used to infer that category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-071",
+    "Modules": [
+      "B2-08"
+    ],
+    "Text": "No feeding-stage choking guidance is available for the recorded age.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-072",
+    "Modules": [
+      "B1-21"
+    ],
+    "Text": "No four-week rotation, repetition limits or dated meal assignments were supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-073",
+    "Modules": [
+      "B1-18"
+    ],
+    "Text": "No measured food-intake record and approved numerical nutrient targets are available for an intake-gap calculation.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-074",
+    "Modules": [
+      "B1-62"
+    ],
+    "Text": "No parent questions or consultation notes were recorded. Writing areas remain blank.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-075",
+    "Modules": [
+      "B2-09",
+      "B2-10",
+      "B2-11",
+      "B2-12",
+      "B2-13",
+      "B2-14",
+      "B2-48"
+    ],
+    "Text": "No recipe-specific storage or reheating rule was recorded; general provider SOPs are listed in B2-07.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": true,
+    "Dated": false
+  },
+  {
+    "ID": "notice-076",
+    "Modules": [
+      "B2-56"
+    ],
+    "Text": "No recipes were selected. No recipe-source approval is implied.",
+    "Source": "",
+    "Scope": "No recipe-source approval is implied.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-077",
+    "Modules": [
+      "B2-15"
+    ],
+    "Text": "No selected recipe has a mapped dessert, festival or travel-use category. Meal names alone do not establish those uses.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-078",
+    "Modules": [
+      "B1-60"
+    ],
+    "Text": "No structured clinical-history, medicine, laboratory-result or visit-record fields were supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-079",
+    "Modules": [
+      "B1-42"
+    ],
+    "Text": "No tooth-eruption observations or dental chart were recorded.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-080",
+    "Modules": [
+      "B2-34"
+    ],
+    "Text": "No validated allergy-specific ingredient substitutions or replacement quantities were supplied.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-081",
+    "Modules": [
+      "B2-49"
+    ],
+    "Text": "No validated substitution table or equivalent quantities were supplied for the selected recipes.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-082",
+    "Modules": [
+      "B1-52"
+    ],
+    "Text": "Recorded flags are not a specialist plan. No structured clinician-authored diet, fluid or treatment plan was recorded.",
+    "Source": "",
+    "Scope": "Recorded flags are not a specialist plan.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-083",
+    "Modules": [
+      "B1-11"
+    ],
+    "Text": "Scope of the withheld growth-threshold panels:",
+    "Source": "fixed-guidance/61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467/word/document.xml/display/withheld-threshold-scope",
+    "Scope": "They are not interchangeable across different measurements.",
+    "ScopeSource": "fixed-guidance/61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467/word/document.xml/display/D256/indicator-limit",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-084",
+    "Modules": [
+      "B1-17"
+    ],
+    "Text": "Selected recipes retain their source serving grams in Book 2's recipe cards. Household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable.",
+    "Source": "",
+    "Scope": "Selected recipes retain their source serving grams in Book 2's recipe cards.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-085",
+    "Modules": [
+      "B1-17"
+    ],
+    "Text": "Selected recipes retain their source serving grams in Book 2's recipe cards. Recipe-specific household-measure conversions, cooked yields and child-specific portion prescriptions are unavailable.",
+    "Source": "",
+    "Scope": "Selected recipes retain their source serving grams in Book 2's recipe cards.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-086",
+    "Modules": [
+      "B2-22"
+    ],
+    "Text": "Selected source ingredients have no verified chicken or mutton group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-087",
+    "Modules": [
+      "B2-17"
+    ],
+    "Text": "Selected source ingredients have no verified dal, pulse or soy group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-088",
+    "Modules": [
+      "B2-20"
+    ],
+    "Text": "Selected source ingredients have no verified egg group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-089",
+    "Modules": [
+      "B2-21"
+    ],
+    "Text": "Selected source ingredients have no verified fish group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-090",
+    "Modules": [
+      "B2-19"
+    ],
+    "Text": "Selected source ingredients have no verified milk or milk alternative group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-091",
+    "Modules": [
+      "B2-16"
+    ],
+    "Text": "Selected source ingredients have no verified rice, cereal or millet group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-092",
+    "Modules": [
+      "B2-18"
+    ],
+    "Text": "Selected source ingredients have no verified vegetable or fruit group crosswalk. Their original names and occurrence IDs remain in modules B2-44 and B2-54.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-093",
+    "Modules": [
+      "B1-58"
+    ],
+    "Text": "Source gap: location-specific emergency number and food-labelling requirements are unavailable because the country is not available for this book.",
+    "Source": "presentation/book1-safety/ce4002f59b15a91350655948db72871d1bb52d49fe099125365f2ffd58f4f717/D1777",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-094",
+    "Modules": [
+      "B2-04"
+    ],
+    "Text": "Source quantities are in grams. No validated household-measure conversion, cooked-yield or serving-count table was supplied.",
+    "Source": "",
+    "Scope": "Source quantities are in grams.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-095",
+    "Modules": [
+      "B1-60"
+    ],
+    "Text": "Structured medicine doses, laboratory results and appointment dates are not recorded.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-096",
+    "Modules": [
+      "B1-63"
+    ],
+    "Text": "Template version v1; generation date {date}. Printed names are not signatures. Human approval fields remain blank.",
+    "Source": "",
+    "Scope": "Template version v1; generation date {date}. Printed names are not signatures.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": true
+  },
+  {
+    "ID": "notice-097",
+    "Modules": [
+      "B1-39"
+    ],
+    "Text": "The input does not include dated stool, urine or toilet observations. The record below is blank.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-098",
+    "Modules": [
+      "B1-11"
+    ],
+    "Text": "The original percentile-conversion and growth-threshold panels remain withheld pending source and reference review. Derived WHO results, where available, appear separately with their reference sources. No growth-trend interpretation or classification is calculated.",
+    "Source": "fixed-guidance/61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467/word/document.xml/display/numeric-panels-unavailable",
+    "Scope": "Derived WHO results, where available, appear separately with their reference sources. No growth-trend interpretation or classification is calculated.",
+    "ScopeSource": "fixed-guidance/61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467/word/document.xml/display/numeric-calculation-scope",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-099",
+    "Modules": [
+      "B1-09"
+    ],
+    "Text": "The numerical reference table and its interpretation notes are not included pending source review.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-100",
+    "Modules": [
+      "B1-61",
+      "B2-55"
+    ],
+    "Text": "The supplied fixed FAQ questions have no approved answer master. Answer cells remain blank.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-101",
+    "Modules": [
+      "B1-60"
+    ],
+    "Text": "The supplied prescription scan follows the template pages as a separately numbered annex in this Book1. Its clinical content is retained as uploaded; the template's prescription and signature blanks remain blank.",
+    "Source": "",
+    "Scope": "The supplied prescription scan follows the template pages as a separately numbered annex in this Book1. Its clinical content is retained as uploaded.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-102",
+    "Modules": [
+      "B1-19"
+    ],
+    "Text": "These are selected meal categories, not a timed daily feeding schedule. No clock times were recorded.",
+    "Source": "",
+    "Scope": "These are selected meal categories, not a timed daily feeding schedule.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-103",
+    "Modules": [
+      "B1-43",
+      "B1-44",
+      "B1-46"
+    ],
+    "Text": "These forms contain no recorded personal observations, checks or recommendations.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-104",
+    "Modules": [
+      "B1-17"
+    ],
+    "Text": "This is a general portion reference. Child-specific portion prescriptions, cooked yields and conversions from recipe grams to household measures are unavailable. Recipe quantities remain unchanged.",
+    "Source": "fixed-guidance/61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467/word/document.xml/display/general-reference-only",
+    "Scope": "This is a general portion reference. Recipe quantities remain unchanged.",
+    "ScopeSource": "fixed-guidance/61e882d2c9c4bd157a46209e1dae6894ee553e41e063434ff179f507be57f467/word/document.xml/display/portion-reference-scope",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-105",
+    "Modules": [
+      "B1-55"
+    ],
+    "Text": "This is the provider's reference schedule. No administered vaccination dates, doses or clinician catch-up plan were recorded.",
+    "Source": "",
+    "Scope": "This is the provider's reference schedule.",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-106",
+    "Modules": [
+      "B1-48"
+    ],
+    "Text": "This profile does not collect a bedtime plan or routine checks. The plan and tracker are blank for completion.",
+    "Source": "sleep-presentation/record-gap/B1-48",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-107",
+    "Modules": [
+      "B1-47"
+    ],
+    "Text": "This profile does not collect personal sleep observations. The sleep record and weekly summary are blank for completion.",
+    "Source": "sleep-presentation/record-gap/B1-47",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-108",
+    "Modules": [
+      "B1-42"
+    ],
+    "Text": "Tooth-eruption observations and dental charts are not collected by this profile.",
+    "Source": "generated/dental-record-gap/B1-42",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-109",
+    "Modules": [
+      "B1-22"
+    ],
+    "Text": "Travel and festival plans are not recorded; school-tiffin entries appear only when selected from their source meal category.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  },
+  {
+    "ID": "notice-110",
+    "Modules": [
+      "B2-09",
+      "B2-10",
+      "B2-11",
+      "B2-12",
+      "B2-13",
+      "B2-14",
+      "B2-46"
+    ],
+    "Text": "Verified recipe nutrition is unavailable. Source estimates have no validated ingredient equivalence and are not presented as verified nutrition.",
+    "Source": "",
+    "Scope": "Source estimates have no validated ingredient equivalence and are not presented as verified nutrition.",
+    "ScopeSource": "",
+    "Recipe": true,
+    "Dated": false
+  },
+  {
+    "ID": "notice-111",
+    "Modules": [
+      "B1-10"
+    ],
+    "Text": "WHO reference curves and validated percentile calculations are not installed. No chart or calculated z-score is produced.",
+    "Source": "",
+    "Scope": "",
+    "ScopeSource": "",
+    "Recipe": false,
+    "Dated": false
+  }
+]

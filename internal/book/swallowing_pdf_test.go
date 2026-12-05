@@ -56,9 +56,11 @@ func TestSwallowingGuidancePrivatePDF(t *testing.T) {
 			name = "selected"
 			s.Conditions = append(append([]profile.ClinicalCondition(nil), s.Conditions...), profile.ClinicalCondition{TriggerField: models.SwallowingConcernField, FlagValue: "Yes", Class: "chronic"})
 		}
-		n := NativeBindings(s, fixture.Set)
+		set := parentFixtureHeldSet(s, fixture.Set)
+		n := NativeBindings(s, set)
+		localizePDFFixture(t, &n)
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-		result, err := RenderReader(ctx, n.Books[0], ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2})
+		result, err := RenderReader(ctx, n.Books[0], currentPDFFixtureOptions(t, s, set, n, 1))
 		cancel()
 		if err != nil {
 			t.Fatal(err)

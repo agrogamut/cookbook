@@ -38,6 +38,13 @@ func AppendPrescription(ctx context.Context, nativePDF []byte, b Book1, drafter 
 }
 
 func prescriptionDocument(ctx context.Context, b Book1, drafter aidraft.Drafter) ([]byte, string, []string, error) {
+	return prescriptionDocumentWithPagination(ctx, b, drafter, false)
+}
+
+func prescriptionDocumentWithPagination(ctx context.Context, b Book1, drafter aidraft.Drafter, continuous bool) ([]byte, string, []string, error) {
+	if b.Metadata.PrescriptionPhoto == nil {
+		return nil, "", nil, fmt.Errorf("prescription upload is empty")
+	}
 	validated, err := ParsePhoto(string(b.Metadata.PrescriptionPhoto.DataURI), b.Metadata.PrescriptionPhoto.Caption)
 	if err != nil {
 		return nil, "", nil, fmt.Errorf("prescription upload: %w", err)
@@ -50,6 +57,9 @@ func prescriptionDocument(ctx context.Context, b Book1, drafter aidraft.Drafter)
 		"Clinical", "Prescription & Recommendation",
 		"The doctor's own prescription, attached as provided.", "Child",
 		"Prescription annex", "Release identifier", "Generated on",
+	}
+	if continuous {
+		labels[0] = "Supplied prescription annex."
 	}
 	var omissions []string
 	if target, ok := targetLanguageName[b.Metadata.Language]; ok {

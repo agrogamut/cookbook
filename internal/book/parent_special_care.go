@@ -161,7 +161,7 @@ func specialCareExpectedRows(doc bookdocx.ReaderDocument, options ReaderOptions)
 		for _, row := range options.Book1.specialCare.snapshot.Rows {
 			rows = append(rows, append([]string(nil), row...))
 		}
-		module.Content.Blocks = []bookdocx.Block{nativeTable(rows...)}
+		module.Content.Blocks = []bookdocx.Block{nativeClinicalTable(rows...)}
 		doc.Nodes[i].Module = &module
 	}
 	return doc
@@ -225,7 +225,7 @@ func prepareParentSpecialCare(doc *bookdocx.ReaderDocument, options ReaderOption
 			if !specialCareTable(block.Table) && !(binding != nil && clinicalSlot && clinicalRecordedTable(block.Table)) && !canonical {
 				continue
 			}
-			if !canonical || !reflect.DeepEqual(*block, nativeTable(binding.snapshot.Rows...)) {
+			if !canonical || !reflect.DeepEqual(*block, nativeClinicalTable(binding.snapshot.Rows...)) {
 				return fmt.Errorf("special-care recorded source changed at %s/block/%d", module.Code, i)
 			}
 			project = append(project, block.Table)

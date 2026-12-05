@@ -95,9 +95,7 @@ export interface EngineResult {
   steps: StepResult[];
   active_target: string;
   target_reason: string;
-  /** Declared allergen groups with no tag anywhere in the corpus. They screened nothing.
-   *  Rendering a result set without surfacing these implies a screening that did not
-   *  happen, which is the one thing this UI must never do. */
+  /** Declared provider-recipe matching gaps; case policies and fallback coverage are separate. */
   unscreened_allergens?: string[];
 }
 
@@ -106,6 +104,14 @@ export interface Allergen {
   corpus_tag: string | null;
   note: string;
   screens: boolean;
+  allergen_id?: string;
+  provider_recipe_matches?: number;
+  catalogue_tag_matches?: number;
+  ingredient_override_matches?: number;
+  fallback_ingredient_matches?: number;
+  unknown_ingredient_rows?: number;
+  case_policy_recipe_matches?: number;
+  case_source_current_recipes?: number;
 }
 
 /** One selectable value for a clinical marker, and the truth the engine actually applies
@@ -354,11 +360,21 @@ export type GrowthExactValues = Record<
 >;
 
 export interface StoredProfileGrowth {
+	measurement_position?: "recumbent" | "standing" | "" | null;
+	edema?: boolean | null;
   measured_on: string;
   weight_kg?: number; height_cm?: number; head_circumference_cm?: number;
   weight_for_age_z?: number; height_for_age_z?: number; bmi_for_age_z?: number;
   exact_values?: GrowthExactValues | null;
   interpretation?: string; measured_by?: string;
+}
+
+export interface RecordedGrowthPlan {
+  target?: string;
+  target_date?: string;
+  plan?: string;
+  recorded_by?: string;
+  source?: string;
 }
 
 export interface StoredProfileCondition {
@@ -404,6 +420,8 @@ export interface StoredProfile {
   created_by?: string;
   allergens: StoredProfileAllergen[];
   growth?: StoredProfileGrowth[];
+  growth_plan?: RecordedGrowthPlan;
+  growth_plan_revision?: string;
   growth_revision?: string;
   conditions?: StoredProfileCondition[];
   preferences?: StoredProfilePreference[];

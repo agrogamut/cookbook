@@ -89,8 +89,8 @@ func TestDentalPrivatePDF(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, code := range []string{"B1-42", "B1-45"} {
-				if !strings.Contains(text, compact(dentalRecordGap(code))) || strings.Contains(text, compact(dentalOriginalGap(code))) {
-					t.Errorf("%s: %s input-scope notice is missing or misstates a record", name, code)
+				if strings.Contains(text, compact(dentalRecordGap(code))) || strings.Contains(text, compact(dentalOriginalGap(code))) {
+					t.Errorf("%s: %s absent record placeholder printed", name, code)
 				}
 				for _, e := range dentalElements(code) {
 					if e.Kind == "p" {

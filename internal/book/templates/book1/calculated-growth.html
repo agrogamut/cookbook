@@ -1,0 +1,14 @@
+{{ define "B1-CALCULATED-GROWTH-01" }}
+<div translate="no">
+  <p>Derived WHO growth calculations. Entered scores remain in the recorded growth table. Quality flags are measurement checks, not diagnoses. Percentiles are available only within -3 to +3 z.</p>
+  <p>Formula: who-growth-lms-restricted-v1. Sources: WHO Child Growth Standards and WHO 2007 growth reference. Full source hashes, exact inputs and reference rows accompany the book data.</p>
+  {{ $headers := .CalculatedGrowthHeaders }}
+  {{ range .CalculatedGrowthRows }}
+  <table class="calculated-growth-record" style="break-inside:avoid">
+    <colgroup><col style="width:24%"><col style="width:76%"></colgroup>
+    <thead><tr><th colspan="2" style="text-transform:none;letter-spacing:normal">Visit: {{ index . 0 }}</th></tr></thead>
+    <tbody>{{ range $index, $value := . }}{{ if $index }}<tr><th scope="row" style="text-transform:none;letter-spacing:normal">{{ index $headers $index }}</th><td style="overflow-wrap:anywhere">{{ $value }}</td></tr>{{ end }}{{ end }}</tbody>
+  </table>
+  {{ end }}
+</div>
+{{ end }}

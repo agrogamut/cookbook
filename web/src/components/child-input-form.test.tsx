@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ChildInputForm } from "./child-input-form";
-import { matchProfiles, getProfile, getAllergens, getEnums, getClinicalMarkers, getNutritionMarkers } from "@/lib/api";
+import { matchProfiles, getProfile, putGrowthMetadata, getAllergens, getEnums, getClinicalMarkers, getNutritionMarkers } from "@/lib/api";
 import type { MatchCandidate, StoredProfile } from "@/lib/types";
 
 // ChildInputForm loads reference vocabularies on mount, same as ProfileForm; mocking
@@ -22,6 +22,7 @@ vi.mock("@/lib/api", () => ({
   }])),
   matchProfiles: vi.fn(),
   getProfile: vi.fn(),
+  putGrowthMetadata: vi.fn(),
 }));
 
 const candidate: MatchCandidate = {
@@ -69,6 +70,71 @@ function deferredReaders() {
 }
 
 describe("ChildInputForm", () => {
+  it("preserves unknown growth metadata, explicitly saves absent, and clears back to unknown", async () => {
+    const generate = vi.fn();
+    vi.mocked(matchProfiles).mockResolvedValue([candidate]);
+    vi.mocked(getProfile).mockResolvedValue({ ...storedProfile, growth_revision: "original", conditions: [], growth: [{ measured_on: "2026-10-01", weight_kg: 12.3 }] });
+    vi.mocked(putGrowthMetadata).mockResolvedValue({ growth_revision: "updated" });
+    render(<ChildInputForm busy={false} onGenerate={generate} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await screen.findByText(/Loaded saved child/);
+    await userEvent.click(screen.getByRole("button", { name: /^Growth measurements/ }));
+    const position = screen.getByLabelText("Measurement position (visit 1)");
+    const edema = screen.getByLabelText("Edema recorded (visit 1)");
+    expect(position).toHaveValue("");
+    expect(edema).toHaveValue("");
+    await userEvent.selectOptions(position, "standing");
+    await userEvent.selectOptions(edema, "false");
+    await userEvent.click(screen.getByRole("button", { name: "Save position and edema to saved visits" }));
+    await screen.findByText("Position and edema saved for these visits.");
+    expect(putGrowthMetadata).toHaveBeenLastCalledWith(candidate.child_id, "original", [{ measured_on: "2026-10-01", measurement_position: "standing", edema: false }]);
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].growth[0]).toEqual(expect.objectContaining({ measurement_position: "standing", edema: false }));
+    await userEvent.selectOptions(position, "");
+    await userEvent.selectOptions(edema, "");
+    await userEvent.click(screen.getByRole("button", { name: "Save position and edema to saved visits" }));
+    await screen.findByText("Position and edema saved for these visits.");
+    expect(putGrowthMetadata).toHaveBeenLastCalledWith(candidate.child_id, "updated", [{ measured_on: "2026-10-01", measurement_position: null, edema: null }]);
+    fireEvent.change(screen.getByLabelText("Weight (kg) (visit 1)"), { target: { value: "13" } });
+    expect(screen.getByRole("button", { name: "Save position and edema to saved visits" })).toBeDisabled();
+  });
+
+  it("submits recorded growth wording with provenance and omits a cleared plan", async () => {
+    const generate = vi.fn();
+    const changed = vi.fn();
+    render(<ChildInputForm busy={false} onGenerate={generate} onDraftChange={changed} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
+    await userEvent.click(screen.getByRole("button", { name: /Growth measurements/ }));
+    fireEvent.change(screen.getByLabelText("Recorded growth target"), { target: { value: "Recorded 12.50 kg goal" } });
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate).not.toHaveBeenCalled();
+    expect(screen.getByText("Recorded growth plans require the recorded author and source.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Recorded target date"), { target: { value: "2027-01-02" } });
+    fireEvent.change(screen.getByLabelText("Recorded measurement plan"), { target: { value: "Original line one.\nOriginal line two." } });
+    fireEvent.change(screen.getByLabelText("Recorded by"), { target: { value: "Supplied author" } });
+    changed.mockClear();
+    fireEvent.change(screen.getByLabelText("Recorded source"), { target: { value: "Consultation note" } });
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].growth_plan).toEqual({ target: "Recorded 12.50 kg goal", target_date: "2027-01-02", plan: "Original line one.\nOriginal line two.", recorded_by: "Supplied author", source: "Consultation note" });
+    await userEvent.click(screen.getByRole("button", { name: "Clear recorded growth plan" }));
+    await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
+    expect(generate.mock.lastCall?.[0].growth_plan).toBeUndefined();
+  });
+
+  it("loads the recorded plan and clears it when starting a different child", async () => {
+    const plan = { plan: "Original follow-up wording", recorded_by: "Recorded author", source: "Original note" };
+    vi.mocked(getProfile).mockResolvedValueOnce({ ...storedProfile, growth: [], conditions: [], growth_plan: plan });
+    render(<ChildInputForm busy={false} onGenerate={vi.fn()} initialChild={{ display_name: "", date_of_birth: "2023-02-28" }} />);
+    await userEvent.type(screen.getByLabelText("Case ID"), "CASE-1");
+    await userEvent.click(await screen.findByRole("button", { name: "Load this record" }));
+    await userEvent.click(screen.getByRole("button", { name: /Growth measurements/ }));
+    expect(await screen.findByLabelText("Recorded measurement plan")).toHaveValue(plan.plan);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Different child" } });
+    await userEvent.click(await screen.findByRole("button", { name: "This is a different child" }, { timeout: 2000 }));
+    expect(screen.getByLabelText("Recorded measurement plan")).toHaveValue("");
+    expect(screen.getByLabelText("Recorded source")).toHaveValue("");
+  });
   it("uses only explicit per-generation form choices and clears them after a successful record change", async () => {
     const generate = vi.fn();
     render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Test Child", date_of_birth: "2023-02-28" }} />);
@@ -259,6 +325,7 @@ describe("ChildInputForm", () => {
     expect(screen.getByText(/expiry 0 days; specialist target NT02/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
     expect(generate.mock.lastCall?.[0]).toEqual(expect.objectContaining({ conditions: history, growth: [{
+      measurement_position: null, edema: null,
       measured_on: "2026-10-01", measured_by: "Recorded measurer", interpretation: "Exact recorded note",
       exact_values: { weight_kg: "12.375", height_cm: null, head_circumference_cm: null, weight_for_age_z: "0", height_for_age_z: null, bmi_for_age_z: "-1.25" },
     }] }));
@@ -458,7 +525,7 @@ describe("ChildInputForm", () => {
   });
 
   it("deduplicates confirmed and suspected declarations and exposes unscreened groups", async () => {
-    vi.mocked(getAllergens).mockResolvedValue([{ allergen_group: "Tree nuts", screens: false, corpus_tag: null, note: "No tag" }]);
+    vi.mocked(getAllergens).mockResolvedValue([{ allergen_group: "Tree nuts", screens: false, provider_recipe_matches: 0, corpus_tag: null, note: "No provider recipe association" }]);
     const generate = vi.fn();
     render(<ChildInputForm busy={false} onGenerate={generate} initialChild={{ display_name: "Child", date_of_birth: "2022-01-01" }} />);
     const suspected = within(await screen.findByRole("group", { name: "Suspected allergens" })).getByRole("button");
@@ -467,7 +534,7 @@ describe("ChildInputForm", () => {
     await userEvent.click(confirmed);
     expect(confirmed).toHaveAttribute("aria-pressed", "true");
     expect(suspected).toBeDisabled();
-    expect(confirmed).toHaveTextContent("no corpus tag");
+    expect(confirmed).toHaveTextContent("provider recipe gap");
     await choose("Tree nuts source (required)", "Parent reported");
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
     expect(generate.mock.calls[0][0].allergens).toEqual([{ group: "Tree nuts", status: "confirmed", source: "parent_reported" }]);
@@ -562,7 +629,7 @@ describe("ChildInputForm", () => {
     expect(screen.getByText(/summary height prints whole centimetres/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Clinician note (visit 1)"), { target: { value: "Unrelated note edit" } });
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));
-    expect(generate.mock.lastCall?.[0].growth).toEqual([{ measured_on: "2026-10-01", measured_by: "Recorded measurer", interpretation: "Unrelated note edit", exact_values: exact }]);
+    expect(generate.mock.lastCall?.[0].growth).toEqual([{ measurement_position: null, edema: null, measured_on: "2026-10-01", measured_by: "Recorded measurer", interpretation: "Unrelated note edit", exact_values: exact }]);
     fireEvent.change(screen.getByLabelText("Height (cm) (visit 1)"), { target: { value: "97.1234567890123456789" } });
     fireEvent.change(screen.getByLabelText("BMI-for-age z-score (visit 1)"), { target: { value: "" } });
     await userEvent.click(screen.getByRole("button", { name: "Generate both books" }));

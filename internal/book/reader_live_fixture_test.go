@@ -118,7 +118,7 @@ func readerLiveFixture(t *testing.T) (profile.Stored, Set, *pgxpool.Pool) {
 	var recipes, ingredients, blocks int
 	var version int64
 	var dirty bool
-	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM recipe_master), (SELECT count(*) FROM ingredient_master), (SELECT count(*) FROM book1_content_block), version, dirty FROM schema_migrations`).Scan(&recipes, &ingredients, &blocks, &version, &dirty); err != nil || recipes != 940 || ingredients != 406 || blocks != 32 || version != 54 || dirty {
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM recipe_master), (SELECT count(*) FROM ingredient_master), (SELECT count(*) FROM book1_content_block), version, dirty FROM schema_migrations`).Scan(&recipes, &ingredients, &blocks, &version, &dirty); err != nil || recipes != 940 || ingredients != 406 || blocks != 32 || version != 57 || dirty {
 		t.Fatal("reader assembly provider fixture differs")
 	}
 	asOf := time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC)

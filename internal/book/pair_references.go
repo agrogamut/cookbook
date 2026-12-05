@@ -14,11 +14,12 @@ import (
 )
 
 type RecipeIdentity struct {
-	Source      string               `json:"source"`
-	RecipeID    string               `json:"recipe_id"`
-	Version     string               `json:"version"`
-	CandidateID string               `json:"candidate_id,omitempty"`
-	Revision    *casesource.Citation `json:"revision,omitempty"`
+	Source      string                  `json:"source"`
+	RecipeID    string                  `json:"recipe_id"`
+	Version     string                  `json:"version,omitempty"`
+	CandidateID string                  `json:"candidate_id,omitempty"`
+	Revision    *casesource.Citation    `json:"revision,omitempty"`
+	Snapshot    *SelectedRecipeSnapshot `json:"selected_snapshot,omitempty"`
 }
 
 type RecipePairReference struct {
@@ -81,12 +82,12 @@ func recipeIdentity(r RecipeCard) (RecipeIdentity, string) {
 	}
 	switch r.Source {
 	case "provider":
-		if r.SourceRevision != nil || r.SourceCandidateID != "" {
+		if r.SourceRevision != nil || r.SourceCandidateID != "" || r.selectedSnapshot != nil {
 			return RecipeIdentity{}, ""
 		}
 	case casesource.CandidateSource:
 		c := r.SourceRevision
-		if c == nil || c.RecipeID != r.RecipeID || c.ArchiveSHA256 != r.RecipeVersion ||
+		if r.selectedSnapshot != nil || c == nil || c.RecipeID != r.RecipeID || c.ArchiveSHA256 != r.RecipeVersion ||
 			len(c.ArchiveSHA256) != 64 || len(c.MemberSHA256) != 64 || c.Workbook == "" || c.Sheet == "" || c.Row < 1 || c.Case < 1 ||
 			r.SourceCandidateID != casesource.CandidateID(c.ArchiveSHA256, c.RecipeID) {
 			return RecipeIdentity{}, ""
@@ -94,7 +95,11 @@ func recipeIdentity(r RecipeCard) (RecipeIdentity, string) {
 		copy := *c
 		id.Revision = &copy
 	default:
-		return RecipeIdentity{}, ""
+		snapshot, valid := fallbackSnapshotIdentity(r)
+		if !valid {
+			return RecipeIdentity{}, ""
+		}
+		id.Version, id.Snapshot = "", snapshot
 	}
 	encoded, _ := json.Marshal(id)
 	return id, fmt.Sprintf("%x", sha256.Sum256(encoded))
@@ -121,6 +126,11 @@ func recipeMealModule(title string) string {
 func buildRecipeReferences(b Book2) ([]RecipePairReference, []string) {
 	if b.RecipeHold != nil {
 		return nil, nil
+	}
+	if !b.Metadata.GenerationDate.IsZero() {
+		if err := validateFallbackBook(b, nil, b.selectedDisplay); err != nil {
+			return nil, []string{err.Error()}
+		}
 	}
 	var refs []RecipePairReference
 	var omitted []string

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/madamgy/recipie/internal/aidraft"
+	"github.com/madamgy/recipie/internal/bookdocx"
 	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/engine"
 	"github.com/madamgy/recipie/internal/models"
@@ -358,6 +359,7 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		},
 		Child: ChildSummary{
 			DisplayName:              s.DisplayName,
+			DateOfBirth:              s.DateOfBirth.UTC().Format("2006-01-02"),
 			AgeMonths:                cp.AgeMonths,
 			AgeLabel:                 ageLabel(cp.AgeMonths),
 			FoodPractice:             foodPractice,
@@ -373,6 +375,9 @@ func AssembleBook2(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 		MealSections:         sections,
 		RotationPlan:         nil,
 		SignoffCredits:       signoffCredits(),
+	}
+	if err := bindFallbackSelections(&b, s.ChildID); err != nil {
+		return Book2{}, nil, err
 	}
 	return b, skipped, nil
 }
@@ -1118,6 +1123,7 @@ func numberBook(sections []MealSection) {
 // generated copy. This only ever reads MealSections that already survived one real run.
 func ChapterRecipeIndex(sections []MealSection) []ChapterRange {
 	var out []ChapterRange
+	references := navigationReferencesForSections(sections)
 	for _, sec := range sections {
 		if len(sec.Recipes) == 0 {
 			continue
@@ -1126,7 +1132,14 @@ func ChapterRecipeIndex(sections []MealSection) []ChapterRange {
 		for i, r := range sec.Recipes {
 			ids[i] = r.RecipeID
 		}
+		var pointers []bookdocx.RecipeReference
+		for _, recipe := range sec.Recipes {
+			if ref, ok := references[recipe.Number]; ok {
+				pointers = append(pointers, ref)
+			}
+		}
 		out = append(out, ChapterRange{
+			References:        pointers,
 			ChapterNumber:     sec.Number,
 			Title:             sec.Title,
 			FirstRecipeNumber: sec.Recipes[0].Number,
@@ -1147,6 +1160,7 @@ func ChapterRecipeIndex(sections []MealSection) []ChapterRange {
 // out rather than printed as an empty group.
 func WeeklyMealPlanFromSections(sections []MealSection) []MealPlanCategory {
 	var out []MealPlanCategory
+	references := navigationReferencesForSections(sections)
 	for _, sec := range sections {
 		if len(sec.Recipes) == 0 {
 			continue
@@ -1154,6 +1168,9 @@ func WeeklyMealPlanFromSections(sections []MealSection) []MealPlanCategory {
 		cat := MealPlanCategory{Title: sec.Title, Rows: make([]MealPlanRow, len(sec.Recipes))}
 		for i, r := range sec.Recipes {
 			cat.Rows[i] = MealPlanRow{Dish: r.Title, Serving: r.Serving}
+			if ref, ok := references[r.Number]; ok {
+				cat.Rows[i].Reference = &ref
+			}
 		}
 		out = append(out, cat)
 	}

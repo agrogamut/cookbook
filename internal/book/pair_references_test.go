@@ -77,22 +77,15 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 			t.Fatalf("pair differs from generation snapshot: %v", err)
 		}
 		var html bytes.Buffer
-		if req.Book == 1 {
-			var index strings.Builder
-			readerPairIndex(&index, doc.RecipeReferences)
-			for _, ref := range req.RecipeReferences {
-				if !strings.Contains(index.String(), fmt.Sprintf("Find in Book 2, Breakfast: %s.", ref.Title)) {
-					t.Fatal("forward locator absent")
-				}
-			}
-		} else {
+		if req.Book == 2 {
 			for i, entry := range req.Modules["B2-09"].Entries {
 				ref := readerPairEntry(doc.RecipeReferences, "B2-09", i, entry)
-				if ref == nil || ref.Number != i+1 || !strings.Contains(readerPairReturn(*ref), ref.Title) {
+				if ref == nil || ref.Number != i+1 || !strings.Contains(readerPairReturn(*ref), navigationRecipeID(2, *ref)) {
 					t.Fatal("return locator did not resolve the same occurrence")
 				}
 			}
 		}
+
 		_, targetErr := PrepareParentReader(doc, options)
 		if targetErr == nil || !strings.Contains(targetErr.Error(), `unresolved source identity "SYNTHETIC-001"`) {
 			t.Fatalf("ambiguous bare ID did not reach the parent guard: %v", targetErr)
@@ -127,7 +120,7 @@ func TestPairReferencesSourceQualifiedOccurrences(t *testing.T) {
 				t.Fatalf("unambiguous book %d did not render: %v", request.Book, err)
 			}
 			visible := readerVisibleText(t, out.String())
-			if !strings.Contains(visible, card.Title) || strings.Contains(visible, card.RecipeID) {
+			if request.Book == 2 && !strings.Contains(visible, card.Title) || strings.Contains(visible, card.RecipeID) {
 				t.Fatalf("book %d lost the selected title or exposed its identity", request.Book)
 			}
 		}
@@ -214,7 +207,6 @@ func TestPairReferencesParentNamesHaveNoIdentifiers(t *testing.T) {
 	_, set := pairReferenceFixture(t)
 	refs := []bookdocx.RecipeReference{set.RecipeReferences[0].Pointer}
 	var output strings.Builder
-	readerPairIndex(&output, refs)
 	output.WriteString(readerPairReturn(refs[0]))
 	text := readerVisibleText(t, output.String())
 	for _, internal := range []string{refs[0].SourceKey, refs[0].RecipeID, refs[0].Module, "recipe 1", "entry 1", "1."} {
@@ -222,7 +214,7 @@ func TestPairReferencesParentNamesHaveNoIdentifiers(t *testing.T) {
 			t.Fatalf("reference prints internal identifier %q", internal)
 		}
 	}
-	if !strings.Contains(text, "Breakfast: Synthetic reference dish") || !strings.Contains(text, "Return to Book 1, Recipe links") {
+	if !strings.Contains(text, "How to use both books") {
 		t.Fatal("readable named destinations missing")
 	}
 }
@@ -243,8 +235,10 @@ func TestPairReferencesActualPDF(t *testing.T) {
 		t.Skip("set PAIR_REFERENCE_PDF=1 for actual PDF reference verification")
 	}
 	defer ShutdownBrowser()
-	s, set := pairReferenceFixture(t)
+	s, set := recipeContextFixture(t)
+	set.Book1.SignoffCredits, set.Book2.SignoffCredits = signoffCredits(), signoffCredits()
 	n := NativeBindings(s, set)
+	localizePDFFixture(t, &n)
 	dir := t.TempDir()
 	if evidence := os.Getenv("PAIR_REFERENCE_EVIDENCE"); evidence != "" {
 		dir = evidence
@@ -254,7 +248,7 @@ func TestPairReferencesActualPDF(t *testing.T) {
 	}
 	for _, req := range n.Books {
 		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-		result, err := RenderReader(ctx, req, ReaderOptions{Book1: &set.Book1, Book2: &set.Book2})
+		result, err := RenderReader(ctx, req, currentPDFFixtureOptions(t, s, set, n, req.Book))
 		cancel()
 		if err != nil {
 			t.Fatal(err)
@@ -268,11 +262,11 @@ func TestPairReferencesActualPDF(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := strings.Join(strings.Fields(string(output)), " ")
-		want := "Find in Book 2, Breakfast: Synthetic reference dish."
+		want := "How to use both books"
 		if req.Book == 2 {
-			want = "Return to Book 1, Recipe links: Breakfast, Synthetic reference dish."
+			want = "Using this recipe with Book 1: see How to use both books."
 		}
-		if !strings.Contains(text, want) || !strings.Contains(text, "Synthetic reference dish") || !strings.Contains(text, s.DisplayName) {
+		if !strings.Contains(text, want) || req.Book == 2 && !strings.Contains(text, "Synthetic reference dish") || !strings.Contains(text, s.DisplayName) {
 			t.Fatalf("book %d actual PDF lost resolved pointer, heading or child", req.Book)
 		}
 		t.Logf("PAIR_PDF_OK book=%d path=%s", req.Book, path)

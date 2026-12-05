@@ -53,6 +53,34 @@ func nativeWritingHeading(label string, table bookdocx.Block) []bookdocx.Block {
 }
 
 func nativeSectionRows(s Section) []bookdocx.Block {
+	if s.TemplateID == recordedGrowthPlanID {
+		var rows [][]string
+		for _, row := range s.Rows {
+			rows = append(rows, []string{row.Label, row.Note})
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		return []bookdocx.Block{nativeFields(rows...)}
+	}
+	s.Rows = displaySectionRows(s)
+	if s.TemplateID == "B1-NUTRITION-01" || s.TemplateID == "B1-DATAQUALITY-01" {
+		var references []bookdocx.Block
+		headers := []string{"Domain", "Guidance"}
+		if s.TemplateID == "B1-DATAQUALITY-01" {
+			headers = []string{"Field", "Status"}
+		}
+		table := nativeFields(headers)
+		table.Table.Header = true
+		for _, row := range s.Rows {
+			if displayText(row.Reference) != "" {
+				references = append(references, nativeTable([]string{row.Label, row.Reference, row.Note}))
+				continue
+			}
+			table.Table.Rows = append(table.Table.Rows, []string{row.Label, row.Note})
+		}
+		return append([]bookdocx.Block{table}, references...)
+	}
 	var blocks []bookdocx.Block
 	var columns []string
 	switch s.TemplateID {
@@ -173,7 +201,7 @@ func nativeStageDetails(s Section) []bookdocx.Block {
 	}
 	for _, row := range rows {
 		if row[1] != "" {
-			b = append(b, nativeTable(row))
+			b = append(b, nativeFields(row))
 		}
 	}
 	if s.Stage.Facet == "schedule" && s.RecipeHold == nil {
@@ -184,10 +212,18 @@ func nativeStageDetails(s Section) []bookdocx.Block {
 		for _, meal := range s.WeeklyMealPlan {
 			b = append(b, nativeText(meal.Title))
 			var rows [][]string
-			for _, row := range meal.Rows {
+			occurrences := map[int][]bookdocx.RecipeOccurrence{}
+			for i, row := range meal.Rows {
 				rows = append(rows, []string{row.Dish, "", row.Serving, ""})
+				occurrence := missingRecipeOccurrence("")
+				if row.Reference != nil {
+					occurrence = referenceOccurrence(*row.Reference)
+				}
+				occurrences[i+1] = []bookdocx.RecipeOccurrence{occurrence}
 			}
-			b = append(b, nativeWritingTable([]string{"Dish (from Book 2)", "Usual time", "Amount", "Notes"}, rows, 0))
+			table := nativeWritingTable([]string{"Dish (from Book 2)", "Usual time", "Amount", "Notes"}, rows, 0)
+			table.Table.RecipeOccurrences = occurrences
+			b = append(b, table)
 		}
 	}
 	if s.Stage.Facet == "approach" {

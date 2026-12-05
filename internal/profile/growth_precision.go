@@ -28,6 +28,9 @@ func (g *GrowthMeasurement) values() []**float64 {
 
 // ApplyExactValues retains decimal text for storage and converts only the display fields.
 func (g *GrowthMeasurement) ApplyExactValues() error {
+	if g.MeasurementPosition != "" && g.MeasurementPosition != "recumbent" && g.MeasurementPosition != "standing" {
+		return fmt.Errorf("measurement_position must be recumbent, standing or unknown: %w", ErrInvalidProfile)
+	}
 	exact := g.ExactValues
 	if exact == nil {
 		exact = g.NumericText
@@ -82,7 +85,7 @@ type growthQuerier interface {
 func loadGrowth(ctx context.Context, db growthQuerier, childID string, lock bool) ([]GrowthMeasurement, string, error) {
 	query := `SELECT measured_on, weight_kg::text, height_cm::text, head_circumference_cm::text,
 		bmi_for_age_z::text, weight_for_age_z::text, height_for_age_z::text,
-		coalesce(interpretation,''), measured_by, to_jsonb(g)::text
+		coalesce(interpretation,''), measured_by, coalesce(measurement_position,''), edema, to_jsonb(g)::text
 		FROM child_growth_measurement g WHERE child_id=$1 ORDER BY measured_on DESC`
 	if lock {
 		query += " FOR UPDATE"
@@ -98,7 +101,7 @@ func loadGrowth(ctx context.Context, db growthQuerier, childID string, lock bool
 		var g GrowthMeasurement
 		var exact [6]*string
 		var row string
-		if err := rows.Scan(&g.MeasuredOn, &exact[0], &exact[1], &exact[2], &exact[3], &exact[4], &exact[5], &g.Interpretation, &g.MeasuredBy, &row); err != nil {
+		if err := rows.Scan(&g.MeasuredOn, &exact[0], &exact[1], &exact[2], &exact[3], &exact[4], &exact[5], &g.Interpretation, &g.MeasuredBy, &g.MeasurementPosition, &g.Edema, &row); err != nil {
 			return nil, "", err
 		}
 		g.ExactValues = map[string]*string{}
@@ -129,11 +132,13 @@ func legacyGrowthEqual(a, b []GrowthMeasurement) bool {
 	for _, g := range b {
 		g.ExactValues = nil
 		g.NumericText = nil
+		g.MetadataPresent = nil
 		byDate[g.MeasuredOn.Format("2006-01-02")] = g
 	}
 	for _, g := range a {
 		g.ExactValues = nil
 		g.NumericText = nil
+		g.MetadataPresent = nil
 		other, ok := byDate[g.MeasuredOn.Format("2006-01-02")]
 		if !ok || !reflect.DeepEqual(g, other) {
 			return false

@@ -82,6 +82,7 @@ func TestRegistrationReleaseChecksSavedConcernAndAssignedDoctor(t *testing.T) {
 		}
 	})
 	renders := 0
+	h.finalize = bindingFinalizer
 	h.reader = func(ctx context.Context, req bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 		renders++
 		if options.Book1.RecipeHold == nil || options.Book2.RecipeHold == nil || len(options.Book2.MealSections) != 0 {
@@ -208,6 +209,7 @@ func TestLinkedHistorySurvivesSearchAndBookRequestOmissions(t *testing.T) {
 		}
 	}
 	count := 0
+	h.finalize = bindingFinalizer
 	h.reader = func(ctx context.Context, req bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 		count++
 		if options.Book1.RecipeHold == nil || options.Book2.RecipeHold == nil || len(options.Book2.MealSections) != 0 {

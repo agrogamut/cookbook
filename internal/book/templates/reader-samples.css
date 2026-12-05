@@ -1,16 +1,5 @@
-.book1, .book2 {
-  --ink: #253632;
-  --ink-soft: #52635d;
-  --brand-deep: #365e51;
-  --rule: #c5d1ca;
-  --rule-strong: #718b7c;
-  --surface: #ffffff;
-  --tint: #eef4ef;
-}
-.watermark, .food-scatter, .cover .corner-art, .cover .cover-hero { display: none; }
 .cover { box-sizing: border-box; text-align: left; }
 .cover.no-photo .cover-card { margin-top: 64mm; }
-.book2 .cover.no-photo .cover-card { margin-top: 64mm; }
 .cover-card {
   padding: 12mm 10mm;
   border: 0.35mm solid var(--rule);

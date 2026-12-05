@@ -96,12 +96,12 @@ func TestParentBook1ProseOrdinaryAndHeld(t *testing.T) {
 				t.Fatal(err)
 			}
 			text := compactNodeText(parseParentHTML(t, output.String()))
-			for _, want := range []string{parentBook1FAQDisplayGap, "Medical review and emergency guidance still apply.", "Recorded urgent-care warning.", "Recorded source review status.", "When should feeding, growth or development concerns be reviewed urgently?", "Final clinician or dietitian approval recorded", "Clinical stop and review rules passed"} {
+			for _, want := range []string{"Medical review and emergency guidance still apply.", "Recorded urgent-care warning.", "Recorded source review status.", "When should feeding, growth or development concerns be reviewed urgently?", "Final clinician or dietitian approval recorded", "Clinical stop and review rules passed"} {
 				if !strings.Contains(text, want) {
 					t.Fatalf("source limit/status or honest gap missing: %s", want)
 				}
 			}
-			for _, forbidden := range []string{"FAQ framework", "The final personalized edition", "approved answer master", "codes cross-validated", "evidence identifiers", "allergy tags"} {
+			for _, forbidden := range []string{parentBook1FAQDisplayGap, "FAQ framework", "The final personalized edition", "approved answer master", "codes cross-validated", "evidence identifiers", "allergy tags"} {
 				if strings.Contains(text, forbidden) {
 					t.Fatalf("technical prose survived: %s", forbidden)
 				}

@@ -86,6 +86,10 @@ def main():
     env['BOOK_GROWTH_LAYOUT_PDF'] = '1'
     env['BOOK_SOURCE_PICTURE_EVIDENCE'] = tempfile.mkdtemp(prefix='responsive-picture-', dir='/work/tmp')
     env['BOOK_SOURCE_PICTURE_NATIVE'] = '1'
+    env['BOOK_COMPACT_LEGACY_OUTPUT'] = tempfile.mkdtemp(prefix='compact-legacy-', dir='/work/tmp')
+    env['BOOK_COMPACT_LEGACY_PDF'] = '1'
+    env['BOOK_RECORDED_GROWTH_PLAN_PDF'] = '1'
+    env['BOOK_RECORDED_GROWTH_PLAN_OUTPUT'] = tempfile.mkdtemp(prefix='recorded-growth-plan-', dir='/work')
     packages = subprocess.check_output(['go', 'list', './...'], env=env, text=True, timeout=120).splitlines()
     (reports/'packages.txt').write_text('\n'.join(packages)+'\n')
     code = run(['go', 'test', '-p=1', '-json', '-count=1', '-timeout=45m', './...'], reports, 'native-full', 3300, env,

@@ -1,6 +1,7 @@
 package book
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -310,7 +311,33 @@ func TestCompactBooksNativeEvidence(t *testing.T) {
 				ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 				defer cancel()
 				result, err := RenderReader(ctx, r, opts)
+				if err == nil || !strings.Contains(err.Error(), "expected book and language") || !reflect.DeepEqual(result, ReaderResult{}) {
+					t.Fatalf("public reader accepted an unbound component fixture: %v", err)
+				}
+				doc, err := bookdocx.ReadContent(ctx, r)
 				if err != nil {
+					t.Fatal(err)
+				}
+				var html bytes.Buffer
+				if err := renderReaderDocument(&html, doc, opts); err != nil {
+					t.Fatal(err)
+				}
+				meta := opts.Book1.Metadata
+				footer, err := readerFooter(meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				browser, err := sharedBrowser()
+				if err != nil {
+					t.Fatal(err)
+				}
+				pdfBytes, err := printIn(ctx, browser, html.Bytes(), meta, footer)
+				if err != nil {
+					t.Fatal(err)
+				}
+				result.HTML, result.PDF = html.Bytes(), pdfBytes
+				receipt := []byte(`{"parent_copy":false,"fixture_scope":"fixed synthetic component layout","public_reader_rejected":true}`)
+				if err := os.WriteFile(filepath.Join(dir, "receipt.json"), receipt, 0600); err != nil {
 					t.Fatal(err)
 				}
 				for name, data := range map[string][]byte{"book.pdf": result.PDF, "book.html": result.HTML} {

@@ -24,10 +24,10 @@
     <h1>Recipes for<br>{{ .Child.DisplayName }}</h1>
 
     <div class="cover-facts">
-      <div><span class="label">Age at generation</span>
-           <span class="value">{{ .Child.AgeLabel }}</span></div>
-      <div><span class="label">Food practice</span>
-           <span class="value">{{ if .Child.FoodPractice }}{{ .Child.FoodPractice }}{{ else }}not recorded{{ end }}</span></div>
+      {{ if displayText .Child.AgeLabel }}<div><span class="label">Age at generation</span>
+           <span class="value">{{ .Child.AgeLabel }}</span></div>{{ end }}
+      {{ with displayText .Child.FoodPractice }}<div><span class="label">Food practice</span>
+           <span class="value">{{ . }}</span></div>{{ end }}
       <div><span class="label">Recipes in this book</span>
            <span class="value mono">{{ .RecipeCount }}</span></div>
     </div>

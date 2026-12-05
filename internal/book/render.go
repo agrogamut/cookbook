@@ -34,6 +34,13 @@ var ErrUnknownKind = fmt.Errorf("book: unknown kind")
 // Nothing else belongs in this map. A template function that formatted, rounded or defaulted
 // a value would put a data decision somewhere no test looks.
 var templateFuncs = template.FuncMap{
+	"displayAllergyStatus":      displayAllergyStatus,
+	"displayText":               displayText,
+	"displayTexts":              displayTexts,
+	"displayRecipeMeta":         displayRecipeMeta,
+	"navigationReference":       navigationReferenceHTML,
+	"navigationLocalReference":  navigationLocalReferenceHTML,
+	"navigationReturnTarget":    navigationReturnTarget,
 	"fixedMealtime":             legacyFixedMealtimeHTML,
 	"sleepFormsHTML":            sleepFormsHTML,
 	"sleepRecordGap":            sleepRecordGap,
@@ -49,6 +56,7 @@ var templateFuncs = template.FuncMap{
 	"heldStageScope":            heldStageScope,
 	"heldComparisonStages":      heldComparisonStages,
 	"heldComparisonRows":        heldComparisonRows,
+	"legacyWHOCharts":           legacyWHOCharts,
 	// rows returns a slice of length n purely so a template can iterate it. The values are
 	// never read.
 	"rows": func(n int) []struct{} {
@@ -101,6 +109,17 @@ func RenderHTMLWithBook1SourceContract(w io.Writer, kind Kind, meta Metadata, da
 	if err != nil {
 		return err
 	}
+	if book := fallbackBookModel(data); book != nil {
+		bound := fallbackBookHasProof(*book)
+		if bound && (!meta.GenerationDate.Equal(book.Metadata.GenerationDate) || meta.Language != book.Metadata.Language) {
+			return fmt.Errorf("fallback render metadata differs from its generation")
+		}
+		if required || bound {
+			if err := validateFallbackBook(*book, nil, false); err != nil {
+				return err
+			}
+		}
+	}
 	if kind == Kind1 {
 		var book *Book1
 		switch value := data.(type) {
@@ -114,6 +133,9 @@ func RenderHTMLWithBook1SourceContract(w io.Writer, kind Kind, meta Metadata, da
 		}
 		if required && (book == nil || meta.Language == "" || book.Metadata.Language != meta.Language) {
 			return fmt.Errorf("book: Book 1 generation metadata does not match its expected language")
+		}
+		if err := validateCalculatedGrowthBook(book); err != nil {
+			return err
 		}
 		if err := validateParentOpeningSources(book, required); err != nil {
 			return err
@@ -173,8 +195,17 @@ func RenderHTMLWithBook1SourceContract(w io.Writer, kind Kind, meta Metadata, da
 			return err
 		}
 	}
+	parentData, err = parentLegacyRecipeLists(parentData)
+	if err != nil {
+		return err
+	}
 	var out bytes.Buffer
-	if err := renderBookHTML(&out, kind, meta, parentLegacyIngredients(parentLegacyTargets(parentLegacyContext(parentData)), meta.Language)); err != nil {
+	parentData = parentLegacyCompact(parentData)
+	parentData, err = bindFallbackLegacyDisplay(data, parentLegacyIngredients(parentLegacyTargets(parentLegacyContext(parentData)), meta.Language))
+	if err != nil {
+		return err
+	}
+	if err := renderBookHTML(&out, kind, meta, parentData); err != nil {
 		return err
 	}
 	return renderParentLegacy(w, out.Bytes(), data)
@@ -192,6 +223,7 @@ func renderBookHTML(w io.Writer, kind Kind, meta Metadata, data any) error {
 	if kind == Kind1 {
 		css = append(css, sleepSourceCSS...)
 	}
+	css = append(css, navigationCSS...)
 
 	t, err := template.New("base.html").Funcs(templateFuncs).ParseFS(templateFS,
 		"templates/base.html",

@@ -11,10 +11,19 @@ import (
 // PrepareParentReader leaves the audit document intact and returns the exact parent view.
 // Unknown identities block output; clinical text is never discarded to make a page pass.
 func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions) (bookdocx.ReaderDocument, error) {
+	if err := validateRecipeListSources(content, options); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
+	if err := validateReaderDisplayOmissions(content); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	if err := validateParentBook2References(content, options); err != nil {
 		return bookdocx.ReaderDocument{}, err
 	}
 	if content.Book == 1 {
+		if err := validateCalculatedGrowthBook(options.Book1); err != nil {
+			return bookdocx.ReaderDocument{}, err
+		}
 		required, err := book1FixedSourceRequired(options)
 		if err != nil {
 			return bookdocx.ReaderDocument{}, err
@@ -48,6 +57,13 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 	out.Nodes = nil
 	if err := json.Unmarshal(body, &out.Nodes); err != nil {
 		return bookdocx.ReaderDocument{}, err
+	}
+	for i := range content.Nodes {
+		if original := content.Nodes[i].Module; original != nil {
+			if err := bookdocx.CopyModuleDisplayOmissions(original.Code, original.Content, out.Nodes[i].Module.Content); err != nil {
+				return bookdocx.ReaderDocument{}, err
+			}
+		}
 	}
 	if err := prepareParentSpecialCare(&out, options); err != nil {
 		return bookdocx.ReaderDocument{}, err
@@ -140,6 +156,9 @@ func PrepareParentReader(content bookdocx.ReaderDocument, options ReaderOptions)
 			}
 		}
 	}
+	if err := validateReaderDisplayOmissions(out); err != nil {
+		return bookdocx.ReaderDocument{}, err
+	}
 	return out, nil
 }
 
@@ -163,6 +182,16 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 	var out []bookdocx.Block
 	for i, block := range blocks {
 		path := fmt.Sprintf("%s/block/%d", slot, i)
+		if block.ProtectedNotice() {
+			for _, run := range block.Paragraph.Runs {
+				// Validate display wording without changing the canonical audit bytes.
+				if _, err := labels.clean(parentGap(run.Text), path); err != nil {
+					return nil, err
+				}
+			}
+			out = append(out, block)
+			continue
+		}
 		if block.Source != "" {
 			if err := checkParentSourceBlock(block, labels, path); err != nil {
 				return nil, err
@@ -227,6 +256,10 @@ func parentBlocks(blocks []bookdocx.Block, labels *parentLabels, options ReaderO
 					t.Rows[ri][1] = parentNutritionFormula(t.Rows[ri][1])
 				}
 				for ci, text := range t.Rows[ri] {
+					// Validation above rejects unresolved codes; recorded values are never labels.
+					if parentRecordedCell(t, ri, ci) {
+						continue
+					}
 					if label, ok := parentFieldLabels[text]; ok {
 						text = label
 					}

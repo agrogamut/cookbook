@@ -10,9 +10,31 @@ import (
 	"testing"
 	"time"
 
+	"github.com/madamgy/recipie/internal/aidraft"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 )
+
+func localizePDFFixture(t *testing.T, native *NativeSet) {
+	t.Helper()
+	if err := LocalizeNative(context.Background(), native, aidraft.Disabled); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func currentPDFFixtureOptions(t *testing.T, stored profile.Stored, set Set, native NativeSet, number int) ReaderOptions {
+	t.Helper()
+	options := parentFixtureOptions(t, stored, set, native, number)
+	options.ExpectedChildID = &stored.ChildID
+	if number == 2 {
+		var err error
+		options.Book2Signoff, err = native.Book2SignoffExpectation(set.Book2)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return options
+}
 
 func TestFeedingCuePDF(t *testing.T) {
 	if os.Getenv("BOOK_FEEDING_CUE_PDF") != "1" {
@@ -55,6 +77,7 @@ func TestFeedingCuePDF(t *testing.T) {
 				t.Fatal(err)
 			}
 			n := NativeBindings(s, set)
+			localizePDFFixture(t, &n)
 			request, err := json.MarshalIndent(n.Books, "", "  ")
 			if err != nil {
 				t.Fatal(err)
@@ -62,7 +85,7 @@ func TestFeedingCuePDF(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, name+"-requests.json"), request, 0600); err != nil {
 				t.Fatal(err)
 			}
-			result, err := RenderReader(ctx, n.Books[0], ReaderOptions{Book1: &set.Book1, Book2: &set.Book2})
+			result, err := RenderReader(ctx, n.Books[0], currentPDFFixtureOptions(t, s, set, n, 1))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -102,7 +125,7 @@ func TestFeedingCuePDF(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, name+".html"), result.HTML, 0600); err != nil {
 				t.Fatal(err)
 			}
-			paired, err := RenderReader(ctx, n.Books[1], ReaderOptions{Book1: &set.Book1, Book2: &set.Book2})
+			paired, err := RenderReader(ctx, n.Books[1], currentPDFFixtureOptions(t, s, set, n, 2))
 			if err != nil {
 				t.Fatal(err)
 			}

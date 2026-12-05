@@ -7,17 +7,19 @@
      exists in this schema and a field that reads "Recorded" for every child regardless of
      what actually happened would not be an honest quality signal. */}}
 {{ define "B1-DATAQUALITY-01" }}
+{{ if .Rows }}
 <table class="data-quality">
   <thead>
     <tr><th>Field</th><th>Status</th></tr>
   </thead>
   <tbody>
-    {{ range .Rows }}
+    {{ range .Rows }}{{ if or .Note .Reference }}
     <tr>
-      <td>{{ .Label }}</td>
-      <td class="mono">{{ .Note }}</td>
+      <th scope="row">{{ .Label }}</th>
+      <td class="mono">{{ with .Reference }}<p>{{ . }}</p>{{ end }}{{ .Note }}</td>
     </tr>
-    {{ end }}
+    {{ end }}{{ end }}
   </tbody>
 </table>
+{{ end }}
 {{ end }}

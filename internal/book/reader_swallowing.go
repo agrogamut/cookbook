@@ -9,7 +9,7 @@ import (
 )
 
 const swallowingReaderCSS = `
-.reader-flow .reader-swallowing-source { line-height: 1.35; }
+.reader-flow .reader-swallowing-source { line-height: 1.35; break-inside: avoid; }
 .reader-flow .reader-swallowing-source h2 { font-size: 16pt; margin: 3mm 0 2mm; }
 .reader-flow .reader-swallowing-source h3 { font-size: 13pt; margin: 2.5mm 0 1.5mm; }
 .reader-flow .reader-swallowing-source p { margin-bottom: 2mm; }
@@ -22,13 +22,13 @@ func readerSwallowingModule(out *strings.Builder, module bookdocx.ReaderModule, 
 	if module.Code != "B1-08" || len(source) == 0 {
 		return false
 	}
-	out.WriteString(`<section class="reader-module reader-swallowing" data-module="B1-08">`)
+	out.WriteString(`<section class="reader-module reader-swallowing" data-module="B1-08"` + readerSlotAttributes(module.Code, "module") + `>`)
 	if len(provider) > 0 {
-		out.WriteString(`<table class="reader-context"><thead><tr><th><h3>`)
+		out.WriteString(`<table class="reader-context"><thead><tr><th><h3><span` + readerSlotAttributes(module.Code+".title", "module-title") + `>`)
 		for _, title := range module.Title {
 			out.WriteString(readerRuns(title.Paragraph))
 		}
-		out.WriteString(`</h3></th></tr></thead><tbody>`)
+		out.WriteString(`</span></h3></th></tr></thead><tbody>`)
 		readerBlocks(out, swallowingUniqueProvider(provider), module.Code, copy, context)
 		out.WriteString(`</tbody></table>`)
 	}
@@ -59,7 +59,11 @@ func readerSwallowingModule(out *strings.Builder, module bookdocx.ReaderModule, 
 		if original.D == 273 {
 			out.WriteString(`<div class="callout warning">`)
 		}
-		fmt.Fprintf(out, `<%s data-source="%s">%s</%s>`, tag, html.EscapeString(block.Source), readerRuns(*block.Paragraph), tag)
+		identity := ""
+		if original.D == 251 && len(provider) == 0 {
+			identity = readerSlotAttributes(module.Code+".title", "module-title")
+		}
+		fmt.Fprintf(out, `<%s%s data-source="%s">%s</%s>`, tag, identity, html.EscapeString(block.Source), readerRuns(*block.Paragraph), tag)
 		if original.D == 274 {
 			out.WriteString(`</div>`)
 		}

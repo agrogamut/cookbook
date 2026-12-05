@@ -191,6 +191,9 @@ func TestSpecialCareParentRejectsUnboundOrChangedRecords(t *testing.T) {
 		"changed header": func(d *bookdocx.ReaderDocument, _ *ReaderOptions) {
 			specialCareModule(t, d, "B1-05").Content.Blocks[0].Table.Rows[0][0] = "Other"
 		},
+		"removed header flag": func(d *bookdocx.ReaderDocument, _ *ReaderOptions) {
+			specialCareModule(t, d, "B1-05").Content.Blocks[0].Table.Header = false
+		},
 		"reordered rows": func(d *bookdocx.ReaderDocument, _ *ReaderOptions) {
 			rows := specialCareModule(t, d, "B1-05").Content.Blocks[0].Table.Rows
 			rows[1], rows[2] = rows[2], rows[1]

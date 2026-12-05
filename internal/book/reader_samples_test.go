@@ -102,6 +102,7 @@ func TestReaderDesignSamples(t *testing.T) {
 	if err := NativePhotos(&bindings, fixture.Set); err != nil {
 		t.Fatal(err)
 	}
+	localizePDFFixture(t, &bindings)
 	if len(bindings.Books[1].RecipeReferences) == 0 {
 		t.Fatal("sample recipe must have paired source-qualified references")
 	}
@@ -111,7 +112,7 @@ func TestReaderDesignSamples(t *testing.T) {
 	defer ShutdownBrowser()
 	for i, request := range bindings.Books {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		result, err := RenderReader(ctx, request, ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2})
+		result, err := RenderReader(ctx, request, currentPDFFixtureOptions(t, fixture.Stored, fixture.Set, bindings, request.Book))
 		cancel()
 		if err != nil {
 			t.Fatalf("book %d: %v", i+1, err)
@@ -168,14 +169,15 @@ func TestReaderDesignSamples(t *testing.T) {
 		t.Fatal(err)
 	}
 	fixture.Stored.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
-	fixture.Set = heldSet(fixture.Stored, fixture.Set)
+	fixture.Set = parentFixtureHeldSet(fixture.Stored, fixture.Set)
 	bindings = NativeBindings(fixture.Stored, fixture.Set)
+	localizePDFFixture(t, &bindings)
 	if len(fixture.Set.Book2.MealSections) != 0 || len(fixture.Set.RecipeReferences) != 0 || len(fixture.Set.Book2.FallbackAttempts) != 0 {
 		t.Fatal("controlled held projection retained recipe output")
 	}
 	for i, request := range bindings.Books {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		result, err := RenderReader(ctx, request, ReaderOptions{Book1: &fixture.Set.Book1, Book2: &fixture.Set.Book2})
+		result, err := RenderReader(ctx, request, currentPDFFixtureOptions(t, fixture.Stored, fixture.Set, bindings, request.Book))
 		cancel()
 		if err != nil {
 			t.Fatal(err)
@@ -222,6 +224,9 @@ func TestReaderDesignRecipeSectionsPreserveSource(t *testing.T) {
 			card := &set.Book2.MealSections[0].Recipes[0]
 			card.Ingredients = []IngredientLine{{Name: "Synthetic ingredient", Quantity: "0.30 g"}}
 			card.Safety = "Synthetic warning for layout control."
+			recorded := widestBook2().MealSections[0].Recipes[0]
+			card.Nutrition, card.Serving = recorded.Nutrition, recorded.Serving
+			card.StorageRule = "Synthetic storage text for a layout test only."
 			set.Book2.SelectionRuns = []SelectionRun{selectionRun("", models.EngineResult{Recipes: []models.RankedRecipe{{RecipeID: card.RecipeID, RecipeName: card.Title, Source: card.Source}}})}
 			if err := validateHeldAssembly(stored, set.Book1, set.Book2); err != nil {
 				t.Fatalf("selected section fixture: %v", err)

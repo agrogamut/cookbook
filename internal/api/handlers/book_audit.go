@@ -153,6 +153,7 @@ type selectedRecipeAudit struct {
 	SourceRevision    *casesource.Citation `json:"source_revision,omitempty"`
 }
 type bookOutputAudit struct {
+	Navigation         *book.NavigationAudit       `json:"navigation,omitempty"`
 	PDFSHA256          string                      `json:"pdf_sha256"`
 	PDFBytes           int                         `json:"pdf_bytes"`
 	ExpectedBook       int                         `json:"expected_book,omitempty"`
@@ -312,6 +313,12 @@ func generationAudit(r *http.Request, s, history profile.Stored, set book.Set, n
 			return out, fmt.Errorf("book%d has no returned PDF bytes", bi+1)
 		}
 		b := bookOutputAudit{PDFSHA256: bytesSHA256(resp.pdfs[bi]), PDFBytes: len(resp.pdfs[bi]), Modules: []moduleAudit{}, BindingModules: []moduleAudit{}, BindingEntries: []entryAudit{}, PreparedState: "not_observed", RenderedEntries: []entryAudit{}, RecipeReferences: []bookdocx.RecipeReference{}, Pictures: []pictureAudit{}}
+		if nav := resp.navigation[bi]; nav != nil {
+			if err := book.ValidateNavigationAudit(resp.pdfs[bi], nav); err != nil {
+				return out, fmt.Errorf("book%d final navigation audit: %w", bi+1, err)
+			}
+			b.Navigation = nav
+		}
 		b.ExpectedBook = bi + 1
 		b.DOCXAvailability = resp.docxAvailability[bi]
 		b.SourceDOCXSHA256, b.SourceDOCXBytes = resp.sourceDOCXSHA256[bi], resp.sourceDOCXBytes[bi]

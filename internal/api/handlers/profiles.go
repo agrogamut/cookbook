@@ -33,6 +33,7 @@ type profileAllergenDTO struct {
 }
 
 type profileDTO struct {
+	GrowthPlan           *profile.GrowthPlan  `json:"growth_plan,omitempty"`
 	ChildID              string               `json:"child_id"`
 	CaseID               string               `json:"case_id,omitempty"`
 	MotherName           string               `json:"mother_name,omitempty"`
@@ -54,7 +55,8 @@ type profileDTO struct {
 
 func toDTO(s profile.Stored) profileDTO {
 	d := profileDTO{
-		ChildID: s.ChildID, CaseID: s.CaseID,
+		GrowthPlan: s.GrowthPlan,
+		ChildID:    s.ChildID, CaseID: s.CaseID,
 		MotherName: s.MotherName, DisplayName: s.DisplayName,
 		DateOfBirth: s.DateOfBirth.UTC().Format(dateLayout),
 		Sex:         s.Sex, LanguageID: s.LanguageID, RegionCulture: s.RegionCulture,
@@ -80,12 +82,16 @@ func toDTO(s profile.Stored) profileDTO {
 }
 
 func fromDTO(d profileDTO) (profile.Stored, error) {
-	dob, err := time.Parse(dateLayout, d.DateOfBirth)
-	if err != nil {
+	if err := d.GrowthPlan.Validate(); err != nil {
 		return profile.Stored{}, err
 	}
+	dob, err := time.Parse(dateLayout, d.DateOfBirth)
+	if err != nil {
+		return profile.Stored{}, fmt.Errorf("date_of_birth %q is not a YYYY-MM-DD date", d.DateOfBirth)
+	}
 	s := profile.Stored{
-		ChildID: d.ChildID, CaseID: d.CaseID,
+		GrowthPlan: d.GrowthPlan,
+		ChildID:    d.ChildID, CaseID: d.CaseID,
 		MotherName: d.MotherName, DisplayName: d.DisplayName,
 		DateOfBirth: dob, Sex: d.Sex, LanguageID: d.LanguageID,
 		RegionCulture: d.RegionCulture, CuisineCode: d.CuisineCode,
@@ -294,7 +300,7 @@ func (h *Handlers) PutProfile(w http.ResponseWriter, r *http.Request) {
 		Growth: d.Growth != nil, Allergens: d.Allergens != nil,
 		Preferences: d.Preferences != nil, Conditions: d.Conditions != nil,
 	}); err != nil {
-		if errors.Is(err, profile.ErrGrowthConflict) {
+		if errors.Is(err, profile.ErrGrowthConflict) || errors.Is(err, profile.ErrGrowthPlanConflict) {
 			writeError(w, http.StatusConflict, err.Error())
 			return
 		}

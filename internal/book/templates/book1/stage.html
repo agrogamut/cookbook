@@ -26,36 +26,38 @@
          after a table can land as the only thing on a fresh page when the table barely
          overruns what is left of the page above it. */}}
     <div class="stage-target">
+    {{ if or $recipeHold (displayText .Phase) (displayText .MilkContext) (displayText .ComplementaryFood) (displayText .QuantityRule) (displayText .VarietyRule) (displayText .AnimalSourceRule) (displayText .FruitVegRule) (displayText .HoneyRule) (displayText .SaltSugar) }}
     <table>
       {{ if $recipeHold }}<thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>{{ end }}
       <tbody>
-        {{ with .Phase }}<tr><td class="domain-label">Feeding phase</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .MilkContext }}<tr><td class="domain-label">Milk / breastfeeding</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .ComplementaryFood }}<tr><td class="domain-label">Complementary food</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .QuantityRule }}<tr><td class="domain-label">How much</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .VarietyRule }}<tr><td class="domain-label">Variety</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .AnimalSourceRule }}<tr><td class="domain-label">Animal-source foods</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .FruitVegRule }}<tr><td class="domain-label">Fruit and vegetables</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .HoneyRule }}<tr><td class="domain-label">Honey</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .SaltSugar }}<tr><td class="domain-label">Salt and sugar</td><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .Phase }}<tr><th class="domain-label" scope="row">Feeding phase</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .MilkContext }}<tr><th class="domain-label" scope="row">Milk / breastfeeding</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .ComplementaryFood }}<tr><th class="domain-label" scope="row">Complementary food</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .QuantityRule }}<tr><th class="domain-label" scope="row">How much</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .VarietyRule }}<tr><th class="domain-label" scope="row">Variety</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .AnimalSourceRule }}<tr><th class="domain-label" scope="row">Animal-source foods</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .FruitVegRule }}<tr><th class="domain-label" scope="row">Fruit and vegetables</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .HoneyRule }}<tr><th class="domain-label" scope="row">Honey</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .SaltSugar }}<tr><th class="domain-label" scope="row">Salt and sugar</th><td>{{ . }}</td></tr>{{ end }}
       </tbody>
     </table>
+    {{ end }}
 
     {{/* The safety callouts print here and on no other feeding page. Repeating a warning on
          four consecutive pages is how a warning stops being read. */}}
-    {{ if or .ChokingControl .ChokingRisk }}
+    {{ if or (displayText .ChokingControl) (displayText .ChokingRisk) }}
       <div class="callout warning">
         <h3>Warning: choking safety at this age</h3>
-        <p>{{ with .ChokingRisk }}Risk level: {{ . }}. {{ end }}{{ .ChokingControl }}</p>
+        <p>{{ with displayText .ChokingRisk }}Risk level: {{ . }}. {{ end }}{{ .ChokingControl }}</p>
       </div>
     {{ end }}
-    {{ with .HardExclusion }}
+    {{ with displayText .HardExclusion }}
       <div class="callout warning">
         <h3>Warning: this cannot be relaxed</h3>
         <p>{{ . }}</p>
       </div>
     {{ end }}
-    {{ with .EscalationTriggers }}
+    {{ with displayText .EscalationTriggers }}
       <div class="callout">
         <h3>Note: when to contact the clinician</h3>
         <p>{{ . }}</p>
@@ -64,18 +66,20 @@
     </div>
 
   {{ else if eq $facet "schedule" }}
+    {{ if or $recipeHold (displayText .BreastfedMeals) (displayText .BreastfedSnacks) (displayText .NonBreastfedMeals) (displayText .TextureMinimum) (displayText .TextureProgression) (displayText .ConsistencyRule) (displayText .HygieneRule) }}
     <table>
       {{ if $recipeHold }}<thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>{{ end }}
       <tbody>
-        {{ with .BreastfedMeals }}<tr><td class="domain-label">Meals, if breastfed</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .BreastfedSnacks }}<tr><td class="domain-label">Snacks, if breastfed</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .NonBreastfedMeals }}<tr><td class="domain-label">Meals, if not breastfed</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .TextureMinimum }}<tr><td class="domain-label">Texture, minimum</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .TextureProgression }}<tr><td class="domain-label">Texture, next step</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .ConsistencyRule }}<tr><td class="domain-label">Meal consistency</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .HygieneRule }}<tr><td class="domain-label">Utensils and hygiene</td><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .BreastfedMeals }}<tr><th class="domain-label" scope="row">Meals, if breastfed</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .BreastfedSnacks }}<tr><th class="domain-label" scope="row">Snacks, if breastfed</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .NonBreastfedMeals }}<tr><th class="domain-label" scope="row">Meals, if not breastfed</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .TextureMinimum }}<tr><th class="domain-label" scope="row">Texture, minimum</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .TextureProgression }}<tr><th class="domain-label" scope="row">Texture, next step</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .ConsistencyRule }}<tr><th class="domain-label" scope="row">Meal consistency</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .HygieneRule }}<tr><th class="domain-label" scope="row">Utensils and hygiene</th><td>{{ . }}</td></tr>{{ end }}
       </tbody>
     </table>
+    {{ end }}
 
     {{ if not $recipeHold }}
     <h3 class="subhead">This week's plan</h3>
@@ -93,7 +97,7 @@
             <tr class="contents-group"><td colspan="4">{{ .Title }}</td></tr>
             {{ range .Rows }}
               <tr>
-                <td>{{ .Dish }}</td>
+                <td>{{ .Dish }}{{ with .Reference }}<span data-navigation-remote="2"> (Book 2, p. {{ navigationReference . }})</span>{{ end }}</td>
                 <td><span class="write-line"></span></td>
                 <td>{{ .Serving }}</td>
                 <td><span class="write-line"></span></td>
@@ -124,16 +128,18 @@
 
     {{ end }}
   {{ else if eq $facet "approach" }}
+    {{ if or $recipeHold (displayText .ResponsiveFeeding) (displayText .CaregiverMode) (displayText .SelfFeeding) (displayText .FingerFood) (displayText .FamilyFood) }}
     <table>
       {{ if $recipeHold }}<thead><tr><th colspan="2">{{ heldStageScope . }}</th></tr></thead>{{ end }}
       <tbody>
-        {{ with .ResponsiveFeeding }}<tr><td class="domain-label">Responsive feeding</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .CaregiverMode }}<tr><td class="domain-label">Caregiver's role</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .SelfFeeding }}<tr><td class="domain-label">Self-feeding</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .FingerFood }}<tr><td class="domain-label">Finger food</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .FamilyFood }}<tr><td class="domain-label">Family food</td><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .ResponsiveFeeding }}<tr><th class="domain-label" scope="row">Responsive feeding</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .CaregiverMode }}<tr><th class="domain-label" scope="row">Caregiver's role</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .SelfFeeding }}<tr><th class="domain-label" scope="row">Self-feeding</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .FingerFood }}<tr><th class="domain-label" scope="row">Finger food</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .FamilyFood }}<tr><th class="domain-label" scope="row">Family food</th><td>{{ . }}</td></tr>{{ end }}
       </tbody>
     </table>
+    {{ end }}
 
     {{/* The block declares writable fields "What worked; refused food; behaviour". Recording
          what happened is the checklist; nothing here scores or interprets it. */}}
@@ -165,7 +171,7 @@
     <tbody>{{ range heldComparisonRows . }}<tr><td>{{ index . 0 }}</td><td>{{ index . 1 }}</td></tr>{{ end }}</tbody>
   </table>
   {{ end }}
-  {{ else }}
+  {{ else if or .Prev .Current .Next }}
   <table>
     <thead>
       <tr><th>Stage</th><th>Age</th><th>Meals</th><th>Texture</th><th>Self-feeding</th><th>Variety</th></tr>

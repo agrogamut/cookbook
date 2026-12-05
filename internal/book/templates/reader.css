@@ -5,7 +5,7 @@
   --small-size: 11.5pt;
   --measure: 170mm;
   font-size: var(--body-size);
-  line-height: 1.55;
+  line-height: 1.4;
   break-before: page;
 }
 .reader-flow .reader-responsive { margin: 0; }
@@ -35,11 +35,15 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
   --table-size: 13pt;
   --caption-size: 12pt;
   --small-size: 12pt;
-  line-height: 1.6;
+  line-height: 1.5;
 }
-.reader-flow p { max-width: none; margin: 0 0 3mm; white-space: pre-wrap; overflow-wrap: break-word; widows: 3; orphans: 3; }
+.reader-flow p { max-width: none; margin: 0 0 2mm; white-space: pre-wrap; overflow-wrap: break-word; widows: 3; orphans: 3; }
 .reader-flow h1, .reader-flow h2, .reader-flow h3 { break-inside: avoid; break-after: avoid; }
-.reader-flow h2 { margin: 6mm 0 4mm; }
+.reader-flow h2 { margin: 4mm 0 3mm; }
+.reader-flow h2 { padding-top: 1pt; }
+.reader-flow .reader-source-heading { break-after: avoid; }
+.reader-flow .reader-module[data-module=B1-17] p { margin-bottom: 1mm; }
+.reader-flow .reader-module[data-module=B1-17] .reader-data { margin-bottom: 2mm; }
 .reader-flow h3 { font-size: 15pt; margin: 0 0 3mm; }
 .reader-flow .reader-chapter { break-before: page; }
 /* Suppressed navigation leaves the hold notice immediately before the next chapter. */
@@ -53,7 +57,7 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .book2 .reader-flow .reader-fixed-context:has(> colgroup > col:nth-child(3):last-child) + .reader-chapter { break-before: auto; }
 .reader-flow .reader-bullet { padding-left: 5mm; }
 .reader-flow .reader-bullet::before { content: "\2022  "; }
-.reader-flow section + section { margin-top: 6mm; }
+.reader-flow section + section { margin-top: 4mm; }
 .reader-flow table { width: 100%; max-width: 100%; font-size: var(--table-size); }
 .reader-flow td, .reader-flow th { overflow-wrap: break-word; word-break: normal; white-space: pre-wrap; }
 .reader-flow .reader-context { margin: 0; border: 0; break-inside: auto; }
@@ -127,6 +131,11 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-fixed-context { break-inside: auto; }
 /* Preserve the original first cell: 170mm * 26% plus its 3mm right padding. */
 .reader-flow .reader-fixed-context col:first-child { width: 47.2mm; }
+.reader-flow .reader-contents col:first-child { width: 16mm; }
+.reader-flow .reader-contents col:nth-child(2) { width: 54mm; }
+.reader-flow .reader-contents col:nth-child(3) { width: 86mm; }
+.reader-flow .reader-contents col:last-child { width: 14mm; }
+.reader-flow .reader-contents > tbody > tr:last-child { break-before: avoid; }
 .reader-flow .reader-fixed-context > thead { display: table-header-group; break-inside: avoid; }
 .reader-flow .reader-fixed-context > tbody > tr { break-inside: avoid; }
 .reader-flow .reader-fixed-caption > td:first-child { width: auto; padding: 0; border: 0; background: transparent; }
@@ -151,3 +160,14 @@ html[lang="bn"] .reader-flow, html[lang="hi"] .reader-flow {
 .reader-flow .reader-recipe-context .metacell .value { font-size: var(--body-size); }
 /* The zero-net-height probe asks the fragmenter for half a printable page at a card start. */
 .reader-flow .reader-recipe-start { height: 127.5mm; margin-bottom: -127.5mm; break-inside: avoid; break-after: avoid; }
+
+.reader-flow .reader-fields { table-layout: fixed; }
+.reader-flow :is(.reader-fields, .reader-stage) > tbody > tr > th {
+  text-align: left; text-transform: none; letter-spacing: normal;
+  font-size: var(--table-size); color: var(--ink-soft); font-weight: 600;
+}
+.reader-flow :is(.reader-fields, .reader-stage) > tbody > tr > :is(th, td) {
+  padding: 1mm 2mm 1mm 0; vertical-align: top;
+}
+.reader-flow .reader-fields > tbody > tr.reader-long-field { break-inside: auto; }
+.reader-flow .reader-stage > tbody > tr > th { width: 28%; }

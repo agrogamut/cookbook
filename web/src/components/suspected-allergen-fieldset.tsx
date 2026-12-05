@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { Allergen } from "@/lib/types";
+import { allergenCoverageDescription, allergenCoverageLabel } from "@/lib/allergen-coverage";
 import { UnavailableAllergens } from "./unavailable-allergens";
 
 interface SuspectedAllergenFieldsetProps {
@@ -31,18 +32,16 @@ export function SuspectedAllergenFieldset({
               onClick={() => { if (!isDeclared) onToggle(a.allergen_group); }}
               title={isDeclared
                 ? "Already declared confirmed; that declaration takes precedence over suspicion"
-                : a.screens
-                  ? `Legacy corpus tag: ${a.corpus_tag}. ${a.note}`
-                  : `No direct legacy corpus tag is mapped for this group. Ingredient overrides and current case-source policies may provide screening evidence; coverage is incomplete. Legacy tag mapping note: ${a.note}`}
+                : allergenCoverageDescription(a)}
               aria-pressed={on}
               className="focus-visible:ring-ring rounded focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Badge
                 variant={on ? "secondary" : "outline"}
-                className={a.screens ? "" : "border-dashed opacity-70"}
+                className={a.provider_recipe_matches ? "" : "border-dashed opacity-70"}
               >
                 {a.allergen_group}
-                {!a.screens && " - legacy tag gap"}
+                {" - " + allergenCoverageLabel(a)}
               </Badge>
             </button>
           );
@@ -54,7 +53,9 @@ export function SuspectedAllergenFieldset({
         Known matches to suspected allergens rank down without exclusion. The provider&apos;s AS-002
         marks a suspected allergy <span className="font-mono">hard_block = N</span>. For a
         confirmed allergy use the confirmed declarations above. Screening coverage is
-        reported by the engine with the results.
+        reported by the engine with the results. Fallback ingredients require separate
+        coverage and exclude both confirmed and suspected matches. Matching evidence
+        does not establish complete tagging or allergen-free results.
       </p>
       {anyDeclared && (
         <p className="text-xs text-muted-foreground">

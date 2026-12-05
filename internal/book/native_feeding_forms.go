@@ -126,7 +126,7 @@ func (n *NativeSet) nativeFixedMealtimeSource(selected bool) {
 		}
 		if module.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+module.Gap)
-			module.Blocks = append(module.Blocks, nativeText(module.Gap))
+			module.Blocks = append(module.Blocks, nativeGapBlock(code, module.Gap))
 			module.Gap = ""
 		}
 		if n.recipeHold != nil {
@@ -167,7 +167,7 @@ func fixedMealtimeProviderBlocks(code string, b Book1) []bookdocx.Block {
 		}
 	}
 	if len(blocks) == 0 {
-		blocks = append(blocks, nativeText("No applicable provider content was assembled from "+strings.Join(ids, ", ")+" for this child's recorded age and profile."))
+		blocks = append(blocks, nativeGapBlock(code, "No applicable provider content was assembled from "+strings.Join(ids, ", ")+" for this child's recorded age and profile."))
 	}
 	return blocks
 }

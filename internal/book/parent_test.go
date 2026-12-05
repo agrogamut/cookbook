@@ -332,9 +332,9 @@ func TestParentActualCardSourceAndIngredientLocatorsStayInternal(t *testing.T) {
 	card := parentSourceCard(t)
 	card.RecipeVersion = card.SourceRevision.ArchiveSHA256
 	card.SourceCandidateID = casesource.CandidateID(card.RecipeVersion, card.RecipeID)
-	blocks := nativeRecipe(card, "School Tiffin", 43)
+	blocks := nativeRecipeAt(card, "School Tiffin", 43, "B2-12")
 	for _, module := range []int{44, 45, 48} {
-		blocks = append(blocks, nativeRecipe(card, "School Tiffin", module)[1:]...)
+		blocks = append(blocks, nativeRecipeAt(card, "School Tiffin", module, "B2-12")[1:]...)
 	}
 	blocks = append(blocks, nativeText(card.Safety))
 	d, options := parentCurrentDocument(t, 2, "en", []MealSection{{Title: "School Tiffin", Recipes: []RecipeCard{card}}})
@@ -474,11 +474,46 @@ func TestParentNamesAreNeverInferredFromCodes(t *testing.T) {
 			t.Run(test.token+"/"+field, func(t *testing.T) {
 				card := RecipeCard{RecipeID: "MG-R-00001", Title: "Recorded dish", Source: "provider", RecipeVersion: "synthetic-fixture", Number: 1}
 				d, options := parentCurrentDocument(t, 2, "en", []MealSection{{Title: "Lunch", Recipes: []RecipeCard{card}}})
+				if prepared, err := PrepareParentReader(d, options); err != nil || len(prepared.Nodes) == 0 {
+					t.Fatalf("unchanged positive control failed: %v", err)
+				}
+				var positive bytes.Buffer
+				if err := RenderReaderHTML(&positive, d, options); err != nil || positive.Len() == 0 {
+					t.Fatalf("unchanged positive control did not render: %v", err)
+				}
 				if field == "title" {
 					options.Book2.MealSections[0].Recipes[0].Title = test.name
+					before, _ := json.Marshal(d)
+					const stale = "recipe list source changed at B2-03"
+					if rejected, err := PrepareParentReader(d, options); err == nil || err.Error() != stale || !reflect.DeepEqual(rejected, bookdocx.ReaderDocument{}) {
+						t.Fatalf("stale list did not reach its source guard: %v", err)
+					}
+					var output bytes.Buffer
+					if err := RenderReaderHTML(&output, d, options); err == nil || err.Error() != stale || output.Len() != 0 {
+						t.Fatalf("stale list reached output or another guard: %v", err)
+					}
+					after, _ := json.Marshal(d)
+					if !bytes.Equal(before, after) {
+						t.Fatal("stale-list rejection changed the request")
+					}
+					for _, node := range d.Nodes {
+						if node.Module == nil {
+							continue
+						}
+						switch node.Module.Code {
+						case "B2-03":
+							node.Module.Content.Blocks = nativeRecipeIndexAt(options.Book2.MealSections, nil, "B2-03")
+						case "B2-05":
+							node.Module.Content.Blocks = nativeServing(*options.Book2)
+						}
+					}
 				} else {
 					options.Book2.MealSections[0].Recipes[0].Ingredients = []IngredientLine{{Name: test.name, Quantity: "0.3 g"}}
 				}
+				if err := validateRecipeListSources(d, options); err != nil {
+					t.Fatalf("coherent coded fixture failed the list-source guard: %v", err)
+				}
+				before, _ := json.Marshal([]any{d, options})
 				want := fmt.Sprintf("parent page blocked at %s/%s: unresolved code %q", card.RecipeID, field, test.token)
 				if rejected, err := PrepareParentReader(d, options); err == nil || err.Error() != want || !reflect.DeepEqual(rejected, bookdocx.ReaderDocument{}) {
 					t.Fatalf("coded %s was not rejected at its recorded field: %v", field, err)
@@ -486,6 +521,10 @@ func TestParentNamesAreNeverInferredFromCodes(t *testing.T) {
 				var output bytes.Buffer
 				if err := RenderReaderHTML(&output, d, options); err == nil || err.Error() != want || output.Len() != 0 {
 					t.Fatalf("coded %s reached output or another guard: %v", field, err)
+				}
+				after, _ := json.Marshal([]any{d, options})
+				if !bytes.Equal(before, after) {
+					t.Fatal("recorded-field rejection changed the source or request")
 				}
 			})
 		}

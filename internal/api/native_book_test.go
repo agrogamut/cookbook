@@ -267,6 +267,19 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 					t.Fatal("positive release fixture used a different source corpus")
 				}
 			}
+			if root := os.Getenv("BOOK_NATIVE_RELEASE_EVIDENCE"); root != "" {
+				dir := filepath.Join(root, strings.ReplaceAll(t.Name(), "/", "-"))
+				if err := os.MkdirAll(dir, 0700); err != nil {
+					t.Fatal(err)
+				}
+				for name, pdf := range map[string][]byte{"book1": generated.Book1.PDF, "book2": generated.Book2.PDF} {
+					path := filepath.Join(dir, name+".pdf")
+					if err := os.WriteFile(path, pdf, 0600); err != nil {
+						t.Fatal(err)
+					}
+					t.Logf("NATIVE_RELEASE_PDF book=%s path=%s sha256=%x", name, path, sha256.Sum256(pdf))
+				}
+			}
 			for name, pdf := range map[string][]byte{"book1": generated.Book1.PDF, "book2": generated.Book2.PDF} {
 				path := filepath.Join(t.TempDir(), name+".pdf")
 				if err := os.WriteFile(path, pdf, 0600); err != nil {
@@ -277,15 +290,53 @@ func nativeReleaseJourney(t *testing.T, pool *pgxpool.Pool, ageMonths int, rejec
 					t.Fatalf("final %s/%s PDF structure: %v: %s", lang, name, err, output)
 				}
 				assertNativeSignoffPagePairs(t, path)
+				if name == "book2" {
+					text, err := exec.Command("pdftotext", "-raw", path, "-").Output()
+					if err != nil {
+						t.Fatal(err)
+					}
+					tails := 0
+					for _, page := range strings.Split(string(text), "\f") {
+						compact := strings.Join(strings.Fields(page), "")
+						if strings.Contains(compact, "contentsPartSectionPurposePage") && strings.Contains(compact, "Recipeandallergenindexes;Author;Pediatrician;Dietician;Editor&co-author") {
+							tails++
+							if !strings.Contains(strings.Join(strings.Fields(page), " "), "contents Part Section Purpose Page") {
+								t.Fatal("Book 2 contents column heading wraps within a word")
+							}
+							if !strings.Contains(compact, "Recipeandbeveragedetails") {
+								t.Fatal("final Book 2 contents row separated from its preceding source row")
+							}
+						}
+					}
+					if tails != 1 {
+						t.Fatalf("final Book 2 contents row count=%d, want 1", tails)
+					}
+				}
 			}
 			if fixture.uploads {
 				path := filepath.Join(t.TempDir(), "localized-annex.pdf")
 				if err := os.WriteFile(path, generated.Book1.PDF, 0600); err != nil {
 					t.Fatal(err)
 				}
-				text, err := exec.Command("pdftotext", path, "-").CombinedOutput()
+				text, err := exec.Command("pdftotext", "-raw", path, "-").CombinedOutput()
 				if err != nil {
 					t.Fatalf("extract annex: %v: %s", err, text)
+				}
+				contentsRows := 0
+				for _, page := range strings.Split(string(text), "\f") {
+					compact := strings.Join(strings.Fields(page), "")
+					if strings.Contains(compact, "contentsPartSectionPurposePage") && strings.Contains(compact, "Thedoctor'sownprescription,attachedasprovided.") {
+						contentsRows++
+						if !strings.Contains(strings.Join(strings.Fields(page), " "), "contents Part Section Purpose Page") {
+							t.Fatal("Book 1 contents column heading wraps within a word")
+						}
+						if !strings.Contains(compact, "Recordsfollow-upandFAQ") {
+							t.Fatal("prescription contents row separated from the final source contents row")
+						}
+					}
+				}
+				if contentsRows != 1 {
+					t.Fatalf("prescription contents row count=%d, want 1", contentsRows)
 				}
 				label := "Supplied prescription annex."
 				if lang != "en" {

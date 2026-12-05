@@ -8,9 +8,7 @@
      A ruled table, not a bulleted list: the first version let each recipe's id float wherever
      its title happened to end, so the right column zig-zagged and nothing lined up.
 
-     The leftmost column is the recipe's number in this book, and it is the navigation key
-     because a page number is not available: Chromium assigns those at print time and no
-     template can learn them. The same number is printed large at the head of the card. */}}
+     Recipe ordinals and measured physical page numbers remain separate. */}}
 {{ define "B2-TOC-01" }}
 <section class="page-break">
   <div class="page-head">
@@ -39,19 +37,18 @@
        all three. Without it the three columns divided equally and every recipe title wrapped
        to two lines beside a 55mm-wide number column. */}}
   <table class="contents-table">
-    <colgroup><col style="width:14mm"><col></colgroup>
-    {{ range .MealSections }}
-      <tr><td class="contents-group" colspan="2">
-        {{ printf "%02d" .Number }} &nbsp; {{ .Title }} &nbsp;&middot;&nbsp;
-        {{ len .Recipes }} recipe{{ if ne (len .Recipes) 1 }}s{{ end }}
-      </td></tr>
-      {{ range .Recipes }}
+    <colgroup><col style="width:18mm"><col><col><col style="width:18mm"></colgroup>
+    <thead><tr><th>Recipe</th><th>Title</th><th>Purpose</th><th>Page</th></tr></thead>
+    <tbody>
+    {{ range .NavigationContents }}
         <tr>
-          <td class="num">{{ printf "%02d" .Number }}</td>
-          <td>{{ .Title }}</td>
+          <td class="num">{{ if .Number }}{{ printf "%02d" .Number }}{{ end }}</td>
+          <td{{ if .Chapter }} class="contents-group"{{ end }}{{ if .Fixed }} data-navigation-title="{{ .Target }}"{{ end }}>{{ .Title }}</td>
+          <td data-navigation-purpose="{{ .Target }}" data-navigation-purpose-source="{{ .PurposeSource }}">{{ .Purpose }}</td>
+          <td><a class="navigation-link" href="#{{ .Target }}"><span class="navigation-page" data-navigation-book="2" data-navigation-target="{{ .Target }}">?</span></a></td>
         </tr>
-      {{ end }}
     {{ end }}
+    </tbody>
   </table>
 </section>
 {{ end }}

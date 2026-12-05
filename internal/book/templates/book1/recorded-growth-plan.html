@@ -1,0 +1,7 @@
+{{ define "B1-RECORDED-GROWTH-01" }}
+<table class="growth-table" translate="no">
+  <tbody>
+    {{ range .Rows }}<tr><th scope="row">{{ .Label }}</th><td style="white-space: pre-wrap; overflow-wrap: anywhere">{{ .Note }}</td></tr>{{ end }}
+  </tbody>
+</table>
+{{ end }}

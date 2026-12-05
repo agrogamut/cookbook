@@ -150,6 +150,7 @@ func book1SafetySourceBlocks(code string) []bookdocx.Block {
 			if source.D == 1777 {
 				block.Source = book1SafetyDisplayPrefix + "D1777"
 				block.Paragraph.Runs = []bookdocx.Run{{Text: book1SafetyJurisdictionGap}}
+				block = nativeNoticeSource(code, block)
 			}
 		} else {
 			block.Table = &bookdocx.Table{Header: true, Writable: book1SafetyForm(source.T)}
@@ -198,7 +199,7 @@ func (n *NativeSet) nativeBook1SafetySource() {
 		}
 		if module.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+module.Gap)
-			module.Blocks = append(module.Blocks, nativeText(module.Gap))
+			module.Blocks = append(module.Blocks, nativeGapBlock(code, module.Gap))
 			module.Gap = ""
 		}
 		for _, block := range book1SafetySourceBlocks(code) {
@@ -266,7 +267,7 @@ func book1SafetyExpectedBlocks(code string, options ReaderOptions) ([]bookdocx.B
 		}
 		blocks = nativeSection(section)
 		if len(blocks) == 0 {
-			blocks = []bookdocx.Block{nativeText("No applicable provider content was assembled from B1-018 for this child's recorded age and profile.")}
+			blocks = []bookdocx.Block{nativeGapBlock(code, "No applicable provider content was assembled from B1-018 for this child's recorded age and profile.")}
 		}
 	default:
 		return nil, fmt.Errorf("unknown Book 1 safety module")
@@ -458,6 +459,9 @@ func book1SafetySourceHTML(out *strings.Builder, code string, blocks []bookdocx.
 	fmt.Fprintf(out, `<div class="reader-safety-source" data-safety-source="%s" style="line-height:1.35">`, html.EscapeString(code))
 	list := false
 	for _, block := range blocks {
+		if block.DisplayOmitted() {
+			continue
+		}
 		if strings.HasSuffix(block.Source, "/scope") || strings.HasSuffix(block.Source, "/texture-scope") || strings.HasSuffix(block.Source, "/plan-scope") || strings.HasSuffix(block.Source, "/repeated") {
 			if list {
 				out.WriteString(`</ul>`)

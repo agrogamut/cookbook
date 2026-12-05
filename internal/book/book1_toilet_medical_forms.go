@@ -156,7 +156,7 @@ func toiletMedicalExpectedMedicalBlocks(b Book1) []bookdocx.Block {
 		}
 	}
 	if len(blocks) == 0 {
-		blocks = append(blocks, nativeText("No applicable provider content was assembled from B1-017, B1-024 for this child's recorded age and profile."))
+		blocks = append(blocks, nativeGapBlock("B1-40", "No applicable provider content was assembled from B1-017, B1-024 for this child's recorded age and profile."))
 	}
 	if ageGap {
 		blocks = append(blocks, nativeText(toiletMedicalConstipationAgeGap))
@@ -180,7 +180,7 @@ func toiletMedicalExpectedTrainingBlocks(b Book1, code string) []bookdocx.Block 
 		blocks = nativeSection(toiletMedicalProviderSection(*section))
 	}
 	if len(blocks) == 0 {
-		blocks = append(blocks, nativeText("No applicable provider content was assembled from B1-023 for this child's recorded age and profile."))
+		blocks = append(blocks, nativeGapBlock(code, "No applicable provider content was assembled from B1-023 for this child's recorded age and profile."))
 	}
 	return append(blocks, toiletMedicalBlocks(code, toiletMedicalSelected(&b))...)
 }
@@ -282,7 +282,7 @@ func (n *NativeSet) nativeToiletMedicalForms(b Book1) {
 		}
 		if m.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+m.Gap)
-			m.Blocks = append(m.Blocks, nativeText(m.Gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock(code, m.Gap))
 			m.Gap = ""
 		}
 		if code == "B1-40" && ageGap {

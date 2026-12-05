@@ -43,7 +43,7 @@ func TestReaderClinicalHeaderKeepsFirstRow(t *testing.T) {
 					_, pages := readerNativePDF(t, language, prefix+body)
 					headerPage, recordPage := -1, -1
 					for i, page := range pages {
-						if strings.Contains(page, "Recorded field") {
+						if strings.Contains(page, "RECORDED FIELD") {
 							headerPage = i
 						}
 						if strings.Contains(page, "Suspected") && strings.Contains(page, "Yes") {
@@ -54,7 +54,7 @@ func TestReaderClinicalHeaderKeepsFirstRow(t *testing.T) {
 						t.Fatalf("clinical header page %d, first record page %d: %q", headerPage+1, recordPage+1, pages)
 					}
 					all := strings.Join(pages, "\n")
-					for _, value := range []string{"Recorded field", "Recorded value", "Class", "Suspected", "swallowing", "difficulty", "Yes"} {
+					for _, value := range []string{"RECORDED FIELD", "RECORDED VALUE", "CLASS", "Suspected", "swallowing", "difficulty", "Yes"} {
 						if strings.Count(all, value) != 1 {
 							t.Errorf("clinical field changed or duplicated: %q", value)
 						}

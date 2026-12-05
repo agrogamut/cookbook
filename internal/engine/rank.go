@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/madamgy/recipie/internal/allergens"
 	"github.com/madamgy/recipie/internal/casesource"
 	"github.com/madamgy/recipie/internal/models"
 )
@@ -573,11 +574,10 @@ func dedupeNearDuplicates(ctx context.Context, pool *pgxpool.Pool, recipes []mod
 // recognised cause of faltering growth in children, so treating every suspicion as a
 // confirmation trades one risk for a different one rather than removing risk.
 //
-// A group with no corpus tag demotes nothing, for the same reason it screens nothing --
-// there is no tag to match. That is reported so it does not read as a working demotion.
+// Provider matching gaps are reported separately from current case-policy matches.
 func applySuspectedAllergenRank(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile, recipes []models.RankedRecipe) ([]models.RankedRecipe, models.StepResult, error) {
 	stepIn := len(recipes)
-	if len(p.SuspectedAllergens) == 0 || stepIn == 0 {
+	if len(p.SuspectedAllergens) == 0 {
 		return recipes, models.StepResult{
 			Step: 2, Name: "Allergy - suspected, ranker", Kind: "ranker",
 			CandidatesIn: stepIn, CandidatesOut: stepIn,
@@ -664,7 +664,7 @@ func applySuspectedAllergenRank(ctx context.Context, pool *pgxpool.Pool, p model
 	note := fmt.Sprintf("%d of %d candidates carry a suspected allergen association and were ranked down by %.2f; none were excluded, because AS-002 marks a suspected allergy hard_block = N",
 		len(demote), stepIn, penalty)
 	if len(unscreened) > 0 {
-		note += fmt.Sprintf(". Suspected group(s) %v lack a legacy corpus tag or override; revision-specific source-policy matches are included above", unscreened)
+		note += fmt.Sprintf(". Suspected group(s) %v lack a provider recipe association (GAP-017); revision-specific source-policy matches are included above", unscreened)
 	}
 	if len(unknown) > 0 {
 		note += fmt.Sprintf(". Suspected group(s) %v are not in allergen_mapping and were ignored", unknown)
@@ -711,21 +711,13 @@ func unknownAllergenGroups(ctx context.Context, pool *pgxpool.Pool, groups []str
 	return out, nil
 }
 
-// unscreenedGroups returns the subset of groups with no corpus tag and no override row.
-// Shared by the suspected-allergen ranker and step 2's hard filter so the two can never
-// disagree about which groups the corpus cannot screen. A group is screened if either the
-// corpus carries its tag directly, or ingredient_allergen_override supplies it -- Mustard
-// has no corpus_tag but is screened via the override (Mustard oil, Mustard seeds), so it is
-// excluded from this list even though allergen_tag_vocabulary.corpus_tag is still NULL for it.
+// A provider recipe gap is independent of catalogue-only and case-policy evidence.
 func unscreenedGroups(ctx context.Context, pool *pgxpool.Pool, groups []string) ([]string, error) {
 	if len(groups) == 0 {
 		return nil, nil
 	}
-	rows, err := pool.Query(ctx, `
-		SELECT allergen_group FROM allergen_tag_vocabulary
-		WHERE allergen_group = ANY($1) AND corpus_tag IS NULL
-		  AND allergen_group NOT IN (SELECT DISTINCT allergen_group FROM ingredient_allergen_override)
-		ORDER BY allergen_group`, groups)
+	rows, err := pool.Query(ctx, `SELECT allergen_group FROM (`+allergens.ProviderEvidenceSQL+`) evidence
+		WHERE allergen_group = ANY($1) AND provider_recipe_matches=0 ORDER BY allergen_group`, groups)
 	if err != nil {
 		return nil, fmt.Errorf("engine: unscreened group lookup: %w", err)
 	}

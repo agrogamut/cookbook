@@ -5,8 +5,8 @@
 {{ template "B1-LETTER-01" $b }}
 {{ template "B1-TOC-01" $b }}
 {{ range $b.Sections }}
-  {{ if eq .TemplateID "B1-DENTAL-SOURCE" }}{{ template "B1-DENTAL-SOURCE" . }}{{ continue }}{{ end }}
-  {{ if eq .TemplateID "B1-ORAL-FORMS-SOURCE" }}{{ legacyOralCareForms . }}{{ continue }}{{ end }}
+  {{ if eq .TemplateID "B1-DENTAL-SOURCE" }}<div id="{{ .NavigationTarget }}">{{ template "B1-DENTAL-SOURCE" . }}</div>{{ continue }}{{ end }}
+  {{ if eq .TemplateID "B1-ORAL-FORMS-SOURCE" }}<div id="{{ .NavigationTarget }}">{{ legacyOralCareForms . }}</div>{{ continue }}{{ end }}
   {{/* break-before on every section but the first, never break-after.
 
        break-after: page on every section emits a break after the last one too, and Chromium
@@ -25,7 +25,7 @@
        StartsPart is set by markSheetStarts in book1.go, after omission, because only the final
        slice knows which of a part's blocks actually rendered. pagepolicy.go names the four
        full-page forms that still take a sheet of their own. */}}
-  <section{{ if .StartsPart }} class="page-break"{{ end }}>
+  <section id="{{ .NavigationTarget }}"{{ if .StartsPart }} class="page-break"{{ end }}>
     {{/* The head, the purpose and the covers list move as one unit and must be followed by
          content. A section that runs on inside a part can otherwise land its heading at the
          foot of a sheet with the table it introduces overleaf. The three together are short
@@ -82,11 +82,15 @@
     {{ else if eq .TemplateID "B1-REFS-01" }}{{ template "B1-REFS-01" . }}
     {{ else if eq .TemplateID "B1-CONNECT-01" }}{{ template "B1-CONNECT-01" . }}
     {{ else if eq .TemplateID "B1-NUTRITION-01" }}{{ template "B1-NUTRITION-01" . }}
+    {{ else if eq .TemplateID "B1-RECORDED-GROWTH-01" }}{{ template "B1-RECORDED-GROWTH-01" . }}
+    {{ else if eq .TemplateID "B1-CALCULATED-GROWTH-01" }}{{ template "B1-CALCULATED-GROWTH-01" . }}
     {{ else if eq .TemplateID "B1-FOODGROUPS-01" }}{{ template "B1-FOODGROUPS-01" . }}
     {{ else if eq .TemplateID "B1-DATAQUALITY-01" }}{{ template "B1-DATAQUALITY-01" . }}
     {{ else if eq .TemplateID "B1-RECIPEINDEX-01" }}{{ template "B1-RECIPEINDEX-01" . }}
     {{ else if eq .TemplateID "B1-WHYFIT-01" }}{{ template "B1-WHYFIT-01" . }}
     {{ end }}
+
+    {{ if eq .TemplateID "B1-CALCULATED-GROWTH-01" }}{{ legacyWHOCharts .GrowthCalculations }}{{ end }}
 
     {{/* One generic slot, reused across every block that carries no red-flag/doctor-approach
          content of its own -- see doctorApproachEligible in book1.go for which, and why the

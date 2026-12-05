@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/madamgy/recipie/internal/allergens"
 )
 
 // gapMeasure re-counts one seeded gap against the freshly imported data, so the gap
@@ -64,10 +65,8 @@ var gapMeasures = []gapMeasure{
 	                 JOIN recipe_master r ON r.region_culture = m.region_culture
 	                 WHERE m.culture_code = c.culture_code)`},
 
-	// Allergen groups the provider's vocabulary names but the corpus never tags. Counted
-	// from the vocabulary table rather than from a hardcoded list, so it drops to zero by
-	// itself when the provider tags the corpus.
-	{"GAP-017", `SELECT count(*) FROM allergen_tag_vocabulary WHERE corpus_tag IS NULL`},
+	// Catalogue-only and case-policy associations do not close a provider recipe gap.
+	{"GAP-017", allergens.ProviderGapCountSQL},
 
 	// Clinical rules at the provider's own 'Specialist clinical approval' tier that the
 	// engine's rule query drops before any escalation check can see them. The query

@@ -27,6 +27,7 @@ const sleepAgeReferenceScope = "Source reference: some age ranges in this table 
 const bedtimeAgeReferenceScope = "Source reference: some age ranges in this table overlap. The original labels are preserved; no age row or personal bedtime plan has been selected."
 const sleepHeldRoutineScope = "General bedtime reference only. These activities do not establish this child's prescribed feeding plan or swallowing clearance."
 const sleepHeldPlanScope = "The dinner-time field is omitted while recipes are on hold. The remaining fields are blank for completion."
+const sleepHeldPlanDisplayScope = "The dinner-time field is omitted while recipes are on hold."
 
 //go:embed assets/book1-sleep-forms.json
 var sleepSourceJSON []byte
@@ -86,7 +87,7 @@ func sleepRecordGap(module string) string {
 func sleepGapBlock(module string) bookdocx.Block {
 	block := nativeText(sleepRecordGap(module))
 	block.Source = sleepGapPrefix + module
-	return block
+	return nativeNoticeSource(module, block)
 }
 
 func sleepTableScope(table int, held bool) string {
@@ -101,7 +102,7 @@ func sleepTableScope(table int, held bool) string {
 		}
 	case 79:
 		if held {
-			return sleepHeldPlanScope
+			return sleepHeldPlanDisplayScope
 		}
 	}
 	return ""
@@ -162,7 +163,7 @@ func sleepProviderBlocks(options ReaderOptions, module string) ([]bookdocx.Block
 	}
 	blocks := nativeSection(section)
 	if len(blocks) == 0 {
-		blocks = append(blocks, nativeText("No applicable provider content was assembled from B1-025 for this child's recorded age and profile."))
+		blocks = append(blocks, nativeGapBlock(module, "No applicable provider content was assembled from B1-025 for this child's recorded age and profile."))
 	}
 	return append(blocks, sleepGapBlock(module)), nil
 }
@@ -182,7 +183,7 @@ func (n *NativeSet) nativeSleepForms() {
 		}
 		if m.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+m.Gap)
-			m.Blocks = append(m.Blocks, nativeText(m.Gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock(code, m.Gap))
 			m.Gap = ""
 		}
 		gap := sleepRecordGap(code)
@@ -191,6 +192,7 @@ func (n *NativeSet) nativeSleepForms() {
 		m.Blocks = append(m.Blocks, gapBlock)
 		n.Omissions[0] = append(n.Omissions[0], code+": "+gap)
 		if code == "B1-48" && n.recipeHold != nil {
+			n.Omissions[0] = append(n.Omissions[0], code+": "+sleepHeldPlanScope)
 			n.Omissions[0] = append(n.Omissions[0], code+": T79/D1208/R2 dinner-time field omitted under the recorded recipe hold; original source retained.")
 		}
 		for _, block := range sleepSourceBlocks(code, n.recipeHold != nil) {
@@ -204,7 +206,7 @@ func (n *NativeSet) nativeSleepForms() {
 				owner.Source = "sleep-presentation/" + code
 			}
 			n.nativeOwnBlocks(path, []bookdocx.Block{block}, offset, owner, true)
-			if block.Table != nil && (strings.HasPrefix(block.Table.Rows[0][0], sleepAgeReferenceScope) || strings.HasPrefix(block.Table.Rows[0][0], bedtimeAgeReferenceScope) || strings.HasPrefix(block.Table.Rows[0][0], sleepHeldRoutineScope) || strings.HasPrefix(block.Table.Rows[0][0], sleepHeldPlanScope)) {
+			if block.Table != nil && (strings.HasPrefix(block.Table.Rows[0][0], sleepAgeReferenceScope) || strings.HasPrefix(block.Table.Rows[0][0], bedtimeAgeReferenceScope) || strings.HasPrefix(block.Table.Rows[0][0], sleepHeldRoutineScope) || strings.HasPrefix(block.Table.Rows[0][0], sleepHeldPlanDisplayScope)) {
 				cellPath := fmt.Sprintf("%s/Blocks/%d/Table/Rows/0/0", path, offset)
 				binding := n.fallback.Bindings[cellPath]
 				binding.Owner.Source = "sleep-presentation/" + code

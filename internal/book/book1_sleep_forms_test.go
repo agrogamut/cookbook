@@ -301,7 +301,7 @@ func TestBook1SleepNativeWordRepeatsReferenceScope(t *testing.T) {
 		found := map[string]bool{}
 		headers := regexp.MustCompile(`(?s)<w:tr><w:trPr><w:cantSplit/><w:tblHeader/>.*?</w:tr>`).FindAllString(string(data), -1)
 		for _, row := range headers {
-			for _, scope := range []string{sleepAgeReferenceScope, bedtimeAgeReferenceScope, sleepHeldRoutineScope, sleepHeldPlanScope} {
+			for _, scope := range []string{sleepAgeReferenceScope, bedtimeAgeReferenceScope, sleepHeldRoutineScope, sleepHeldPlanDisplayScope} {
 				if strings.Contains(stdhtml.UnescapeString(row), scope) {
 					found[scope] = true
 				}
@@ -312,7 +312,7 @@ func TestBook1SleepNativeWordRepeatsReferenceScope(t *testing.T) {
 				t.Errorf("held=%t: scope missing from repeating Word table header: %s", held, scope)
 			}
 		}
-		if held && (!found[sleepHeldRoutineScope] || !found[sleepHeldPlanScope]) {
+		if held && (!found[sleepHeldRoutineScope] || !found[sleepHeldPlanDisplayScope]) {
 			t.Error("held Word table header lost its reference or omission scope")
 		}
 	}
@@ -409,9 +409,14 @@ func TestBook1SleepNativeAndLegacy(t *testing.T) {
 						t.Fatalf("%s T%d cells differ from supplied source: got %q want %q", mode, el.Table, cells, want)
 					}
 				}
-				for _, marker := range []string{"Existing provider sleep reference.", "Existing provider sleep warning.", "Provider age context retained.", sleepRecordGap("B1-47"), sleepRecordGap("B1-48")} {
+				for _, marker := range []string{"Existing provider sleep reference.", "Existing provider sleep warning.", "Provider age context retained."} {
 					if !strings.Contains(readerVisibleText(t, output), marker) {
 						t.Fatalf("%s lost %q", mode, marker)
+					}
+				}
+				for _, absent := range []string{sleepRecordGap("B1-47"), sleepRecordGap("B1-48")} {
+					if strings.Contains(readerVisibleText(t, output), absent) {
+						t.Fatalf("%s retained a sleep-record placeholder", mode)
 					}
 				}
 				for _, tc := range []struct{ number, blanks int }{{74, 8}, {75, 28}, {79, 7}, {80, 35}} {
@@ -488,6 +493,19 @@ func TestBook1SleepReaderRejectsDrift(t *testing.T) {
 			s, set := sleepFixture(36, change == "held dinner restored" || change == "held notice removed and dinner restored")
 			n := NativeBindings(s, set)
 			request := n.Books[0]
+			options := sleepReaderOptions(set, n)
+			canonicalDrift := change == "record gap changed" || change == "record gap identity"
+			var validDocument bookdocx.ReaderDocument
+			if canonicalDrift {
+				var err error
+				validDocument, err = bookdocx.ReadContent(context.Background(), request)
+				if err != nil {
+					t.Fatalf("valid sleep notice fixture: %v", err)
+				}
+				if err := validateSleepSource(validDocument, options); err != nil {
+					t.Fatalf("valid sleep source fixture: %v", err)
+				}
+			}
 			module := request.Modules["B1-48"]
 			source, provider := sleepParts(module)
 			switch change {
@@ -572,10 +590,39 @@ func TestBook1SleepReaderRejectsDrift(t *testing.T) {
 			module.Blocks = append(provider, source...)
 			request.Modules["B1-48"] = module
 			document, err := bookdocx.ReadContent(context.Background(), request)
-			if err != nil {
+			var readerError string
+			if canonicalDrift {
+				const want = "B1-48 generated notice: generated notice differs from its canonical source"
+				if err == nil || err.Error() != want || !reflect.DeepEqual(document, bookdocx.ReaderDocument{}) {
+					t.Fatalf("altered canonical notice missed its earlier content guard: %v", err)
+				}
+				readerError = "reader content: " + want
+				// Exercise post-load source drift separately, keeping the original notice authority.
+				document = validDocument
+				changed := 0
+				for _, node := range document.Nodes {
+					if node.Module != nil && node.Module.Code == "B1-48" {
+						for i, block := range node.Module.Content.Blocks {
+							if block.Source == sleepGapPrefix+"B1-48" {
+								if change == "record gap changed" {
+									block.Paragraph.Runs[0].Text += " changed"
+								} else {
+									node.Module.Content.Blocks[i].Source = "unknown"
+								}
+								changed++
+							}
+						}
+						if !reflect.DeepEqual(node.Module.Content, module) {
+							t.Fatal("independent post-load drift differs from the rejected request")
+						}
+					}
+				}
+				if changed != 1 {
+					t.Fatalf("expected exactly one loaded sleep module, got %d", changed)
+				}
+			} else if err != nil {
 				t.Fatal(err)
 			}
-			options := sleepReaderOptions(set, n)
 			want := validateSleepSource(document, options)
 			if change == "language" {
 				want = validateReaderIdentity(document.Book, document.Language, options)
@@ -593,8 +640,11 @@ func TestBook1SleepReaderRejectsDrift(t *testing.T) {
 			if err := RenderReaderHTML(&out, document, options); err == nil || err.Error() != want.Error() || out.Len() != 0 {
 				t.Fatalf("HTML accepted sleep drift or wrote partial output: %v", err)
 			}
+			if readerError == "" {
+				readerError = want.Error()
+			}
 			result, err := RenderReader(context.Background(), request, options)
-			if err == nil || err.Error() != want.Error() || !reflect.DeepEqual(result, ReaderResult{}) {
+			if err == nil || err.Error() != readerError || !reflect.DeepEqual(result, ReaderResult{}) {
 				t.Fatalf("reader did not reject the intended drift before output: %v", err)
 			}
 		})
@@ -992,7 +1042,7 @@ func TestBook1SleepRejectsPreparationTitleDrift(t *testing.T) {
 			}
 			prepared, err := PrepareParentReader(document, options)
 			if !held {
-				if err == nil || !strings.Contains(err.Error(), `B1-17/block/16: unresolved source identity "requirement"`) {
+				if err == nil || !strings.Contains(err.Error(), `B1-17/block/18: unresolved source identity "requirement"`) {
 					t.Fatalf("ordinary source identity collision was not detected: %v", err)
 				}
 			} else {
@@ -1003,7 +1053,7 @@ func TestBook1SleepRejectsPreparationTitleDrift(t *testing.T) {
 					t.Fatalf("prepared title drift was not detected: %v", err)
 				}
 			}
-			want := `B1-17/block/16: unresolved source identity "requirement"`
+			want := `B1-17/block/18: unresolved source identity "requirement"`
 			if held {
 				want = "sleep module title differs"
 			}

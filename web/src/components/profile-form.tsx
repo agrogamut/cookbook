@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import { SectionTrigger, summarise } from "@/components/section-trigger";
 import { SuspectedAllergenFieldset } from "./suspected-allergen-fieldset";
+import { allergenCoverageDescription, allergenCoverageLabel } from "@/lib/allergen-coverage";
 import { UnavailableAllergens } from "./unavailable-allergens";
 import { ClinicalFlagsFieldset } from "./clinical-flags-fieldset";
 import { getProfileEngineInput } from "@/lib/api";
@@ -260,18 +261,16 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                         key={a.allergen_group}
                         type="button"
                         onClick={() => toggleAllergen(a.allergen_group)}
-                        title={a.screens
-                          ? `Legacy corpus tag: ${a.corpus_tag}. ${a.note}`
-                          : `No direct legacy corpus tag is mapped for this group. Ingredient overrides and current case-source policies may provide screening evidence; coverage is incomplete. Legacy tag mapping note: ${a.note}`}
+                        title={allergenCoverageDescription(a)}
                         aria-pressed={on}
                         className="focus-visible:ring-ring rounded focus-visible:outline-none focus-visible:ring-2"
                       >
                         <Badge
                           variant={on ? "default" : "outline"}
-                          className={a.screens ? "" : "border-dashed opacity-70"}
+                          className={a.provider_recipe_matches ? "" : "border-dashed opacity-70"}
                         >
                           {a.allergen_group}
-                          {!a.screens && " - legacy tag gap"}
+                          {" - " + allergenCoverageLabel(a)}
                         </Badge>
                       </button>
                     );
@@ -280,9 +279,9 @@ export function ProfileForm({ onSubmit, loading }: ProfileFormProps) {
                 <UnavailableAllergens options={allergenOptions} selected={allergens} status="confirmed"
                   onRemove={toggleAllergen} />
                 <p className="text-xs text-muted-foreground">
-                  Dashed groups lack a direct legacy corpus tag. Ingredient overrides and current
-                  case-source policies provide separate screening evidence. Tag coverage is incomplete;
-                  check recipe ingredients, source evidence and result warnings.
+                  Dashed groups lack supported provider recipe associations or current coverage counts.
+                  Case-source policies and fallback ingredient coverage are separate. Even supported
+                  matching paths have incomplete tagging; review product labels, cross-contact and source evidence.
                 </p>
               </fieldset>
 

@@ -10,7 +10,7 @@ func suppressedRows(data []byte, m Manifest, req Request) ([]edit, error) {
 	bound, suppressed := map[int]int{}, map[int]int{}
 	for _, binding := range m.Bindings {
 		bound[binding.Table]++
-		if req.Modules[binding.Code].Suppressed {
+		if req.Modules[binding.Code].DisplaySuppressed() {
 			suppressed[binding.Table]++
 		}
 	}
@@ -43,7 +43,7 @@ func suppressedRows(data []byte, m Manifest, req Request) ([]edit, error) {
 		}
 	}
 	for _, binding := range m.Bindings {
-		if req.Modules[binding.Code].Suppressed && !whole[binding.Table] {
+		if req.Modules[binding.Code].DisplaySuppressed() && !whole[binding.Table] {
 			row := tables[binding.Table-1].direct("tr")[binding.Row-1]
 			edits = append(edits, edit{start: row.start, end: row.end})
 		}
@@ -72,9 +72,11 @@ func suppressedRows(data []byte, m Manifest, req Request) ([]edit, error) {
 	return edits, nil
 }
 
+var recipeCollectionModules = []string{"B2-09", "B2-10", "B2-11", "B2-12", "B2-13", "B2-14", "B2-15", "B2-50", "B2-51", "B2-52", "B2-53", "B2-54"}
+
 func recipeCollectionSuppressed(req Request) bool {
-	for _, code := range []string{"B2-09", "B2-10", "B2-11", "B2-12", "B2-13", "B2-14", "B2-15", "B2-50", "B2-51", "B2-52", "B2-53", "B2-54"} {
-		if !req.Modules[code].Suppressed {
+	for _, code := range recipeCollectionModules {
+		if !req.Modules[code].DisplaySuppressed() {
 			return false
 		}
 	}

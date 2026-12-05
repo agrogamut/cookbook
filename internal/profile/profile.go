@@ -30,9 +30,11 @@ var ErrInvalidProfile = errors.New("invalid stored profile")
 // GrowthMeasurement is one dated set of anthropometry. One child has many, and the trend
 // is the clinical point.
 //
-// Every z-score is clinician-entered. Nothing here computes one: that would mean choosing
-// a growth reference, which is a clinical decision this project has no basis to make.
+// Entered scores remain historical values; derived results live separately.
 type GrowthMeasurement struct {
+	MeasurementPosition string
+	Edema               *bool
+	MetadataPresent     map[string]bool `json:"-"`
 	ExactValues         map[string]*string
 	NumericText         map[string]*string
 	MeasuredOn          time.Time
@@ -98,11 +100,13 @@ type Stored struct {
 	MaxCookTimeMin          int
 	CreatedBy               string
 
-	Growth         []GrowthMeasurement
-	Allergens      []DeclaredAllergen
-	Preferences    []Preference
-	Conditions     []ClinicalCondition
-	GrowthRevision string
+	Growth             []GrowthMeasurement
+	GrowthPlan         *GrowthPlan `json:",omitempty"`
+	GrowthPlanRevision string      `json:"-"`
+	Allergens          []DeclaredAllergen
+	Preferences        []Preference
+	Conditions         []ClinicalCondition
+	GrowthRevision     string
 }
 
 // ageMonths returns completed months between dob and asOf, or -1 if dob is after asOf.
@@ -259,12 +263,15 @@ func SaveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Col
 	return saveSelected(ctx, pool, s, replace, false)
 }
 
-// SaveSelectedWithGrowthRevision guards API replacements against stale growth snapshots.
+// SaveSelectedWithGrowthRevision guards API replacements against stale growth and plan snapshots.
 func SaveSelectedWithGrowthRevision(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Collections) error {
 	return saveSelected(ctx, pool, s, replace, true)
 }
 
 func saveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Collections, checkRevision bool) error {
+	if err := s.GrowthPlan.Validate(); err != nil {
+		return err
+	}
 	if !replace.Growth {
 		s.Growth = nil
 	}
@@ -321,6 +328,9 @@ func saveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Col
 	if err != nil {
 		return fmt.Errorf("profile: upsert %s: %w", s.ChildID, err)
 	}
+	if err := saveGrowthPlan(ctx, tx, s, checkRevision); err != nil {
+		return fmt.Errorf("profile: save growth plan: %w", err)
+	}
 	if replace.Growth {
 		// FOR UPDATE also blocks foreign-key inserts while the collection is compared.
 		if _, err := tx.Exec(ctx, `SELECT child_id FROM child_profile WHERE child_id=$1 FOR UPDATE`, s.ChildID); err != nil {
@@ -330,6 +340,7 @@ func saveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Col
 		if err != nil {
 			return fmt.Errorf("profile: read current growth: %w", err)
 		}
+		preserveGrowthMetadata(s.Growth, current)
 		if checkRevision {
 			switch {
 			case s.GrowthRevision != "" && s.GrowthRevision != revision:
@@ -401,15 +412,16 @@ func saveSelected(ctx context.Context, pool *pgxpool.Pool, s Stored, replace Col
 		_, err = tx.Exec(ctx, `
 			INSERT INTO child_growth_measurement (child_id, measured_on, weight_kg, height_cm,
 				head_circumference_cm, bmi_for_age_z, weight_for_age_z, height_for_age_z,
-				interpretation, measured_by)
-			VALUES ($1,$2,$3::text::numeric,$4::text::numeric,$5::text::numeric,$6::text::numeric,$7::text::numeric,$8::text::numeric,nullif($9,''),$10)
+				interpretation, measured_by, measurement_position, edema)
+			VALUES ($1,$2,$3::text::numeric,$4::text::numeric,$5::text::numeric,$6::text::numeric,$7::text::numeric,$8::text::numeric,nullif($9,''),$10,nullif($11,''),$12)
 			ON CONFLICT (child_id, measured_on) DO UPDATE SET
 			weight_kg=excluded.weight_kg, height_cm=excluded.height_cm,
 			head_circumference_cm=excluded.head_circumference_cm, bmi_for_age_z=excluded.bmi_for_age_z,
 			weight_for_age_z=excluded.weight_for_age_z, height_for_age_z=excluded.height_for_age_z,
-			interpretation=excluded.interpretation, measured_by=excluded.measured_by`,
+			interpretation=excluded.interpretation, measured_by=excluded.measured_by,
+			measurement_position=excluded.measurement_position, edema=excluded.edema`,
 			s.ChildID, g.MeasuredOn, values[0], values[1], values[2],
-			values[3], values[4], values[5], g.Interpretation, g.MeasuredBy)
+			values[3], values[4], values[5], g.Interpretation, g.MeasuredBy, g.MeasurementPosition, g.Edema)
 		if err != nil {
 			return fmt.Errorf("profile: insert growth %s for %s: %w",
 				g.MeasuredOn.Format("2006-01-02"), s.ChildID, err)
@@ -524,6 +536,11 @@ func Load(ctx context.Context, pool *pgxpool.Pool, childID string) (Stored, erro
 	if err != nil {
 		return Stored{}, fmt.Errorf("profile: load growth %s: %w", childID, err)
 	}
+	s.GrowthPlan, err = loadGrowthPlan(ctx, pool, childID)
+	if err != nil {
+		return Stored{}, fmt.Errorf("profile: load growth plan: %w", err)
+	}
+	s.GrowthPlanRevision = GrowthPlanRevision(s.GrowthPlan)
 
 	allergenRows, err := pool.Query(ctx, `
 		SELECT allergen_group, status, coalesce(severity,''), source, last_reaction_on, entered_by

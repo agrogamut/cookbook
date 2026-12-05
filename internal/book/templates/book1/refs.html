@@ -6,6 +6,7 @@
      calculation module", "Does not replace clinical assessment", "Individual pages need
      clinical editing". */}}
 {{ define "B1-REFS-01" }}
+{{ if .Refs }}
 <table>
   <thead>
     <tr><th>Authority</th><th>Topic</th><th>How it is used</th><th>Stated limitation</th></tr>
@@ -15,10 +16,11 @@
       <tr>
         <td>{{ .Authority }}</td>
         <td>{{ .Topic }}{{ with .Reference }}<br><span class="ref-detail">{{ . }}</span>{{ end }}</td>
-        <td>{{ if .HowUsed }}{{ .HowUsed }}{{ else }}not stated{{ end }}</td>
-        <td>{{ if .Limitation }}{{ .Limitation }}{{ else }}not stated{{ end }}</td>
+        <td>{{ .HowUsed }}</td>
+        <td>{{ .Limitation }}</td>
       </tr>
     {{ end }}
   </tbody>
 </table>
+{{ end }}
 {{ end }}

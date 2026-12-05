@@ -65,6 +65,8 @@ func validateParentRecordedOptions(options ReaderOptions, labels *parentLabels) 
 
 func parentRecordedField(label string) bool {
 	switch label {
+	case "Recorded growth target", "Recorded target date", "Recorded measurement plan", "Recorded by", "Recorded source":
+		return true
 	case "Name", "Child", "Printed name", "Examining doctor", "Doctor", "Measured by",
 		"Date of birth", "Age in completed months", "Recorded language", "Region",
 		"Weight", "Height / length", "Head circumference", "Recorded z-scores", "Clinician note", "Recorded note",
@@ -78,25 +80,17 @@ func parentRecordedField(label string) bool {
 	return false
 }
 
+func parentRecordedCell(table *bookdocx.Table, row, column int) bool {
+	values := table.Rows[row]
+	return !table.Header && len(values) == 2 && column == 1 && parentRecordedField(values[0]) ||
+		row > 0 && column < len(table.Rows[0]) && parentRecordedField(table.Rows[0][column])
+}
+
 func validateParentRecordedTable(table *bookdocx.Table, labels *parentLabels, slot string) error {
-	if len(table.Rows) == 0 {
-		return nil
-	}
-	check := func(value string, row, column int) error {
-		return labels.check(value, fmt.Sprintf("%s/recorded/row/%d/column/%d", slot, row, column))
-	}
 	for ri, row := range table.Rows {
-		if !table.Header && len(row) == 2 && parentRecordedField(row[0]) {
-			if err := check(row[1], ri, 1); err != nil {
-				return err
-			}
-		}
-		if ri == 0 {
-			continue
-		}
 		for ci, value := range row {
-			if ci < len(table.Rows[0]) && parentRecordedField(table.Rows[0][ci]) {
-				if err := check(value, ri, ci); err != nil {
+			if parentRecordedCell(table, ri, ci) {
+				if err := labels.check(value, fmt.Sprintf("%s/recorded/row/%d/column/%d", slot, ri, ci)); err != nil {
 					return err
 				}
 			}

@@ -3,17 +3,9 @@ package book
 import (
 	"fmt"
 	"html"
-	"strings"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
-
-func readerPairIndex(out *strings.Builder, refs []bookdocx.RecipeReference) {
-	for _, ref := range refs {
-		readerRow(out, fmt.Sprintf(`<p id="recipe-link-%d"><strong>%s: %s</strong><br>Find in Book 2, %s: %s.</p>`,
-			ref.Number, html.EscapeString(ref.Meal), html.EscapeString(ref.Title), html.EscapeString(ref.Meal), html.EscapeString(ref.Title)))
-	}
-}
 
 func readerPairEntry(refs []bookdocx.RecipeReference, module string, index int, entry bookdocx.Entry) *bookdocx.RecipeReference {
 	for _, ref := range refs {
@@ -25,5 +17,5 @@ func readerPairEntry(refs []bookdocx.RecipeReference, module string, index int, 
 }
 
 func readerPairReturn(ref bookdocx.RecipeReference) string {
-	return fmt.Sprintf(`<p class="recipe-return">Return to Book 1, Recipe links: %s, %s.</p>`, html.EscapeString(ref.Meal), html.EscapeString(ref.Title))
+	return fmt.Sprintf(`<p class="recipe-return" data-recipe-return="%s">Using this recipe with Book 1: see How to use both books.</p>`, html.EscapeString(navigationRecipeID(2, ref)))
 }

@@ -15,7 +15,11 @@ import (
 
 func TestReaderPageFlowBook2ContentsTail(t *testing.T) {
 	defer ShutdownBrowser()
-	for _, precedingMM := range []int{0, 100, 160} {
+	for _, tc := range []struct {
+		precedingMM int
+		wantJoined  bool
+	}{{0, true}, {30, false}, {100, true}, {160, true}} {
+		precedingMM := tc.precedingMM
 		t.Run(fmt.Sprintf("%dmm", precedingMM), func(t *testing.T) {
 			doc := readerFixture(t, 2, "en")
 			start, end := -1, -1
@@ -65,8 +69,25 @@ func TestReaderPageFlowBook2ContentsTail(t *testing.T) {
 					joined = true
 				}
 			}
-			if wantJoined := precedingMM > 0; joined != wantJoined {
-				t.Fatalf("contents tail joined=%v, want %v: %q", joined, wantJoined, pages)
+			if joined != tc.wantJoined {
+				t.Fatalf("contents tail joined=%v, want %v: %q", joined, tc.wantJoined, pages)
+			}
+			if strings.Count(compact(string(raw)), compact(chapter)) != 1 {
+				t.Fatal("following chapter missing or duplicated")
+			}
+			if !tc.wantJoined {
+				lastPage, chapterPage := -1, -1
+				for i, page := range pages {
+					if strings.Contains(compact(page), compact(text(last))) {
+						lastPage = i
+					}
+					if strings.Contains(compact(page), compact(chapter)) {
+						chapterPage = i
+					}
+				}
+				if lastPage < 0 || chapterPage <= lastPage {
+					t.Fatal("following chapter did not follow the contents tail")
+				}
 			}
 			for _, row := range source.Rows {
 				for _, cell := range row.Cells {

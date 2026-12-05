@@ -121,7 +121,7 @@ func prepareParentBook2Prose(doc *bookdocx.ReaderDocument) error {
 			m.Content.Gap = parentBook2ModuleProse(m.Code, m.Content.Gap)
 			for i := range m.Content.Blocks {
 				block := &m.Content.Blocks[i]
-				if block.Source != "" || block.Role != "" || block.Table != nil || block.Image != nil || block.Paragraph == nil {
+				if block.ProtectedNotice() || block.Source != "" || block.Role != "" || block.Table != nil || block.Image != nil || block.Paragraph == nil {
 					continue
 				}
 				text := parentBook2Runs(block.Paragraph.Runs)

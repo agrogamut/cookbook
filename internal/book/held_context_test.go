@@ -176,6 +176,162 @@ func TestHeldContextActualSourcePaths(t *testing.T) {
 			}
 		})
 	}
+	checkSummaryOnlySourcePaths(t)
+}
+
+func checkSummaryOnlySourcePaths(t *testing.T) {
+	t.Helper()
+	for _, held := range []bool{false, true} {
+		for _, tc := range []struct {
+			name     string
+			purpose  string
+			covers   []string
+			want     string
+			heldWant string
+		}{
+			{name: "purpose", purpose: "Recorded summary 0.005 g <source & value>", want: "Recorded summary 0.005 g <source & value>"},
+			{name: "covers", covers: []string{"Recorded coverage 0.005 g <source & value>"}, want: "Recorded coverage 0.005 g <source & value>"},
+			{name: "zero", covers: []string{"0"}, want: "0"},
+			{name: "whitespace", purpose: " \n\t", covers: []string{" \n\t"}},
+			{name: "empty"},
+			{name: "labels"},
+			{name: "empty data quality"},
+			{name: "constructor empty"},
+			{name: "constructor whitespace"},
+			{name: "constructor covers", covers: []string{"Recorded coverage 0.005 g <source & value>"}, want: "Recorded coverage 0.005 g <source & value>"},
+			{name: "constructor target", want: "Ranked against the Recorded target 0.005 g <source & value> target (0) -- the same rubric this child's Book 2 recipes are scored against, so the two books agree on what \"a good recipe for this child\" means.", heldWant: "Nutrition reference: Recorded target 0.005 g <source & value> target (0)."},
+		} {
+			s, set := heldContextFixture(t)
+			if held {
+				s.Conditions = []profile.ClinicalCondition{{TriggerField: models.SwallowingConcernField, FlagValue: "Yes"}}
+			}
+			section := Section{BlockID: "B1-NUTRITION-01", TemplateID: "B1-NUTRITION-01", Title: "Summary fixture", Purpose: tc.purpose, Covers: tc.covers}
+			if tc.name == "labels" {
+				section.Rows = []Row{{Label: "Absent summary field", Note: " \n\t"}}
+			}
+			if tc.name == "empty data quality" {
+				section = dataQualitySection([]dataQualityRow{{Field: "Growth measurement recorded"}})
+			}
+			switch tc.name {
+			case "constructor empty":
+				section = nutritionTargetSection("", "", nutritionTargetRow{})
+			case "constructor whitespace":
+				section = nutritionTargetSection("", "\t \n", nutritionTargetRow{TargetName: " \n\t", Book1Output: " \n\t"})
+			case "constructor covers":
+				section = nutritionTargetSection("", "", nutritionTargetRow{Book1Output: tc.covers[0]})
+			case "constructor target":
+				section = nutritionTargetSection("", "0", nutritionTargetRow{TargetName: "Recorded target 0.005 g <source & value>"})
+			}
+			section.Title = "Summary fixture"
+			want := tc.want
+			if held && tc.heldWant != "" {
+				want = tc.heldWant
+			}
+			for i := range set.Book1.Sections {
+				if set.Book1.Sections[i].BlockID == section.BlockID {
+					set.Book1.Sections[i] = section
+				}
+			}
+			before, _ := json.Marshal(set)
+			view := heldContextTestProjection(t, s, set)
+			native := NativeBindings(s, view)
+			pair := native.PairedReferenceExpectation()
+			doc, err := bookdocx.ReadContent(context.Background(), native.Books[0])
+			if err != nil {
+				t.Fatalf("summary %s held=%t content: %v", tc.name, held, err)
+			}
+			docBefore, _ := json.Marshal(doc)
+			viewBefore, _ := json.Marshal(view)
+			for _, reader := range []bool{false, true} {
+				var out bytes.Buffer
+				if reader {
+					err = RenderReaderHTML(&out, doc, ReaderOptions{Book1: &view.Book1, Book2: &view.Book2, ExpectedBook: 1, ExpectedLanguage: "en", PairedReferences: &pair})
+				} else {
+					err = RenderHTML(&out, Kind1, view.Book1.Metadata, view.Book1)
+				}
+				if err != nil {
+					t.Fatalf("summary %s held=%t reader=%t render: %v", tc.name, held, reader, err)
+				}
+				root := parseParentHTML(t, out.String())
+				text := compactNodeText(root)
+				if want == "" {
+					if strings.Contains(text, "Summary fixture") {
+						t.Fatalf("summary %s held=%t reader=%t retained empty section", tc.name, held, reader)
+					}
+				} else {
+					matches := 0
+					for _, paragraph := range compactDescendants(root, "p") {
+						value := compactNodeText(paragraph)
+						if !reader {
+							if len(tc.covers) > 0 {
+								if !compactClass(paragraph, "block-covers") {
+									continue
+								}
+								value = strings.TrimSpace(strings.TrimPrefix(value, "This page covers:"))
+							} else if !compactClass(paragraph, "block-purpose") {
+								continue
+							}
+						}
+						if value != want {
+							continue
+						}
+						for parent := paragraph.Parent; parent != nil; parent = parent.Parent {
+							if reader && compactClass(parent, "reader-context") || !reader && parent.Data == "section" {
+								if strings.Contains(compactNodeText(parent), "Summary fixture") {
+									matches++
+								}
+								break
+							}
+						}
+					}
+					if matches == 0 {
+						t.Fatalf("summary %s held=%t reader=%t lost exact section value %q", tc.name, held, reader, want)
+					}
+				}
+				if strings.Contains(text, "Absent summary field") || strings.Contains(out.String(), "<source & value>") {
+					t.Fatalf("summary %s held=%t reader=%t retained empty label or unescaped value", tc.name, held, reader)
+				}
+				if held && (!strings.Contains(text, models.SwallowingReviewMessage) || !strings.Contains(text, heldScopeExpected)) {
+					t.Fatalf("summary %s reader=%t lost held safety scope", tc.name, reader)
+				}
+				if tc.name == "constructor covers" && (strings.Contains(text, "Ranked against the  target ()") || strings.Contains(text, "Nutrition reference:  target ().")) {
+					t.Fatalf("summary held=%t reader=%t retained empty target boilerplate beside recorded coverage", held, reader)
+				}
+			}
+			after, _ := json.Marshal(set)
+			viewAfter, _ := json.Marshal(view)
+			docAfter, _ := json.Marshal(doc)
+			if !bytes.Equal(before, after) || !bytes.Equal(viewBefore, viewAfter) || !bytes.Equal(docBefore, docAfter) {
+				t.Fatalf("summary %s held=%t changed source or audit input", tc.name, held)
+			}
+		}
+	}
+	for _, held := range []bool{false, true} {
+		section := nutritionTargetSection("", "", nutritionTargetRow{})
+		if held {
+			section.RecipeHold = &models.RecipeHold{}
+			section = parentSectionContext(section)
+		}
+		for _, change := range []string{"owner", "template", "caution", "punctuation"} {
+			copy := section
+			switch change {
+			case "owner":
+				copy.BlockID = "OTHER"
+			case "template":
+				copy.TemplateID = "OTHER"
+			case "caution":
+				copy.Purpose += " Retain this clinical caution."
+			case "punctuation":
+				copy.Purpose = strings.TrimSuffix(copy.Purpose, ".")
+			}
+			before, _ := json.Marshal(copy)
+			clean, visible := compactSection(copy)
+			after, _ := json.Marshal(copy)
+			if !visible || clean.Purpose != copy.Purpose || !bytes.Equal(before, after) {
+				t.Fatalf("summary held=%t hidden or mutated noncanonical %s", held, change)
+			}
+		}
+	}
 }
 
 func checkHeldContextText(t *testing.T, text string, book int, held bool, set Set) {
@@ -184,6 +340,13 @@ func checkHeldContextText(t *testing.T, text string, book int, held bool, set Se
 		t.Error("request-only fields attributed to saved record")
 	}
 	if !held {
+		if book == 1 {
+			for _, want := range []string{"Source target action", "Routine age-appropriate nutrition", "no applicable clinical marker"} {
+				if !strings.Contains(text, want) {
+					t.Errorf("unheld book lost target summary: %q", want)
+				}
+			}
+		}
 		if strings.Contains(text, heldScopeExpected) {
 			t.Error("ordinary stage presentation changed")
 		}
@@ -329,7 +492,7 @@ func TestHeldContextPinnedMasterSlots(t *testing.T) {
 func TestHeldContextMissingStageMetadata(t *testing.T) {
 	sec := Section{BlockID: "B1-006", RecipeHold: (models.ChildProfile{RecordedSwallowingConcern: true}).RecipeHold(), Stage: &StagePage{Facet: "schedule", Current: &AgeStage{HygieneRule: "Synthetic preserved warning"}}}
 	data, _ := json.Marshal(nativeSection(sec))
-	if bytes.Contains(data, []byte("0-0 months")) || !bytes.Contains(data, []byte("Source age range not available.")) || !bytes.Contains(data, []byte("Synthetic preserved warning")) {
+	if bytes.Contains(data, []byte("0-0 months")) || bytes.Contains(data, []byte("Source age range not available.")) || !bytes.Contains(data, []byte("Synthetic preserved warning")) {
 		t.Fatal("missing source metadata converted to an age claim or warning lost")
 	}
 }

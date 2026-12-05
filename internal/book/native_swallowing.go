@@ -93,7 +93,7 @@ func (n *NativeSet) nativeSwallowingGuidance(retainedConcern bool) {
 	}
 	if module.Gap != "" {
 		n.Omissions[0] = append(n.Omissions[0], "B1-08: "+module.Gap)
-		module.Blocks = append(module.Blocks, nativeText(module.Gap))
+		module.Blocks = append(module.Blocks, nativeGapBlock("B1-08", module.Gap))
 		module.Gap = ""
 	}
 	blocks := swallowingSourceBlocks()

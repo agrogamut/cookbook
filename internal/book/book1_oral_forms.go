@@ -132,10 +132,10 @@ func (n *NativeSet) nativeOralCareForms(set Set) {
 		}
 		if m.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+m.Gap)
-			m.Blocks = append(m.Blocks, nativeText(m.Gap))
+			m.Blocks = append(m.Blocks, nativeGapBlock(code, m.Gap))
 			m.Gap = ""
 		}
-		marker := nativeOralMarker()
+		marker := nativeOralMarker(code)
 		m.Blocks = append(m.Blocks, marker)
 		if code == "B1-44" && set.Book1.RecipeHold != nil {
 			scope := nativeOralScope()
@@ -162,7 +162,7 @@ func oralParts(m bookdocx.Module) (source, other []bookdocx.Block) {
 func oralSourceClaimed(doc bookdocx.ReaderDocument) bool {
 	claimed := func(blocks []bookdocx.Block) bool {
 		for _, b := range blocks {
-			if strings.HasPrefix(b.Source, "supplied-word/oral-care/") || reflect.DeepEqual(b, nativeOralMarker()) || reflect.DeepEqual(b, nativeOralScope()) {
+			if strings.HasPrefix(b.Source, "supplied-word/oral-care/") || b.Paragraph != nil && parentBook2Runs(b.Paragraph.Runs) == oralGap || reflect.DeepEqual(b, nativeOralScope()) {
 				return true
 			}
 		}
@@ -244,7 +244,7 @@ func validateOralCareForms(doc bookdocx.ReaderDocument, options ReaderOptions) e
 			if reflect.DeepEqual(b, nativeOralScope()) {
 				scopes++
 			}
-			if reflect.DeepEqual(b, nativeOralMarker()) {
+			if b.Paragraph != nil && parentBook2Runs(b.Paragraph.Runs) == oralGap {
 				marker++
 			}
 			if oralTitle(m.Code) != "" && b.Source != "" {
@@ -258,8 +258,8 @@ func validateOralCareForms(doc bookdocx.ReaderDocument, options ReaderOptions) e
 			return fmt.Errorf("oral source differs from fixed English Book 1 binding")
 		}
 		if required {
-			expected := oralProviderBlocks(*options.Book1)
-			expected = append(expected, nativeOralMarker())
+			expected := oralProviderBlocks(*options.Book1, m.Code)
+			expected = append(expected, nativeOralMarker(m.Code))
 			if m.Code == "B1-44" && options.Book1.RecipeHold != nil {
 				expected = append(expected, nativeOralScope())
 			}
@@ -296,7 +296,7 @@ func validateOralCareForms(doc bookdocx.ReaderDocument, options ReaderOptions) e
 	return nil
 }
 
-func oralProviderBlocks(b Book1) []bookdocx.Block {
+func oralProviderBlocks(b Book1, code string) []bookdocx.Block {
 	var section Section
 	for _, candidate := range b.Sections {
 		if candidate.BlockID == "B1-026" {
@@ -305,7 +305,7 @@ func oralProviderBlocks(b Book1) []bookdocx.Block {
 	}
 	blocks := nativeSection(section)
 	if len(blocks) == 0 {
-		return []bookdocx.Block{nativeText("No applicable provider content was assembled from B1-026 for this child's recorded age and profile.")}
+		return []bookdocx.Block{nativeAbsentText(code, "No applicable provider content was assembled from B1-026 for this child's recorded age and profile.")}
 	}
 	return blocks
 }
@@ -373,8 +373,8 @@ func validatePreparedOralCareForms(doc bookdocx.ReaderDocument, options ReaderOp
 		if !reflect.DeepEqual(m.Title, title) {
 			return fmt.Errorf("prepared oral master title changed at %s", m.Code)
 		}
-		expected := oralProviderBlocks(*options.Book1)
-		expected = append(expected, nativeOralMarker())
+		expected := oralProviderBlocks(*options.Book1, m.Code)
+		expected = append(expected, nativeOralMarker(m.Code))
 		if m.Code == "B1-44" && options.Book1.RecipeHold != nil {
 			expected = append(expected, nativeOralScope())
 		}
@@ -398,9 +398,8 @@ func nativeOralScope() bookdocx.Block {
 	b := nativeText(oralHeldScope)
 	return b
 }
-func nativeOralMarker() bookdocx.Block {
-	b := nativeText(oralGap)
-	return b
+func nativeOralMarker(code string) bookdocx.Block {
+	return nativeAbsentText(code, oralGap)
 }
 
 const oralCSS = `.oral-source table{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 4mm}.oral-source th,.oral-source td{border:1px solid #aaa;padding:2mm;text-align:left;vertical-align:top;overflow-wrap:break-word}.oral-source th{text-transform:none}.oral-source thead{display:table-header-group}.oral-source tr,.oral-source .oral-record-group{break-inside:avoid;page-break-inside:avoid}.oral-source .oral-writing td{height:9mm}.oral-source .oral-writing td:empty:after{content:"";display:block;border-bottom:1px solid #aaa;margin-top:5mm}.oral-source h2,.oral-source h3{break-after:avoid}.oral-source .oral-warning{border-left:2px solid #8b3a50;padding-left:3mm;break-after:avoid}.oral-source .oral-context{background:white}.oral-source .oral-context p{font-weight:normal}`
@@ -411,7 +410,6 @@ func oralBody(code string, blocks []bookdocx.Block, scope string) string {
 	if scope != "" {
 		fmt.Fprintf(&out, `<p class="oral-held-scope">%s</p>`, html.EscapeString(scope))
 	}
-	fmt.Fprintf(&out, `<p class="oral-record-gap">%s</p>`, html.EscapeString(oralGap))
 	elements := oralElements(code)
 	list := false
 	for i, b := range blocks {
@@ -481,9 +479,6 @@ func oralBody(code string, blocks []bookdocx.Block, scope string) string {
 			if code == "B1-44" && scope != "" {
 				fmt.Fprintf(&out, `<p class="oral-held-scope">%s</p>`, html.EscapeString(scope))
 			}
-			if b.Table.Writable {
-				fmt.Fprintf(&out, `<p>%s</p>`, html.EscapeString(oralGap))
-			}
 			qualifiers := map[int][]int{58: {972}, 68: {1060}}
 			for _, d := range qualifiers[e.Table] {
 				for _, q := range oralSource.Blocks {
@@ -540,7 +535,7 @@ func readerOralCareForms(out *strings.Builder, m bookdocx.ReaderModule, copy map
 	for _, b := range other {
 		if reflect.DeepEqual(b, nativeOralScope()) {
 			scope = parentBook2Runs(b.Paragraph.Runs)
-		} else if !reflect.DeepEqual(b, nativeOralMarker()) {
+		} else if !reflect.DeepEqual(b, nativeOralMarker(m.Code)) {
 			provider = append(provider, b)
 		}
 	}

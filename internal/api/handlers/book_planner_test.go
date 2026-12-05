@@ -145,6 +145,7 @@ func TestPlannerGenerationRoutes(t *testing.T) {
 	})
 	var seen book.Book1
 	var seenBook2 book.Book2
+	h.finalize = bindingFinalizer
 	h.reader = func(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 		if request.Book == 1 {
 			seen = *options.Book1

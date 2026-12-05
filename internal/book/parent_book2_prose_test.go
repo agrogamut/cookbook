@@ -57,7 +57,13 @@ func TestParentBook2ProseActualNativeOutput(t *testing.T) {
 			t.Errorf("technical prose printed: %s", forbidden)
 		}
 	}
-	for _, want := range []string{card.Title, card.MethodSteps[0], card.Safety, card.ReviewStatus, "0.30 g", "252", "13.9", "6.7", "166", "205 g", "100%", "Ingredient substitutions have not been verified.", "The selected ingredients have not been verified as belonging to the egg group.", "Required assessments and other prerequisites still apply.", "Book 1 and Book 2 references checked", "Clinical reviewer", "Recorded reviewer", "Signature", "Date", "Final release date"} {
+	if module := native.Books[1].Modules["B2-20"]; !module.Suppressed || !strings.Contains(module.Gap, "egg") {
+		t.Fatal("unavailable egg collection lost its audit gap")
+	}
+	if strings.Contains(visible, "The selected ingredients have not been verified as belonging to the egg group.") {
+		t.Fatal("suppressed egg collection retained an empty guidance section")
+	}
+	for _, want := range []string{card.Title, card.MethodSteps[0], card.Safety, card.ReviewStatus, "0.30 g", "252", "13.9", "6.7", "166", "205 g", "100%", "Ingredient substitutions have not been verified.", "Required assessments and other prerequisites still apply.", "Book 1 and Book 2 references checked", "Clinical reviewer", "Recorded reviewer", "Signature", "Date", "Final release date"} {
 		if !strings.Contains(visible, want) {
 			t.Errorf("lost recorded content or meaningful gap: %s", want)
 		}
@@ -154,8 +160,8 @@ func TestParentBook2ProsePartialCoverageAndMissingNutrition(t *testing.T) {
 			t.Errorf("lost partial value, source-case scope or explicit gap: %q", want)
 		}
 	}
-	if strings.Count(visible, "Verified recipe nutrition is unavailable.") != 2 {
-		t.Error("missing-nutrition notice must apply to the two missing recipes only")
+	if strings.Contains(visible, "Verified recipe nutrition is unavailable.") || strings.Count(visible, "Source estimates have no validated ingredient equivalence and are not presented as verified nutrition.") != 2 {
+		t.Error("missing-nutrition placeholder printed or source qualification lost")
 	}
 	if strings.Count(visible, "Nutrition calculation (derived)") != 1 {
 		t.Error("calculated nutrition must remain present for the partial-coverage recipe only")

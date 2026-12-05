@@ -88,6 +88,7 @@ const specialCareComponentBody = `{"display_name":"Synthetic clinical binding","
 func TestSpecialCareRouteComponentAudits(t *testing.T) {
 	h := New(testPool(t), aidraft.Disabled)
 	reader, calls := specialCareRouteReader(t, "", "SC-ASD", "chronic")
+	h.finalize = bindingFinalizer
 	h.reader = func(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 		result, err := reader(ctx, request, options)
 		if err != nil || request.Book != 1 {
@@ -147,6 +148,7 @@ func TestSpecialCareRouteRejectsChangedClinicalObservation(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			h := New(pool, aidraft.Disabled)
+			h.finalize = bindingFinalizer
 			h.reader = func(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 				if request.Book == 1 {
 					module := request.Modules["B1-05"]

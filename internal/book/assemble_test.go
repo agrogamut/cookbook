@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/madamgy/recipie/internal/aidraft"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
+	"golang.org/x/net/html"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {
@@ -629,14 +631,66 @@ func TestBook1EndsOnItsOwnBackPage(t *testing.T) {
 			t.Fatalf("render at %d months: %v", months, err)
 		}
 		out := buf.String()
-		endIdx := strings.Index(out, "About this copy")
-		if endIdx < 0 {
-			t.Fatalf("at %d months: Book 1 has no back page at all", months)
+		if dir := os.Getenv("BOOK_BACKPAGE_EVIDENCE"); dir != "" {
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("book1-%d-months.html", months)), buf.Bytes(), 0600); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if lastSection := strings.LastIndex(out, "<section"); endIdx < lastSection {
-			t.Fatalf("at %d months: the back page must be the book's last section, not "+
-				"embedded earlier in it", months)
+		if err := book1BackPageLast(out); err != nil {
+			t.Fatalf("at %d months: %v", months, err)
 		}
+	}
+}
+
+func book1BackPageLast(document string) error {
+	root, err := html.Parse(strings.NewReader(document))
+	if err != nil {
+		return err
+	}
+	var last, back *html.Node
+	count := 0
+	var visit func(*html.Node)
+	visit = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Data == "section" {
+			last = n
+			for _, attr := range n.Attr {
+				if attr.Key == "data-navigation-fixed" && attr.Val == "B1-END-01" {
+					back = n
+					count++
+				}
+			}
+		}
+		for child := n.FirstChild; child != nil; child = child.NextSibling {
+			visit(child)
+		}
+	}
+	visit(root)
+	if count != 1 || back != last || !compactClass(back, "backcover-page") || !strings.Contains(compactNodeText(back), "About this copy") {
+		return fmt.Errorf("Book 1 must end with exactly one B1-END-01 back page")
+	}
+	return nil
+}
+
+func TestBook1BackPageOracle(t *testing.T) {
+	back := `<section class="backcover-page" data-navigation-fixed="B1-END-01">About this copy</section>`
+	for _, tc := range []struct {
+		name, document string
+		valid          bool
+	}{
+		{"contents-repeat", "<section>About this copy</section>" + back, true},
+		{"missing", "<section>About this copy</section>", false},
+		{"misordered", back + "<section>Later content</section>", false},
+		{"duplicate", back + back, false},
+		{"missing-title", strings.ReplaceAll(back, "About this copy", ""), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := book1BackPageLast(tc.document); (err == nil) != tc.valid {
+				t.Fatalf("back-page oracle: %v", err)
+			}
+		})
 	}
 }
 

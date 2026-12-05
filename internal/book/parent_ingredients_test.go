@@ -67,19 +67,13 @@ func TestParentIngredientLanguageAndIndexPreserveSource(t *testing.T) {
 						t.Fatalf("%s changed language boundary for %q", outputRoute, ingredient.Bengali)
 					}
 				}
-				forbidden := []string{"WBING0080", "MG-R-00285"}
-				if language == "en" {
-					forbidden = append(forbidden, "Amaranth grain []")
-				}
+				forbidden := []string{"WBING0080", "MG-R-00285", "Amaranth grain []"}
 				for _, forbidden := range forbidden {
 					if strings.Contains(text, forbidden) {
 						t.Fatalf("%s retained %q", outputRoute, forbidden)
 					}
 				}
 				indexLabel := "Amaranth grain"
-				if language != "en" {
-					indexLabel += " []"
-				}
 				if outputRoute != "legacy" {
 					reference := indexLabel + ": Source recipe"
 					if !strings.Contains(text, reference) || strings.Contains(text, reference+" (") {

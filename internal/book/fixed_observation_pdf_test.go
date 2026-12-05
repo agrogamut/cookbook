@@ -86,12 +86,12 @@ func TestObservationSourcePrivatePDF(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(dir, name+".html"), html, 0600); err != nil {
 					t.Fatal(err)
 				}
-				for _, want := range []string{observationReferenceGap, "A. Bowel Movement Record", "B. Urination and Bed-Wetting Record", "Withholding or soiling", "Daytime urinary pattern", "BMI = Weight (kg) ÷ [Height (m) × Height (m)]", "A single measurement does not establish a diagnosis."} {
+				for _, want := range []string{"A. Bowel Movement Record", "B. Urination and Bed-Wetting Record", "Withholding or soiling", "Daytime urinary pattern", "BMI = Weight (kg) ÷ [Height (m) × Height (m)]", "A single measurement does not establish a diagnosis."} {
 					if !strings.Contains(strings.ToLower(text), strings.ToLower(compact(want))) {
 						t.Errorf("PDF lost%q", want)
 					}
 				}
-				for _, bad := range []string{"6.4–11.7", "18.2 (boys)", "3rd–97th percentile envelope", "B1-09", "B1-39"} {
+				for _, bad := range []string{observationReferenceGap, observationInputGap, "6.4–11.7", "18.2 (boys)", "3rd–97th percentile envelope", "B1-09", "B1-39"} {
 					if strings.Contains(text, compact(bad)) {
 						t.Errorf("unreleased reference%q", bad)
 					}

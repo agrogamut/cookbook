@@ -117,8 +117,16 @@ func TestNativeFallbackReviewedNormalPath(t *testing.T) {
 						*cell.Value = ""
 					}
 				}
-				if len(matched) != 11 || len(owners) != 14 {
-					t.Fatalf("normal builder matches=%d owners=%d, want11/14; entries=%v", len(matched), len(owners), matched)
+				if len(matched) != 7 || len(owners) != 10 {
+					t.Fatalf("normal builder matches=%d owners=%d, want7/10; entries=%v", len(matched), len(owners), matched)
+				}
+				for _, index := range []int{526, 530, 531, 532} {
+					if language == "hi" {
+						index += 11
+					}
+					if matched[index] {
+						t.Fatal("retired ingredient paragraph reused after its source wording changed")
+					}
 				}
 				if err := n.verifyInternalReferences(); err != nil {
 					t.Fatal(err)
@@ -147,6 +155,9 @@ func nativeFallbackTestCells(n *NativeSet) []nativeCell {
 	var cells []nativeCell
 	add := func(blocks []bookdocx.Block, prefix string) {
 		for i, block := range blocks {
+			if block.ProtectedNotice() {
+				continue
+			}
 			base := fmt.Sprintf("%s/Blocks/%d", prefix, i)
 			if block.Paragraph != nil {
 				for j := range block.Paragraph.Runs {

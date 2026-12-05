@@ -419,6 +419,7 @@ func TestParentBook2SignoffRejectsMissingOrChangedPairs(t *testing.T) {
 				if err := json.Unmarshal(encoded, &request); err != nil {
 					t.Fatal(err)
 				}
+				copyTestOmissionAuthority(t, native.Books[1], request)
 				m := request.Modules["B2-56"]
 				start := len(m.Blocks) - len(nativeSignoff(set.Book2.Child, set.Book2.Metadata, set.Book2.SignoffCredits))
 				m.Blocks[start+1].Paragraph.Runs[0].Text = "Different recorded child"
@@ -782,6 +783,7 @@ func TestDirectReaderRejectsUnknownBook2References(t *testing.T) {
 					if err := json.Unmarshal(encoded, &req); err != nil {
 						t.Fatal(err)
 					}
+					copyTestOmissionAuthority(t, native.Books[1], req)
 					m := req.Modules["B2-43"]
 					switch change {
 					case "paragraph":

@@ -49,7 +49,7 @@
   --small-size: 8.5pt;    /* minimum_table_pt: table content only, see the allowlist in
                              render_test.go's TestTableSizingDoesNotLeakOntoProse */
 
-  --leading: 1.5;
+  --leading: 1.4;
 
   /* A book is set in a serif and labelled in a sans. The serif carries titles, standfirsts,
      method steps and every run of prose; the sans carries labels, table content, metadata and
@@ -194,7 +194,7 @@ h1, h2, h3, h4 { font-family: var(--font-serif); font-weight: 600; }
    tables, forms, prose and anything a parent writes on read worse centred, and a writing line
    under a centred label is a line nobody knows where to start. What centres is the furniture
    that announces a page; what stays left is everything a reader works through. */
-.page-head { margin: 0 0 8mm; break-after: avoid; text-align: center; }
+.page-head { margin: 0 0 5mm; padding-top: 3pt; break-after: avoid; text-align: center; }
 /* A section's opening unit -- head, purpose, covers -- moves whole and must be followed by
    content. Book 1 now runs several sections onto one sheet, so a heading can land at the foot
    of a page with the table it introduces overleaf, which page-head's own break-after cannot
@@ -203,7 +203,7 @@ h1, h2, h3, h4 { font-family: var(--font-serif); font-weight: 600; }
 .section-open { break-inside: avoid; break-after: avoid; }
 /* A section that follows another on the same sheet needs air above it, which a section that
    opens a sheet does not. */
-section + section { margin-top: 10mm; }
+section + section { margin-top: 6mm; }
 .page-head .kicker {
   font-family: var(--font-sans);
   font-size: var(--caption-size);
@@ -459,7 +459,7 @@ tbody tr:last-child td { border-bottom: 0.2mm solid var(--rule); }
 td .write-line, th .write-line { min-width: 0; width: 100%; }
 
 /* --------------------------------------------------------------------------------------
-   Watermark -- Book 1 only. See watermark.go for why this is a fixed <img>, not a CSS
+   Watermark -- both books. See watermark.go for why this is a fixed <img>, not a CSS
    background-image or an @page margin box, and why that mechanism is safe here where the
    equivalent in-document position: fixed approach was rejected for the old banner (that was
    a block-level element competing with document flow; this is a non-flow box with a
@@ -769,10 +769,10 @@ td .write-line, th .write-line { min-width: 0; width: 100%; }
   font-family: var(--font-sans);
   font-size: var(--caption-size);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--brand-deep);
-  padding-right: 5mm;
+  padding-right: 2mm;
 }
 
 .contents-group {
@@ -1150,6 +1150,7 @@ td .write-line, th .write-line { min-width: 0; width: 100%; }
 }
 .domain-referral { font-size: var(--caption-size); margin: 3mm 0 0; max-width: var(--measure); }
 .domain > table:first-of-type, .illness > table { break-inside: avoid; }
+[data-fixed-daily="fixed-daily/B1-36"] > p:last-child { break-inside: avoid; }
 /* B1-003's growth table (growth.html): one row per real visit plus three blank stationery
    rows, never more than a handful of rows total. Same failure as the data-quality checklist
    above -- a table this short still fragments when it starts a few millimetres above the
@@ -1515,4 +1516,10 @@ td .write-line, th .write-line { min-width: 0; width: 100%; }
   section:not(.page-break) {
     margin-top: 10mm;
   }
+}
+
+tbody > tr > th[scope="row"] {
+  text-align: left; text-transform: none; letter-spacing: normal;
+  font-size: var(--table-size); padding: 2mm 3mm 2mm 0;
+  border-bottom: 0.2mm solid var(--rule); vertical-align: top;
 }

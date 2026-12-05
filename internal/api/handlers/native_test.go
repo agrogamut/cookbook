@@ -13,9 +13,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/madamgy/recipie/internal/aidraft"
 	"github.com/madamgy/recipie/internal/book"
 	"github.com/madamgy/recipie/internal/bookdocx"
 )
+
+// Policy-route fixtures do not establish PDF pagination or rendered evidence.
+func bindingFinalizer(_ context.Context, _ book.Set, prepared [2]book.ReaderResult, _ book.PairedReferenceExpectation, _ aidraft.Drafter) ([2]book.ReaderResult, []string, error) {
+	return prepared, nil, nil
+}
 
 // Policy-route tests validate real content without printing every condition.
 func bindingReader(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {

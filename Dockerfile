@@ -91,6 +91,9 @@ COPY --from=build /out/server /out/import /out/import-cases /out/staff-admin /us
 # the importer reads them from the image rather than needing a volume or a download.
 COPY data/provider/ /app/data/provider/
 COPY data/case-source/ /app/data/case-source/
+COPY internal/growth/data/ /usr/local/share/madamgy/growth-reference/
+COPY internal/whochart/data/ /usr/local/share/madamgy/who-chart/
+COPY docs/who-chart-sources.md /usr/local/share/madamgy/who-chart/terms.md
 
 COPY docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh

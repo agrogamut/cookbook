@@ -17,7 +17,7 @@ type plannerView struct {
 
 func (v plannerView) HTML() template.HTML {
 	var out strings.Builder
-	if v.gap != "" {
+	if v.gap != "" && v.gap != plannerMissing {
 		fmt.Fprintf(&out, "<p>%s</p>", html.EscapeString(v.gap))
 	}
 	for _, block := range v.blocks {
@@ -148,6 +148,9 @@ func parentLegacyPlanner(model any) (any, error) {
 			index = i + 1
 			break
 		}
+	}
+	if len(b.PlannerRows) == 0 && len(blocks) == 0 && gap == plannerMissing {
+		return model, nil
 	}
 	b.Sections = append(b.Sections, Section{})
 	copy(b.Sections[index+1:], b.Sections[index:])

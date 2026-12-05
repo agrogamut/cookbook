@@ -115,16 +115,33 @@ func migrationRows(t *testing.T, conn *pgx.Conn) map[string]string {
 }
 
 func TestBookMigrationUpgrade(t *testing.T) {
+	latest := 0
+	files, err := migrationFS.ReadDir("migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		if !strings.HasSuffix(file.Name(), ".up.sql") {
+			continue
+		}
+		version, err := strconv.Atoi(strings.SplitN(file.Name(), "_", 2)[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		latest = max(latest, version)
+	}
 	for _, mode := range []string{"clean", "populated-main"} {
 		t.Run(mode, func(t *testing.T) {
 			dsn, conn := migrationScratch(t)
 			before := map[string]string{}
+			var otherGaps string
 			if mode == "populated-main" {
 				migrationBaseline(t, conn, 48)
 				if _, err := conn.Exec(context.Background(), migrationPortalFixture); err != nil {
 					t.Fatal(err)
 				}
 				before = migrationRows(t, conn)
+				otherGaps = migrationOtherGapRows(t, conn)
 			}
 			for range 2 {
 				if err := Migrate(dsn); err != nil {
@@ -133,6 +150,12 @@ func TestBookMigrationUpgrade(t *testing.T) {
 			}
 			after := migrationRows(t, conn)
 			for table, digest := range before {
+				if table == (pgx.Identifier{"public", "gap_register"}).Sanitize() {
+					if got := migrationOtherGapRows(t, conn); got != otherGaps {
+						t.Error("upgrade changed gaps other than GAP-017")
+					}
+					continue
+				}
 				if after[table] != digest {
 					t.Errorf("upgrade changed existing rows in %s", table)
 				}
@@ -149,12 +172,26 @@ func TestBookMigrationUpgrade(t *testing.T) {
 			}
 			var version int
 			var dirty bool
-			if err := conn.QueryRow(context.Background(), "SELECT version,dirty FROM schema_migrations").Scan(&version, &dirty); err != nil || version != 54 || dirty {
+			if err := conn.QueryRow(context.Background(), "SELECT version,dirty FROM schema_migrations").Scan(&version, &dirty); err != nil || version != latest || dirty {
 				t.Fatalf("migration state=%d dirty=%v: %v", version, dirty, err)
+			}
+			var description string
+			var count *int
+			if err := conn.QueryRow(context.Background(), `SELECT description,affected_rows FROM gap_register WHERE gap_id='GAP-017'`).Scan(&description, &count); err != nil || count == nil || *count != 0 || !strings.Contains(description, "Catalogue-only tags, fallback ingredient matches and current case-source policies are reported separately") {
+				t.Fatalf("GAP-017 metadata on empty provider fixture: %q %v %v", description, count, err)
 			}
 			t.Logf("version=%d dirty=%v existing tables preserved=%d", version, dirty, len(before))
 		})
 	}
+}
+
+func migrationOtherGapRows(t *testing.T, conn *pgx.Conn) string {
+	t.Helper()
+	var digest string
+	if err := conn.QueryRow(context.Background(), `SELECT count(*)::text || ':' || md5(COALESCE(string_agg(row_to_json(t)::text,'' ORDER BY gap_id),'')) FROM gap_register t WHERE gap_id <> 'GAP-017'`).Scan(&digest); err != nil {
+		t.Fatal(err)
+	}
+	return digest
 }
 
 func TestBookGenerationMigrationLegacy(t *testing.T) {

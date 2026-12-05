@@ -68,6 +68,7 @@ func TestBengaliPDFUsesNotoAndRetainsBengaliText(t *testing.T) {
 	data := Book1{
 		Metadata: meta,
 		Sections: []Section{{
+			BlockID:    "LAYOUT-BENGALI",
 			TemplateID: "B1-PROFILE-01",
 			Title:      fixture,
 			Rows:       []Row{{Label: fixture, Note: fixture}},

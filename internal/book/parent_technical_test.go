@@ -311,7 +311,7 @@ func TestParentTechnicalMealSummaryAndLegacyPreserveRecordedContent(t *testing.T
 		t.Fatal(err)
 	}
 	text := compactNodeText(parseParentHTML(t, native.String()))
-	for _, want := range []string{"Breakfast: 1 selected recipes.", "No clock times were recorded."} {
+	for _, want := range []string{"Breakfast: 1 selected recipes.", "These are selected meal categories, not a timed daily feeding schedule."} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("lost meal fact or schedule limitation: %s", want)
 		}

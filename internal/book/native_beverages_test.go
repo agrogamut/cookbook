@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -58,30 +57,35 @@ func beverageGapDocument(t *testing.T, s profile.Stored, set Set) (bookdocx.Read
 	if doc.TemplateSHA256 != "4cdb351dd8b51b3026f46c33660bbb5430e8176f8c091879c979b5e0b3d53731" {
 		t.Fatal("beverage source master changed")
 	}
+	titles, err := bookdocx.ModuleTitles(2, "en", "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
 	checked := 0
-	for _, node := range doc.Nodes {
-		m := node.Module
-		if m == nil || m.Code < "B2-35" || m.Code > "B2-42" {
+	for code, bound := range req.Modules {
+		if code < "B2-35" || code > "B2-42" {
 			continue
 		}
-		var title strings.Builder
-		for _, p := range m.Title {
-			for _, run := range p.Runs {
-				title.WriteString(run.Text)
-			}
+		want := fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q.", titles[code])
+		if bound.Gap != want || !bound.Suppressed || len(bound.Entries) != 0 || len(bound.Blocks) != 0 {
+			t.Fatalf("%s lost its suppressed absence reason: %+v", code, bound)
 		}
-		if title.Len() == 0 {
-			t.Fatalf("%s has no source title", m.Code)
+		found := false
+		for _, omission := range doc.Omissions {
+			found = found || omission.Module == code && omission.Reason == want
 		}
-		want := fmt.Sprintf("No eligible selected beverage records or dedicated source master support %q.", title.String())
-		bound := req.Modules[m.Code]
-		if bound.Gap != want || m.Content.Gap != want || len(bound.Entries) != 0 || len(bound.Blocks) != 0 || bound.Suppressed {
-			t.Fatalf("%s heading %q has mismatched or populated gap: %+v", m.Code, title.String(), bound)
+		if !found {
+			t.Fatalf("%s omission is missing from audit output", code)
 		}
 		checked++
 	}
 	if checked != 8 {
 		t.Fatalf("checked %d beverage modules, want 8", checked)
+	}
+	for _, node := range doc.Nodes {
+		if m := node.Module; m != nil && m.Code >= "B2-35" && m.Code <= "B2-42" {
+			t.Fatalf("absent beverage module printed: %s", m.Code)
+		}
 	}
 	selected, entries := map[string]int{}, map[string]int{}
 	for _, meal := range set.Book2.MealSections {
@@ -121,15 +125,8 @@ func TestNativeBeverageGapsMatchMaster(t *testing.T) {
 				code := compactAttr(n, "data-module")
 				return code >= "B2-35" && code <= "B2-42"
 			})
-			if len(modules) != 8 {
+			if len(modules) != 0 {
 				t.Fatalf("parent output has %d beverage modules", len(modules))
-			}
-			for _, m := range modules {
-				code := compactAttr(m, "data-module")
-				visible := compactNodeText(m)
-				if !strings.Contains(visible, docModuleGap(doc, code)) || strings.Contains(visible, code) {
-					t.Fatalf("parent gap lost or exposes module code: %s", visible)
-				}
 			}
 			afterDoc, _ := json.Marshal(doc)
 			afterOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})

@@ -21,7 +21,7 @@
      child, and printing a guess would misattribute a real clinical document. */}}
 {{ define "B1-PRESCRIPTION-01" }}
 {{ with .Metadata.PrescriptionPhoto }}
-<section class="page-break">
+<section class="page-break" data-navigation-fixed="B1-PRESCRIPTION-01">
   <div class="page-head">
     <p class="kicker">Clinical</p>
     <h2>Prescription &amp; Recommendation</h2>
@@ -33,7 +33,7 @@
   </figure>
 </section>
 {{ else }}
-<section class="page-break">
+<section class="page-break" data-navigation-fixed="B1-PRESCRIPTION-01">
   <div class="page-head">
     <p class="kicker">Clinical</p>
     <h2>Prescription &amp; Recommendation</h2>

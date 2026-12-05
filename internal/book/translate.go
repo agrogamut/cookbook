@@ -66,6 +66,13 @@ type textNode struct {
 // outside a skipTranslation element. Order matters: it is what lets buildTranslatePrompt's
 // numbering and this function's write-back line up positionally.
 func collectTextNodes(n *html.Node, out *[]textNode) {
+	if n.Type == html.ElementNode {
+		for _, attr := range n.Attr {
+			if attr.Key == "translate" && attr.Val == "no" {
+				return
+			}
+		}
+	}
 	if n.Type == html.ElementNode && skipTranslation(n.Data) {
 		return
 	}

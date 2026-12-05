@@ -451,7 +451,7 @@ func TestToiletMedicalConstipationProviderEligibility(t *testing.T) {
 					set.Book2.Child = set.Book1.Child
 					set.Book1.ConstipationSelected = active
 					set.Book1.BedWettingSelected = true
-					set.Book1.Sections = []Section{{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Constipation provider detail"}}
+					set.Book1.Sections = []Section{{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Constipation provider detail", Purpose: "Synthetic constipation reference for a test only."}}
 					if held {
 						toiletMedicalHold(t, &s, &set)
 					}
@@ -1198,7 +1198,11 @@ func TestToiletMedicalNativeLegacyAndDrift(t *testing.T) {
 			t.Run(fmt.Sprintf("selected=%t/held=%t", selected, held), func(t *testing.T) {
 				s, set := toiletMedicalFixture(t)
 				set.Book1.ToiletTrainingSelected, set.Book1.ConstipationSelected = selected, true
-				set.Book1.Sections = []Section{{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training"}, {BlockID: "B1-024", TemplateID: "B1-DAILY-01", Title: "Night dryness"}, {BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Bowel record"}}
+				set.Book1.Sections = []Section{
+					{BlockID: "B1-023", TemplateID: "B1-DAILY-01", Title: "Training", Purpose: "Synthetic training reference for a test only."},
+					{BlockID: "B1-024", TemplateID: "B1-DAILY-01", Title: "Night dryness", Purpose: "Synthetic night record reference for a test only."},
+					{BlockID: "B1-017", TemplateID: "B1-TRACKER-01", Title: "Bowel record", Purpose: "Synthetic bowel record reference for a test only."},
+				}
 				if held {
 					toiletMedicalHold(t, &s, &set)
 				}
@@ -1243,6 +1247,7 @@ func TestToiletMedicalNativeLegacyAndDrift(t *testing.T) {
 					if err := json.Unmarshal(copyData, &changed); err != nil {
 						t.Fatal(err)
 					}
+					copyTestOmissionAuthority(t, doc, changed)
 					var target *bookdocx.ReaderModule
 					for _, node := range changed.Nodes {
 						if node.Module != nil && node.Module.Code == "B1-41" {

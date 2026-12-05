@@ -113,7 +113,7 @@ func prepareParentRecipeDisplay(doc *bookdocx.ReaderDocument, options ReaderOpti
 					var blocks []bookdocx.Block
 					for _, block := range entry.Blocks {
 						qualify := false
-						if block.Source == "" && block.Paragraph != nil && block.Table == nil && block.Image == nil {
+						if !block.ProtectedNotice() && block.Source == "" && block.Paragraph != nil && block.Table == nil && block.Image == nil {
 							text := parentBook2Runs(block.Paragraph.Runs)
 							for _, tag := range card.NutritionTags {
 								if text == tag {

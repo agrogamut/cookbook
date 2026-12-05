@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/madamgy/recipie/internal/aidraft"
+	"github.com/madamgy/recipie/internal/allergens"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -82,11 +83,7 @@ func TestReferenceAllergensReportsWhetherEachGroupScreens(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	var got []struct {
-		AllergenGroup string  `json:"allergen_group"`
-		CorpusTag     *string `json:"corpus_tag"`
-		Screens       bool    `json:"screens"`
-	}
+	var got []allergens.Coverage
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -94,23 +91,24 @@ func TestReferenceAllergensReportsWhetherEachGroupScreens(t *testing.T) {
 		t.Fatalf("expected 11 allergen groups from allergen_tag_vocabulary, got %d", len(got))
 	}
 	for _, g := range got {
-		if g.Screens != (g.CorpusTag != nil) {
-			t.Fatalf("%s: screens=%v but corpus_tag nil=%v; screens must be derived from "+
-				"the tag, never asserted independently", g.AllergenGroup, g.Screens, g.CorpusTag == nil)
+		if g.Screens != (g.ProviderRecipeMatches > 0 || g.CasePolicyRecipeMatches > 0) {
+			t.Fatalf("%s: screens disagrees with actual recipe associations: %+v", g.Group, g)
+		}
+		if g.Group == "Mustard" && (g.CorpusTag != nil || !g.Screens || g.ProviderRecipeMatches != 89 || g.IngredientOverrideMatches != 2) {
+			t.Fatalf("Mustard must retain its NULL bridge and report the documented recipe overrides: %+v", g)
+		}
+		if g.UnknownIngredientRows != 317 {
+			t.Fatalf("raw GAP-006 unknowns changed: %+v", g)
 		}
 	}
 }
 
-// TestEveryOfferedAllergenScreensSomething fails on four rows today and is meant to.
-// It is the tracking mechanism for GAP-017: it turns green only when the provider tags
-// the corpus for Tree nuts, Crustacean/Mollusc, Mustard and Sulphites. It skips rather
-// than fails so it does not break CI, because the hole is the provider's to close and a
-// red suite trains people to ignore red suites.
+// GAP-017 tracks provider recipe associations, independently of case-policy evidence.
 func TestEveryOfferedAllergenScreensSomething(t *testing.T) {
 	pool := testPool(t)
 	var unscreened []string
 	rows, err := pool.Query(context.Background(),
-		`SELECT allergen_group FROM allergen_tag_vocabulary WHERE corpus_tag IS NULL ORDER BY allergen_group`)
+		`SELECT allergen_group FROM (`+allergens.ProviderEvidenceSQL+`) evidence WHERE provider_recipe_matches=0 ORDER BY allergen_group`)
 	if err != nil {
 		t.Fatalf("query: %v", err)
 	}
@@ -126,9 +124,8 @@ func TestEveryOfferedAllergenScreensSomething(t *testing.T) {
 		t.Fatalf("rows: %v", err)
 	}
 	if len(unscreened) > 0 {
-		t.Skipf("GAP-017 still open: %d allergen group(s) screen nothing: %v. "+
-			"They remain selectable and are reported in EngineResult.UnscreenedAllergens. "+
-			"This test passes when the provider tags the corpus.", len(unscreened), unscreened)
+		t.Skipf("GAP-017 still open: %d allergen group(s) have no matching provider recipe association: %v. "+
+			"Catalogue, fallback and current case-source evidence are separate. Nonzero matches do not establish complete screening.", len(unscreened), unscreened)
 	}
 }
 func TestReferenceClinicalMarkersCoversEveryTriggerField(t *testing.T) {

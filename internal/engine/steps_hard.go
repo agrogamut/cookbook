@@ -88,7 +88,7 @@ func inBandIDs(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile) (
 // oil, Mustard seeds -- see migration 0024).
 func allergyFilter(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfile, candidateIDs []string) ([]string, models.StepResult, []string, error) {
 	stepIn := len(candidateIDs)
-	if len(p.Allergens) == 0 || stepIn == 0 {
+	if len(p.Allergens) == 0 {
 		return candidateIDs, models.StepResult{
 			Step: 2, Name: "Allergy / intolerance / safety", Kind: "hard_filter",
 			CandidatesIn: stepIn, CandidatesOut: stepIn,
@@ -174,20 +174,17 @@ func allergyFilter(ctx context.Context, pool *pgxpool.Pool, p models.ChildProfil
 		return nil, models.StepResult{}, nil, fmt.Errorf("engine: allergy filter rows: %w", err)
 	}
 
-	// A declared allergen whose allergen_group has no corpus_tag and no override row
-	// (Crustacean/Mollusc, Sulphites, Tree nuts as verified live) correctly excludes zero
-	// recipes -- there's genuinely nothing tagged. That is indistinguishable from an
-	// ordinary no-op exclusion unless it's called out explicitly, so name it here. Mustard
-	// used to be in this list; it no longer is, because ingredient_allergen_override now
-	// covers it (see unscreenedGroups).
 	absent, err := unscreenedGroups(ctx, pool, p.Allergens)
 	if err != nil {
 		return nil, models.StepResult{}, nil, err
 	}
 
 	note := ""
+	if stepIn == 0 {
+		note = "no eligible candidates entered this step; declared allergen coverage was still checked. "
+	}
 	if len(absent) > 0 {
-		note = fmt.Sprintf("declared allergen(s) %v have no matching tag anywhere in the recipe corpus -- excluded 0 recipes because none carry this tag, not because the filter failed", absent)
+		note += fmt.Sprintf("provider recipe matching unavailable for declared group(s) %v (GAP-017). Current case-source policies are assessed separately; this gap does not establish zero exclusions across all sources or allergen-free results", absent)
 	}
 
 	return ids, models.StepResult{

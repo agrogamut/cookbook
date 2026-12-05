@@ -1,0 +1,59 @@
+{
+  "kind": "fresh synthetic upstream-oracle output, not published survey output",
+  "generated_at": "2026-12-05T09:32:06.426891+00:00",
+  "image": "r-base@sha256:c84d2d97cb9c4d895b219d83a5fd480302a6ad0d2fd449f3cda7978583909a02",
+  "image_id": "sha256:e0cdab98616ac2ca81313d6adb8b38fc3ab89a44e6e3b425e9e6aed981069a4d",
+  "runtime": "R version 4.5.2 (2025-10-31)",
+  "sources": {
+    "anthro": {
+      "revision": "b776d8a12b1c97369c748b561159fd2ec4f4db58",
+      "tree": "0b51fc7fc271772e3899dd8293acd350def935eb",
+      "clean": true,
+      "files_sha256": {
+        "DESCRIPTION": "a2f8289d628e2a2754cb9528c526a8569a7d226eec8dab97fe94bca47d7a14a5",
+        "LICENSE.md": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+        "R/anthro-package.R": "9c59506e42e90d5cdfa06c658a63c076fcff9e604740d6d10fc107752a686125",
+        "R/api.R": "181f9e9d4ab886f496c1e516c606c406ffadac1794a335b61b85089ebf5d0be1",
+        "R/assertions.R": "e09b9a0133578adec07e1bf841f9ea3b657bfad1f55fa443f90cea78738a78ab",
+        "R/prevalence-compute-api.R": "da2c0bd596179ed86a7a855e6c29a7553058809de606f409a0433b0cc5e07af7",
+        "R/prevalence-hybrid-sw.R": "1ce3daf77f9ccb8bc5f9a16828d10c8479867b5d16403ddb2399f8894919b3b2",
+        "R/prevalence-simple.R": "3968c0ac23770e2fd123da513a047e124b2e3006660956a736941c4ced602583",
+        "R/prevalence-survey.R": "6e89a8d2ba5fdb0b1cc024f873116fb7b2355173a8e2456b7c1563f8d4ffcf63",
+        "R/prevalence.R": "21be468123811c9a65fc909045812c2d9e1206d5d2efd66c80b52b6eba19726d",
+        "R/sysdata.rda": "e021d51a1e95237e141d7c85382887997d62c8ccd092a791c8fad003d7a5e7c7",
+        "R/utils.R": "deb236da3fb7f8445febad61b61a04def980d4b92452d597274025311a6ae249",
+        "R/z-score-arm-circumference-for-age.R": "b5384cde6ab444208dd37e516820410eaf6e4c64b2b6f9ffa1fc0740b13b2382",
+        "R/z-score-bmi-for-age.R": "c354498e8c0cb5331959374c8bff7f1637f6ba628ae6a83e2a13f06664823537",
+        "R/z-score-head-circumference-for-age.R": "7995a630f8a9d2904145063b4b2d368671bb81ff3ad8dd6fb1ef56948830615a",
+        "R/z-score-helper.R": "a5c9889721d1194552c9a07f84aeb01ad2cbf748082320fcdbbec17d96cebd67",
+        "R/z-score-length-for-age.R": "97cab11a004fff494408d4b60b4ffa6c8d8a0b66217526c6f9181c4a7e49dd28",
+        "R/z-score-subscapular-skinfold-for-age.R": "e594e8699dbebbf188339f994e34257d77bdbb428c5c590fd563a02a45360796",
+        "R/z-score-triceps-skinfold-for-age.R": "a9894d6a1a416fbe8cae9880c59bcf04b49c12f2e84584ddf398b128c4dbc018",
+        "R/z-score-weight-for-age.R": "61d358f6b254a2b8c1b0e82e8b61565381a99ff26ae38656ecc452cdbda6ac88",
+        "R/z-score-weight-for-lenhei.R": "10bcca5384aaf51ffc43fd5286984ce81c129f2582f91f98f15d91fb8110d4cb",
+        "R/z-score.R": "4547b068083e276db3799679b9e488fcc8a8da89e4142ae9f45a7ba75354155c"
+      }
+    },
+    "anthroplus": {
+      "revision": "7cfcdb39026e9a55de55732bc3cf14c82261bcf7",
+      "tree": "a972b85b31010c1825bdb2eecdc93280f5b778d2",
+      "clean": true,
+      "files_sha256": {
+        "DESCRIPTION": "e65923b9ce67b118e29c28077161ed47f557a2c04cc62543daa4c39a63f906c5",
+        "LICENSE.md": "585e25ef8f5946a52bf2aed68d5becfc38be94a8663aa01c1b31d88aa57f1de3",
+        "R/data.R": "74d4ddcc4dc79853137ddb9b8b11e037e69cfa075dabbb64e6103e01de7417a1",
+        "R/prevalence.R": "fe8e09ee947fd8ea25f8f9bc2bd3ea531447626153f5c492ff06e8dc7911dbbe",
+        "R/sysdata.rda": "ca09deabdf3ba3b6acc9d120f0603d9b36ca883528653e05ff1117cfb365ac34",
+        "R/zscores.R": "43bfdb016455c057b0ee986c0d4fb0b2a7733e19f0e74821aee9d3d0aece0c41"
+      }
+    }
+  },
+  "generator_sha256": "4a873c46d8fdb0004ae5310a3cd8b735ae56fda69de5873fa506a24292d28aea",
+  "wrapper_sha256": "3e234255c6ee5a93d841b22e68079c33005ab4414fdbcb5b2b94bd17679e8ffc",
+  "output_sha256": "cb0fc6a07052e718a2c84019adc6c11d214933e74ec2d6936da742512794fc3d",
+  "container": "recipie-65-oracle-20261205093205",
+  "exit_code": 0,
+  "network": "none",
+  "cpus": 1,
+  "memory_bytes": 805306368
+}

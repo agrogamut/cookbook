@@ -135,7 +135,7 @@ func TestReaderCopyAllPresentationSites(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/%d", language, book), func(t *testing.T) {
 				values := readerTestLocale(t, language)
 				meta := Metadata{Language: language, BookVersion: "V-0007", ReleaseID: "R-0008", GenerationDate: time.Date(2026, 10, 24, 0, 0, 0, 0, time.UTC)}
-				child := ChildSummary{DisplayName: "<source & identity>", AgeLabel: "04 years 09 months", DateOfBirth: "2021-01-24"}
+				child := ChildSummary{DisplayName: "<source & identity>", AgeLabel: "04 years 09 months", DateOfBirth: "2021-01-24", FoodPractice: "Recorded food practice"}
 				b1, b2 := &Book1{Metadata: meta, Child: child}, &Book2{Metadata: meta, Child: child, MealSections: []MealSection{{Recipes: []RecipeCard{{RecipeID: "R-001", RecipeVersion: "SOURCE-0009"}}}}}
 				b1.Metadata.Title = readerCatalog.Items["growth_metadata_title"].Canonical
 				b2.Metadata.Title = readerCatalog.Items["recipe_metadata_title"].Canonical

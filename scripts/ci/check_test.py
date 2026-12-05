@@ -71,9 +71,11 @@ class CheckTest(unittest.TestCase):
         result = environment({"PATH": "/bin", "UNRELATED_SECRET": "discarded", "BOOK_READER_NATIVE": "0",
                               "BOOK_DENTAL_PDF_DIR": "/untrusted", "BOOK_GROWTH_LOG_EVIDENCE": "/untrusted",
                               "BOOK_FIXED_DAILY_PDF": "0", "BOOK_FIXED_DAILY_PDF_DIR": "/untrusted",
+                              "BOOK_RECORDED_GROWTH_PLAN_PDF": "0", "BOOK_RECORDED_GROWTH_PLAN_OUTPUT": "/untrusted",
                               "BOOK_ORAL_RETURNED_COMPONENT": "0", "BOOK_ORAL_COMPONENT_DIR": "/untrusted",
                               "BOOK_GROWTH_LAYOUT_PDF": "0", "BOOK_GROWTH_LAYOUT_OUTPUT": "/untrusted",
                               "BOOK_GROWTH_BASELINE_HTML": "/untrusted/baseline.html",
+                              "BOOK_COMPACT_LEGACY_PDF": "0", "BOOK_COMPACT_LEGACY_OUTPUT": "/untrusted",
                               "BOOK_SOURCE_PICTURE_NATIVE": "1", "BOOK_SOURCE_PICTURE_EVIDENCE": "/untrusted",
                               "BOOK_SOURCE_PICTURE_FIXTURE": "/untrusted/fixture.json",
                               "BOOK_READER_EVIDENCE_DIR": "/caller-reader"})
@@ -83,11 +85,15 @@ class CheckTest(unittest.TestCase):
         self.assertNotIn("BOOK_GROWTH_LOG_EVIDENCE", result)
         self.assertNotIn("BOOK_FIXED_DAILY_PDF", result)
         self.assertNotIn("BOOK_FIXED_DAILY_PDF_DIR", result)
+        self.assertNotIn("BOOK_RECORDED_GROWTH_PLAN_PDF", result)
+        self.assertNotIn("BOOK_RECORDED_GROWTH_PLAN_OUTPUT", result)
         self.assertNotIn("BOOK_ORAL_RETURNED_COMPONENT", result)
         self.assertNotIn("BOOK_ORAL_COMPONENT_DIR", result)
         self.assertNotIn("BOOK_GROWTH_LAYOUT_PDF", result)
         self.assertNotIn("BOOK_GROWTH_LAYOUT_OUTPUT", result)
         self.assertNotIn("BOOK_GROWTH_BASELINE_HTML", result)
+        self.assertNotIn("BOOK_COMPACT_LEGACY_PDF", result)
+        self.assertNotIn("BOOK_COMPACT_LEGACY_OUTPUT", result)
         self.assertNotIn("BOOK_SOURCE_PICTURE_NATIVE", result)
         self.assertNotIn("BOOK_SOURCE_PICTURE_EVIDENCE", result)
         self.assertNotIn("BOOK_SOURCE_PICTURE_FIXTURE", result)

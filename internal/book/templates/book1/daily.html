@@ -1,32 +1,19 @@
-{{/* B1-DAILY-01: one everyday domain -- sleep, screens, teeth, toilet training, activity,
-     school, self-care, adolescent self-management.
-
-     Every sentence on this page is a book1_daily_life_module column, printed verbatim. The
-     page writes nothing of its own: no advice, no explanation, no summary. What it adds is
-     the arrangement -- reference and goal above the form the parent fills in, the red flag
-     and the referral below it -- and the arrangement is the provider's too, declared in
-     book1_display and the ideal_vs_actual flag.
-
-     ai_limit no longer prints. It is the provider telling this system what the page may not
-     become ("Do not diagnose sleep disorder") -- a constraint on the generator, addressed to
-     the generator, and the page obeying it is the evidence, not a line of small print at the
-     foot of thirteen consecutive domains. DailyLifeModule.AILimit stays populated on the
-     struct and in the JSON, where an operator can check it before signing. */}}
 {{ define "B1-DAILY-01" }}
+{{ range .Prose }}<p>{{ . }}</p>{{ end }}
 {{ range .Domains }}
   <div class="domain">
     <h3>{{ .Domain }}</h3>
-    {{ with .AgeContext }}<p class="domain-age">{{ . }}</p>{{ end }}
+    {{ with displayText .AgeContext }}<p class="domain-age">{{ . }}</p>{{ end }}
 
     <div class="domain-guidance">
     <table>
       <tbody>
-        {{ with .Reference }}<tr><td class="domain-label">What is typical</td><td>{{ . }}</td></tr>{{ end }}
-        {{ with .Goal }}<tr><td class="domain-label">Goal</td><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .Reference }}<tr><th class="domain-label" scope="row">What is typical</th><td>{{ . }}</td></tr>{{ end }}
+        {{ with displayText .Goal }}<tr><th class="domain-label" scope="row">Goal</th><td>{{ . }}</td></tr>{{ end }}
         {{/* The parent's own observation. The workbook ships this column blank on all
              thirteen rows because it is theirs to fill, so it is a writing line and never
              an empty cell -- an empty cell reads as data nobody had. */}}
-        <tr><td class="domain-label">Where this child is now</td><td><span class="write-line"></span></td></tr>
+        <tr><th class="domain-label" scope="row">Where this child is now</th><td><span class="write-line"></span></td></tr>
       </tbody>
     </table>
 
@@ -40,13 +27,14 @@
          no indication of what it was a warning about -- the domain it belongs to was named on
          the previous page. CSS break-before: avoid does not hold against a fragmentainer
          boundary in Chromium; an unbreakable unit does, and this one is short enough to keep. */}}
-    {{ with .RedFlag }}
+    {{ with displayText .RedFlag }}
       <div class="callout warning">
         <h3>Warning: when to seek advice</h3>
         <p>{{ . }}</p>
       </div>
     {{ end }}
-    {{ with .Referral }}<p class="domain-referral"><strong>Who to approach:</strong> {{ . }}</p>{{ end }}
+    {{ with displayText .Referral }}<table class="domain-referral"><tbody><tr><th scope="row">Who to approach</th><td>{{ . }}</td></tr></tbody></table>{{ end }}
+    {{ with displayText .AILimit }}<p class="domain-limit">{{ . }}</p>{{ end }}
     </div>
 
     {{ with .Tracker }}{{ template "B1-GRID" . }}{{ end }}

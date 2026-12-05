@@ -32,8 +32,9 @@ type parentLabel struct {
 var parentCode = regexp.MustCompile(`\b(?:B[12]-[A-Z0-9-]+|MG-[A-Z0-9-]+|(?:WBING|ING|AF|NT)[0-9]+|(?:ALG|CR|CLR|CLD|CL|CUI|SC|EV|SOP|RF|DL|ILL|IF|SRC|MC|R)-[A-Z0-9_-]+)\b|\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b|\b[[:xdigit:]]{64}\b|\b[[:xdigit:]]{8}(?:-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}\b|(?:^|\s)#[0-9]+\b`)
 
 type parentLabels struct {
-	aliases map[string]string
-	known   map[string]bool
+	aliases      map[string]string
+	known        map[string]bool
+	chartSources map[string]bool
 }
 
 func newParentLabels(options ReaderOptions) (*parentLabels, error) {
@@ -117,6 +118,11 @@ func newParentLabels(options ReaderOptions) (*parentLabels, error) {
 		return nil, err
 	}
 	if err := validateParentFeedingSafety(options); err != nil {
+		return nil, err
+	}
+	var err error
+	p.chartSources, err = chartSourceLiterals(options.Book1)
+	if err != nil {
 		return nil, err
 	}
 	return p, nil
@@ -213,6 +219,9 @@ func (p *parentLabels) clean(text, slot string) (string, error) {
 }
 
 func (p *parentLabels) check(text, slot string) error {
+	for source := range p.chartSources {
+		text = replaceParentToken(text, source, "")
+	}
 	if code := parentCode.FindString(text); code != "" {
 		return fmt.Errorf("parent page blocked at %s: unresolved code %q", slot, strings.TrimSpace(code))
 	}

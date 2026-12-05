@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/madamgy/recipie/internal/profile"
 )
 
 func parityPDFText(t *testing.T, path string, pdf []byte) (string, int) {
@@ -78,6 +80,16 @@ func TestMainParityNativePDF(t *testing.T) {
 				set := paritySet(t, language)
 				if number == 2 {
 					set = parityBook2(t, language)
+				} else {
+					set.Book1.Child.AgeMonths = 36
+					set.Book1.ConstipationSelected, set.Book1.FoodRefusalSelected = true, true
+					set.Book1.ToiletTrainingSelected, set.Book1.BedWettingSelected = true, true
+					for i := range set.Book1.Sections {
+						switch set.Book1.Sections[i].BlockID {
+						case "B1-017", "B1-019", "B1-023", "B1-024":
+							paritySelectedSection(&set.Book1.Sections[i])
+						}
+					}
 				}
 				dir := filepath.Join(root, language, fmt.Sprintf("book%d", number))
 				if err := os.MkdirAll(dir, 0700); err != nil {
@@ -92,7 +104,23 @@ func TestMainParityNativePDF(t *testing.T) {
 				pages := map[string]int{}
 				for _, mode := range []struct{ name, html string }{{"main", before}, {"reader", after}} {
 					ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-					pdf, err := PrintPDF(ctx, []byte(mode.html), Metadata{Language: language})
+					want := `parent page blocked at document/title: unresolved code "PARITY_B2_Metadata_Title"`
+					if number == 1 {
+						want = `parent page blocked at document/td: unresolved code "PARITY_B1_001_Title"`
+						if mode.name == "reader" {
+							want = `parent page blocked at B1-01.output.blocks/td: unresolved code "B1-001"`
+						}
+					}
+					if pdf, err := PrintPDF(ctx, []byte(mode.html), Metadata{Language: language}); err == nil || err.Error() != want || len(pdf) != 0 {
+						cancel()
+						t.Fatalf("public %s rejection = %v, want %s; bytes=%d", mode.name, err, want, len(pdf))
+					}
+					browser, err := sharedBrowser()
+					if err != nil {
+						cancel()
+						t.Fatal(err)
+					}
+					pdf, err := printIn(ctx, browser, []byte(mode.html), Metadata{Language: language})
 					cancel()
 					if err != nil {
 						t.Fatal(err)
@@ -111,7 +139,32 @@ func TestMainParityNativePDF(t *testing.T) {
 					markers[marker] = true
 				}
 				var mainMissing []string
+				native := NativeBindings(profile.Stored{}, set)
+				raw, err := json.Marshal(native.Books[number-1])
+				if err != nil {
+					t.Fatal(err)
+				}
+				sourceAfter, err := json.MarshalIndent(set, "", "  ")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if string(sourceAfter) != string(input) {
+					t.Fatal("same-set source changed during rendering")
+				}
 				for marker := range markers {
+					if strings.HasSuffix(marker, "Stage_Prev_StageName") || strings.HasSuffix(marker, "Stage_Next_StageName") {
+						if !strings.Contains(string(sourceAfter), marker) || strings.Contains(outputs["reader"], marker) {
+							t.Errorf("source-only stage name changed or printed: %s", marker)
+						}
+						continue
+					}
+					rawOnly := marker == "PARITY_B2_SafetySOP_0_EvidenceTitle" || marker == "PARITY_B2_SafetySOP_0_EvidenceAuthority" || marker == "PARITY_B2_SafetySOP_0_EvidenceYear"
+					if rawOnly {
+						if !strings.Contains(string(raw), marker) || strings.Contains(outputs["reader"], marker) {
+							t.Errorf("raw-only field changed or printed: %s", marker)
+						}
+						continue
+					}
 					if !strings.Contains(strings.ToLower(outputs["main"]), strings.ToLower(marker)) {
 						mainMissing = append(mainMissing, marker)
 					}
@@ -120,7 +173,7 @@ func TestMainParityNativePDF(t *testing.T) {
 					}
 				}
 				sort.Strings(mainMissing)
-				receipt := map[string]any{"main_pages": pages["main"], "reader_pages": pages["reader"], "source_fields": len(markers), "main_pdf_missing_fields": mainMissing}
+				receipt := map[string]any{"parent_copy": false, "fixture_scope": "source-marker component comparison", "main_pages": pages["main"], "reader_pages": pages["reader"], "source_fields": len(markers), "main_pdf_missing_fields": mainMissing}
 				data, _ := json.MarshalIndent(receipt, "", "  ")
 				if err := os.WriteFile(filepath.Join(dir, "receipt.json"), data, 0600); err != nil {
 					t.Fatal(err)

@@ -78,11 +78,7 @@ type EngineResult struct {
 	ActiveTarget string         `json:"active_target"`
 	TargetReason string         `json:"target_reason"`
 
-	// UnscreenedAllergens names declared allergen groups that have no tag anywhere in
-	// the recipe corpus (allergen_tag_vocabulary.corpus_tag IS NULL). They excluded zero
-	// recipes because nothing carries the tag, not because the filter passed. Any client
-	// rendering a result set MUST render this: a result page that omits it implies a
-	// screening that did not happen, which is the one failure mode this project treats
-	// as dangerous rather than untidy.
+	// UnscreenedAllergens reports declared provider-recipe matching gaps, including
+	// unknown groups. Case policies and fallback ingredient coverage are separate.
 	UnscreenedAllergens []string `json:"unscreened_allergens,omitempty"`
 }

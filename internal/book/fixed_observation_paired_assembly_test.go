@@ -162,6 +162,11 @@ func TestObservationSourceFreshPairedAssembly(t *testing.T) {
 					codes = []string{"B1-08", "B1-09", "B1-10", "B1-38", "B1-39", "B1-40"}
 				}
 				for _, code := range codes {
+					wantSuppressed := code == "B1-10" || code == "B1-38" || code == "B1-40"
+					module, exists := n.Books[book].Modules[code]
+					if !exists || module.Suppressed != wantSuppressed || wantSuppressed && module.Gap == "" {
+						t.Fatalf("fresh adjacent source suppression differs: %s %+v", code, module)
+					}
 					found := false
 					for _, node := range doc.Nodes {
 						if node.Module != nil && node.Module.Code == code {
@@ -171,8 +176,8 @@ func TestObservationSourceFreshPairedAssembly(t *testing.T) {
 							}
 						}
 					}
-					if !found {
-						t.Errorf("fresh adjacent module missing: %s", code)
+					if found == wantSuppressed {
+						t.Errorf("fresh adjacent module presence differs: %s present=%t suppressed=%t", code, found, wantSuppressed)
 					}
 				}
 			}

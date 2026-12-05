@@ -175,6 +175,9 @@ type nutritionTargetRow struct {
 // NT00-NT12 rows applies to this child," the same question Book 2's recipe pages already
 // answer for themselves.
 func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, asOf time.Time, opts ...AssembleOption) (Book1, []string, error) {
+	if err := s.GrowthPlan.Validate(); err != nil {
+		return Book1{}, nil, fmt.Errorf("book: recorded growth plan: %w", err)
+	}
 	ctx = aidraft.WithUsageBook(ctx, "book1")
 	cfg := assembleOptions{drafter: aidraft.Disabled}
 	for _, opt := range opts {
@@ -486,23 +489,11 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 						"not rendered", blockID, sectionTitle))
 				continue
 			}
-			// A plain-language explainer, not an interpretation. It names the standard the
-			// clinician's own z-score follows (WHO Child Growth Standards -- a real, citable
-			// reference) and stops there: it never classifies what this child's own recorded
-			// number means, because that is B1-004's job, and B1-004 stays deliberately
-			// unmapped for exactly this reason -- see its own comment. Reading a band
-			// ("within +/-2SD is typical") onto a specific recorded value here would be the
-			// same invented interpretation this project already refuses at B1-004, just
-			// relocated to a different page.
+			// Historical entered scores have no recorded reference version.
 			zScoreLegend := Callout{
 				Severity: "info",
 				Heading:  "What is a z-score?",
-				Body: "A z-score compares this child's measurement to the World Health " +
-					"Organization's Child Growth Standards for children of the same age and " +
-					"sex. This page reports the numbers " +
-					"as recorded; reading a trend across visits is a clinical judgement, not " +
-					"something this book calculates -- ask your clinician what a specific " +
-					"number means for this child.",
+				Body:     historicalGrowthLegend,
 			}
 			sec.Callout = &zScoreLegend
 
@@ -599,6 +590,8 @@ func AssembleBook1(ctx context.Context, pool *pgxpool.Pool, s profile.Stored, as
 	})
 
 	b.Sections = insertConnectSection(b.Sections)
+	b.Sections = insertRecordedGrowthPlan(b.Sections, s.GrowthPlan)
+	attachCalculatedGrowth(&b, s)
 
 	ntSec := nutritionTargetSection(targetCode, targetReason, nutritionTarget)
 	if SectionHasContent(ntSec) {
@@ -804,6 +797,10 @@ func milestoneWidthCells(rows []Row) [][]string {
 func markSheetStarts(sections []Section) {
 	for i := range sections {
 		s := &sections[i]
+		// Fixed-source page flags must survive normalization and remain available for validation.
+		if s.TemplateID == dentalTemplate {
+			continue
+		}
 		// The first rendered section always starts a sheet: the contents page precedes it, and
 		// letting it run on put Child Profile under a short contents list.
 		s.StartsPart = i == 0 || MustStartASheet(s.BlockID)
@@ -1577,6 +1574,7 @@ func ageLabel(months int) string {
 // Empty active lists do not establish a negative assessment. Resolved declarations
 // remain in the stored history and the profile conversion notes.
 func allergyStatus(confirmed, suspected []string) string {
+	confirmed, suspected = displayTexts(confirmed), displayTexts(suspected)
 	var parts []string
 	if len(confirmed) > 0 {
 		parts = append(parts, "Confirmed: "+strings.Join(confirmed, ", "))

@@ -1,13 +1,15 @@
 {{/* Keep recorded statuses separate: suspected groups do not imply confirmed exclusions. */}}
 {{ define "B1-SAFETY-01" }}
 {{ with .Safety }}
-  {{ if or .Confirmed .Suspected }}
+  {{ $confirmed := displayTexts .Confirmed }}
+  {{ $suspected := displayTexts .Suspected }}
+  {{ if or $confirmed $suspected }}
   <div class="callout warning">
     <h3>Recorded allergy information</h3>
-    {{ if .Confirmed }}
-      <p><strong>Confirmed:</strong> {{ range $i, $a := .Confirmed }}{{ if $i }}, {{ end }}{{ $a }}{{ end }}</p>
+    {{ if $confirmed }}
+      <p><strong>Confirmed:</strong> {{ range $i, $a := $confirmed }}{{ if $i }}, {{ end }}{{ $a }}{{ end }}</p>
     {{ end }}
-    {{ with .Suspected }}
+    {{ with $suspected }}
       <p><strong>Suspected, not confirmed:</strong>
          {{ range $i, $a := . }}{{ if $i }}, {{ end }}{{ $a }}{{ end }}.
          These need a clinician's assessment to

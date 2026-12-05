@@ -34,7 +34,7 @@ func fixedDailyFixture(t *testing.T, age int, held bool) (profile.Stored, Set) {
 	set.Book1.Sections = []Section{
 		{BlockID: "B1-014", Title: "Development by Age", TemplateID: "B1-DEV-01"},
 		{BlockID: "B1-029", Title: "Physical Activity & Outdoor Play", TemplateID: "B1-DAILY-01", Prose: []string{"Age- and ability-appropriate active movement/play; medical restrictions override"}},
-		{BlockID: "B1-028", Title: "Screen & Digital Habits", TemplateID: "B1-DAILY-01"},
+		{BlockID: "B1-028", Title: "Screen & Digital Habits", TemplateID: "B1-DAILY-01", Prose: []string{"Synthetic screen guidance for a test only."}},
 	}
 	set = heldSet(s, set)
 	if held {
@@ -159,6 +159,13 @@ func TestBook1FixedDailyFormsAndRendering(t *testing.T) {
 		}
 		for name, output := range map[string]string{"native": native.String(), "legacy": legacy.String()} {
 			t.Run(fmt.Sprintf("%s/held%t", name, held), func(t *testing.T) {
+				for _, section := range set.Book1.Sections {
+					for _, paragraph := range section.Prose {
+						if !strings.Contains(compactNodeText(parseParentHTML(t, output)), paragraph) {
+							t.Fatal("daily guidance lost its retained source prose")
+						}
+					}
+				}
 				for _, code := range book1FixedDailyCodes {
 					var module []*html.Node
 					if name == "native" {
@@ -412,7 +419,7 @@ func TestBook1FixedDailyMissingPrimaryWithAdditionalSections(t *testing.T) {
 				n := NativeBindings(s, set)
 				module := n.Books[0].Modules["B1-35"]
 				_, provider := book1FixedDailyParts(module)
-				expected := []bookdocx.Block{nativeText("No applicable provider content was assembled from B1-029 for this child's recorded age and profile.")}
+				expected := []bookdocx.Block{nativeGapBlock("B1-35", "No applicable provider content was assembled from B1-029 for this child's recorded age and profile.")}
 				for _, section := range set.Book1.Sections {
 					expected = append(expected, nativeSection(section)...)
 				}
@@ -960,6 +967,19 @@ func TestBook1FixedDailyPDF(t *testing.T) {
 				for _, source := range book1FixedDailyBlocks(code) {
 					if source.Paragraph != nil && !strings.Contains(text, compact(source.Paragraph.Runs[0].Text)) {
 						t.Errorf("%s lost printed paragraph %s", prefix, source.Source)
+					}
+					if source.Source == book1FixedDailyPrefix+"D704" {
+						reminder := compact(source.Paragraph.Runs[0].Text)
+						if count := strings.Count(text, reminder); count != 1 {
+							t.Errorf("%s printed closing screen reminder %d times, want 1", prefix, count)
+						}
+						wholePages := 0
+						for _, page := range strings.Split(string(raw), "\f") {
+							wholePages += strings.Count(compact(page), reminder)
+						}
+						if wholePages != 1 {
+							t.Errorf("%s closing screen reminder is not complete on one page", prefix)
+						}
 					}
 					if source.Table != nil {
 						for _, row := range source.Table.Rows {

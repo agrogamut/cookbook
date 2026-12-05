@@ -78,9 +78,12 @@ func TestAllergyRecordAbsenceDoesNotBecomeReportedNegative(t *testing.T) {
 			}
 			for _, output := range []string{nativeBody.String(), legacy1.String(), legacy2.String()} {
 				text := compactNodeText(parseParentHTML(t, output))
-				if !strings.Contains(text, "No active allergy declarations recorded") || strings.Contains(text, "No known food allergy reported") {
+				if strings.Contains(text, "No active allergy declarations recorded") || strings.Contains(text, "No known food allergy reported") {
 					t.Fatal("record absence became a reported negative")
 				}
+			}
+			if set.Book1.Child.AllergyStatus != "No active allergy declarations recorded" || set.Book2.Child.AllergyStatus != "No active allergy declarations recorded" {
+				t.Fatal("raw allergy declaration state changed")
 			}
 			after, _ := json.Marshal(s)
 			if !bytes.Equal(before, after) {

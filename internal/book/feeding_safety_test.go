@@ -158,8 +158,9 @@ func TestFeedingSafetyNativeAndLegacyKeepAgeScopeAndHold(t *testing.T) {
 					want := []string{honey}
 					if len(selected) > 0 {
 						want = append(want, selected[0].DisplayAge, selected[0].ReviewStatus)
-					} else {
-						want = append(want, missingFeedingSafetyGuidance)
+					}
+					if strings.Contains(text, missingFeedingSafetyGuidance) {
+						t.Fatalf("%s retained an absent feeding-guidance placeholder", route)
 					}
 					for _, exact := range want {
 						if !strings.Contains(text, exact) {
@@ -251,12 +252,15 @@ func TestFeedingSafetyMissingSourceTableIsNotAnUnscopedFallback(t *testing.T) {
 	nativeErr := RenderReaderHTML(&native, doc, options)
 	legacyErr := RenderHTML(&legacy, Kind2, set.Book2.Metadata, set.Book2)
 	if nativeErr != nil || legacyErr != nil {
-		t.Fatalf("empty source table did not produce an honest gap: %v %v", nativeErr, legacyErr)
+		t.Fatalf("empty source table could not render: %v %v", nativeErr, legacyErr)
 	}
 	for _, output := range []string{native.String(), legacy.String()} {
-		if !strings.Contains(compactNodeText(parseParentHTML(t, output)), missingFeedingSafetyGuidance) {
-			t.Fatal("missing source table was silent")
+		if strings.Contains(compactNodeText(parseParentHTML(t, output)), missingFeedingSafetyGuidance) {
+			t.Fatal("absent source table printed a placeholder")
 		}
+	}
+	if set.Book2.FeedingSafetyGap() != missingFeedingSafetyGuidance {
+		t.Fatal("raw feeding-source gap changed")
 	}
 
 	set.Book2.ChokingHazards = []string{"Complementary-food recipes must be blocked."}

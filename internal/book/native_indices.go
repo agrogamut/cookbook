@@ -19,19 +19,21 @@ func NativeIndices(ctx context.Context, pool nativeIndexQuerier, set Set, n *Nat
 	if n.recipeHold != nil || set.Book1.RecipeHold != nil || set.Book2.RecipeHold != nil {
 		return applyNativeIndicesHold(set, n)
 	}
-	byID := map[string]RecipeCard{}
+	byID := map[string][]RecipeCard{}
 	var providerIDs []string
 	for _, meal := range set.Book2.MealSections {
 		for _, r := range meal.Recipes {
-			byID[r.RecipeID] = r
-			if r.SourceRevision == nil {
+			if r.Source == "provider" && r.SourceRevision == nil {
+				byID[r.RecipeID] = append(byID[r.RecipeID], r)
 				providerIDs = append(providerIDs, r.RecipeID)
 			}
 		}
 	}
 	groups := map[int][][]string{}
-	add := func(module int, id, field, value string) {
-		groups[module] = append(groups[module], []string{id, byID[id].Title, field, value})
+	cards := map[int][]RecipeCard{}
+	add := func(module int, card RecipeCard, field, value string) {
+		groups[module] = append(groups[module], []string{card.RecipeID, card.Title, field, value})
+		cards[module] = append(cards[module], card)
 	}
 	rows, err := pool.Query(ctx, `SELECT DISTINCT r.recipe_id,i.ingredient_id,i.english_name,i.food_group
 		FROM recipe_master r CROSS JOIN LATERAL unnest(string_to_array(r.ingredient_ids,';')) occurrence(id)
@@ -68,7 +70,9 @@ func NativeIndices(ctx context.Context, pool nativeIndexQuerier, set Set, n *Nat
 			}
 		}
 		if module != 0 {
-			add(module, id, "ingredient_master "+ingredient, name+"; food_group="+group)
+			for _, card := range byID[id] {
+				add(module, card, "ingredient_master "+ingredient, name+"; food_group="+group)
+			}
 		}
 	}
 	rows.Close()
@@ -88,51 +92,55 @@ func NativeIndices(ctx context.Context, pool nativeIndexQuerier, set Set, n *Nat
 			}
 			switch growth {
 			case "Balanced growth support", "Catch-up nutrition support", "Energy adequacy", "Healthy weight maintenance":
-				add(23, r.RecipeID, "Growth_Target", growth)
+				add(23, r, "Growth_Target", growth)
 			case "Protein adequacy":
-				add(24, r.RecipeID, "Growth_Target", growth)
+				add(24, r, "Growth_Target", growth)
 			case "Iron adequacy":
-				add(25, r.RecipeID, "Growth_Target", growth)
+				add(25, r, "Growth_Target", growth)
 			case "Calcium adequacy":
-				add(26, r.RecipeID, "Growth_Target", growth)
+				add(26, r, "Growth_Target", growth)
 			case "Fibre adequacy":
-				add(27, r.RecipeID, "Growth_Target", growth)
+				add(27, r, "Growth_Target", growth)
 			}
 			switch clinical {
 			case "Iron-deficiency-support option":
-				add(25, r.RecipeID, "Clinical_Tag", clinical)
+				add(25, r, "Clinical_Tag", clinical)
 			case "Constipation-support option":
-				add(31, r.RecipeID, "Clinical_Tag", clinical)
+				add(31, r, "Clinical_Tag", clinical)
 			case "Fever/recovery option", "Fever/recovery/low appetite":
-				add(29, r.RecipeID, "Clinical_Tag", clinical)
+				add(29, r, "Clinical_Tag", clinical)
 			case "Diarrhoea recovery option", "Vomiting recovery option":
-				add(30, r.RecipeID, "Clinical_Tag", clinical)
+				add(30, r, "Clinical_Tag", clinical)
 			}
 			if r.SourceRevision != nil {
 				switch strings.TrimSpace(strings.Split(clinical, " | ")[0]) {
 				case "Growth", "Growth/Diet Pattern":
-					add(23, r.RecipeID, "Clinical_Tag", clinical)
+					add(23, r, "Clinical_Tag", clinical)
 				case "Iron/Anemia":
-					add(25, r.RecipeID, "Clinical_Tag", clinical)
+					add(25, r, "Clinical_Tag", clinical)
 				case "Bone Health":
-					add(26, r.RecipeID, "Clinical_Tag", clinical)
+					add(26, r, "Clinical_Tag", clinical)
 				case "Constipation":
-					add(27, r.RecipeID, "Clinical_Tag", clinical)
-					add(31, r.RecipeID, "Clinical_Tag", clinical)
+					add(27, r, "Clinical_Tag", clinical)
+					add(31, r, "Clinical_Tag", clinical)
 				case "Acute Diarrhoea", "Vomiting/Poor Intake":
-					add(30, r.RecipeID, "Clinical_Tag", clinical)
+					add(30, r, "Clinical_Tag", clinical)
 				}
 			}
 		}
 	}
 	for module, values := range groups {
 		key := fmt.Sprintf("B2-%02d", module)
-		blocks := []bookdocx.Block{nativeText("Index of recipes already selected for this child; categories retain the named source field and are not nutrient measurements or treatment prescriptions."), nativeIndexTable(values)}
+		table, err := nativeOccurrenceIndexTable(values, cards[module])
+		if err != nil {
+			return fmt.Errorf("native category %s: %w", key, err)
+		}
+		blocks := []bookdocx.Block{nativeText("Index of recipes already selected for this child; categories retain the named source field and are not nutrient measurements or treatment prescriptions."), table}
 		if module >= 16 && module <= 22 {
 			blocks = append(blocks, nativeText("Source case ingredients have no verified food-group crosswalk and are not assigned to these groups by numeric ingredient suffix."))
 		}
 		n.Books[1].Modules[key] = bookdocx.Module{Blocks: blocks}
-		n.nativeOwnIndex(key, blocks, values)
+		n.nativeOwnIndex(key, blocks, values, cards[module])
 	}
 	return nil
 }
@@ -205,4 +213,20 @@ func nativeIndexTable(values [][]string) bookdocx.Block {
 	block := nativeTable(append([][]string{{"Original recipe ID", "Recipe", "Source field", "Source value"}}, values...)...)
 	block.Table.Header = true
 	return block
+}
+
+func nativeOccurrenceIndexTable(values [][]string, cards []RecipeCard) (bookdocx.Block, error) {
+	if len(values) != len(cards) {
+		return bookdocx.Block{}, fmt.Errorf("category rows lost their selected source identities")
+	}
+	block := nativeIndexTable(values)
+	block.Table.RecipeOccurrences = map[int][]bookdocx.RecipeOccurrence{}
+	for i, card := range cards {
+		ref := recipeOccurrence(card)
+		if len(values[i]) != 4 || values[i][0] != card.RecipeID || values[i][1] != card.Title || ref.SourceKey == "" || ref.Number < 1 {
+			return bookdocx.Block{}, fmt.Errorf("category row has no exact selected occurrence: %s", card.RecipeID)
+		}
+		block.Table.RecipeOccurrences[i+1] = []bookdocx.RecipeOccurrence{ref}
+	}
+	return block, nil
 }

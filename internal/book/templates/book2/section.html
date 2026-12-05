@@ -22,7 +22,7 @@
      file scope. Lookup goes through the coverArt template function, not
      `index $.CoverArt "key"` -- see cover.html's comment and render.go's coverArt function
      comment for why. */}}
-<section class="page-break">
+<section class="page-break" id="{{ .NavigationTarget }}">
   <div class="chapter">
     {{/* MC-03 (Lunch) used "banana-leaf-rice" originally -- the one supplied illustration
          drawn as a tall sliced wedge rather than the wide bowl shape the other two chapters
@@ -39,11 +39,11 @@
          printing it as the provider's own number would be exactly the mislabelled-source
          defect capToTarget's own comment in internal/engine/rank.go already calls out for
          the same situation. This states the cap as this project's own printing choice. */}}
-    <p class="chapter-sub">{{ len .Recipes }} recipe{{ if ne (len .Recipes) 1 }}s{{ end }}
+    <p class="chapter-sub" data-navigation-description="chapter-summary">{{ len .Recipes }} recipe{{ if ne (len .Recipes) 1 }}s{{ end }}
       selected for this meal{{ if gt .TargetRecipeCount 0 }} -- this book prints up to
       {{ .TargetRecipeCount }} per chapter{{ end }}.</p>
     <ul>
-      {{ range .Recipes }}<li><span class="n">{{ printf "%02d" .Number }}</span>{{ .Title }}</li>{{ end }}
+      {{ range .Recipes }}<li><span class="n">{{ printf "%02d" .Number }}</span><span>{{ .Title }}</span> <a class="navigation-link" href="#{{ .NavigationTarget }}">p. <span class="navigation-page" data-navigation-book="2" data-navigation-target="{{ .NavigationTarget }}">?</span></a></li>{{ end }}
     </ul>
   </div>
 </section>

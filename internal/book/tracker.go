@@ -161,7 +161,7 @@ func trackerFromWritable(title, writableFields, frequency string) *TrackerSpec {
 // stayed true while Book 1 shipped headings over empty areas. A section that fails this is
 // reported as an omission instead of being appended.
 func SectionHasContent(s Section) bool {
-	if len(s.Rows) > 0 || len(s.Growth) > 0 || len(s.Domains) > 0 ||
+	if len(s.Rows) > 0 || len(s.Growth) > 0 || len(s.GrowthCalculations) > 0 || len(s.Domains) > 0 ||
 		len(s.Illness) > 0 || len(s.Refs) > 0 || len(s.Prose) > 0 || s.Callout != nil ||
 		len(s.RecipeLinkIndex) > 0 {
 		return true

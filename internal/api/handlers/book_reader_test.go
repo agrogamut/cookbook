@@ -42,6 +42,7 @@ func TestReaderPreservesSharedSnapshotAndDocumentContract(t *testing.T) {
 			var options book.ReaderOptions
 			var results [2]book.ReaderResult
 			calls := 0
+			h.finalize = bindingFinalizer
 			h.reader = func(gotCtx context.Context, request bookdocx.Request, got book.ReaderOptions) (book.ReaderResult, error) {
 				calls++
 				if gotCtx.Value(contextKey{}) != language || request.Book != calls || request.Language != language {
@@ -162,6 +163,7 @@ func TestBindingReaderAuditRequiresObservedDocuments(t *testing.T) {
 		h.BookGenerate(w, httptest.NewRequest(http.MethodPost, "/api/books/generate", strings.NewReader(body)))
 		return w
 	}
+	h.finalize = bindingFinalizer
 	h.reader = bindingReader
 	positive := run(t)
 	if positive.Code != http.StatusOK {
@@ -190,6 +192,7 @@ func TestBindingReaderAuditRequiresObservedDocuments(t *testing.T) {
 		}, "prepared paired recipe references do not match the generation snapshot"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			h.finalize = bindingFinalizer
 			h.reader = func(ctx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 				result, err := bindingReader(ctx, request, options)
 				if err == nil && request.Book == 1 {
@@ -221,6 +224,7 @@ func TestReaderCancellationDoesNotReturnPartialSet(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			calls := 0
+			h.finalize = bindingFinalizer
 			h.reader = func(gotCtx context.Context, request bookdocx.Request, options book.ReaderOptions) (book.ReaderResult, error) {
 				calls++
 				if request.Book == failBook {

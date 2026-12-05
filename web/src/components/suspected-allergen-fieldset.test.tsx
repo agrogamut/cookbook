@@ -6,10 +6,10 @@ import type { Allergen } from "@/lib/types";
 // fireEvent rather than user-event: the library is not a dependency of this project and
 // two clicks do not justify adding one.
 const options: Allergen[] = [
-  { allergen_group: "Peanut", corpus_tag: "Peanut", screens: true, note: "" },
-  { allergen_group: "Milk", corpus_tag: "Milk", screens: true, note: "" },
-  { allergen_group: "Tree nuts", corpus_tag: null, screens: false, note: "no corpus tag" },
-  { allergen_group: "Mustard", corpus_tag: null, screens: false, note: "legacy mapping note" },
+  { allergen_group: "Peanut", corpus_tag: "Peanut", screens: true, provider_recipe_matches: 1, note: "" },
+  { allergen_group: "Milk", corpus_tag: "Milk", screens: true, provider_recipe_matches: 1, note: "" },
+  { allergen_group: "Tree nuts", corpus_tag: null, screens: false, provider_recipe_matches: 0, note: "provider recipe gap" },
+  { allergen_group: "Mustard", corpus_tag: null, screens: true, provider_recipe_matches: 89, note: "89 provider recipes; coverage is incomplete" },
 ];
 
 describe("SuspectedAllergenFieldset", () => {
@@ -28,12 +28,12 @@ describe("SuspectedAllergenFieldset", () => {
 
   it("distinguishes a legacy tag gap from ingredient-backed coverage", () => {
     render(<SuspectedAllergenFieldset options={options} selected={[]} declared={[]} onToggle={() => {}} />);
-    expect(screen.getByText("Tree nuts - legacy tag gap")).toHaveClass("border-dashed");
-    expect(screen.getByText("Mustard - legacy tag gap")).toHaveClass("border-dashed");
-    const mustard = screen.getByRole("button", { name: "Mustard - legacy tag gap" });
+    expect(screen.getByText("Tree nuts - provider recipe gap")).toHaveClass("border-dashed");
+    expect(screen.getByText("Mustard - limited matching evidence")).not.toHaveClass("border-dashed");
+    const mustard = screen.getByRole("button", { name: "Mustard - limited matching evidence" });
     expect(mustard).toHaveAttribute("title", expect.stringContaining("coverage is incomplete"));
-    expect(mustard).toHaveAttribute("title", expect.stringContaining("Legacy tag mapping note: legacy mapping note"));
-    expect(screen.getByRole("button", { name: "Milk" })).toHaveAttribute("title", "Legacy corpus tag: Milk. ");
+    expect(mustard).toHaveAttribute("title", expect.stringContaining("89 provider recipes"));
+    expect(screen.getByRole("button", { name: "Milk - limited matching evidence" })).toHaveAttribute("title", "");
     expect(screen.queryByText(/not screened/)).not.toBeInTheDocument();
   });
 

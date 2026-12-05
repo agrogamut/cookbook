@@ -429,7 +429,7 @@ var orphanOpeners = []string{
 	"Warning:",
 	"Note:",
 	"Who reviews this:",
-	"Who to approach:",
+	"Who to approach",
 }
 
 // TestNoMorePagesOpenOnAnOrphanThanTheBudget checks what a sheet starts with.

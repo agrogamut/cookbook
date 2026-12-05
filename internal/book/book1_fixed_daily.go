@@ -115,7 +115,7 @@ func (n *NativeSet) nativeFixedDailyGuidance() {
 		}
 		if module.Gap != "" {
 			n.Omissions[0] = append(n.Omissions[0], code+": "+module.Gap)
-			module.Blocks = append(module.Blocks, nativeText(module.Gap))
+			module.Blocks = append(module.Blocks, nativeGapBlock(code, module.Gap))
 			module.Gap = ""
 		}
 		for _, block := range book1FixedDailyBlocks(code) {
@@ -317,7 +317,7 @@ func book1FixedDailyProviderBlocks(code string, book Book1) []bookdocx.Block {
 	if found {
 		blocks = append(blocks, nativeSection(section)...)
 	} else {
-		blocks = append(blocks, nativeText("No applicable provider content was assembled from "+primary+" for this child's recorded age and profile."))
+		blocks = append(blocks, nativeGapBlock(code, "No applicable provider content was assembled from "+primary+" for this child's recorded age and profile."))
 	}
 	if code == "B1-35" {
 		for _, candidate := range book.Sections {

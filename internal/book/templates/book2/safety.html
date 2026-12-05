@@ -13,7 +13,7 @@
      cited framework by its actual name is not
      new data; it is the same thing DraftDoctorApproachNote's grounding already treats as
      safe to restate, applied here as static page copy rather than a per-child draft. */}}
-<section class="page-break">
+<section class="page-break" data-navigation-fixed="B2-SAFETY-01">
   <div class="page-head">
     <p class="kicker">Before you cook</p>
     <h2>Kitchen safety &amp; hygiene</h2>
@@ -34,6 +34,7 @@
       yourself. The specific rules below are how those habits apply to this book's recipes.</p>
   </div>
 
+  {{ if .KitchenSafetyRules }}
   <h3>Kitchen &amp; ingredient safety</h3>
   <table>
     <thead><tr><th>Rule</th></tr></thead>
@@ -46,6 +47,8 @@
     </tbody>
   </table>
 
+  {{ end }}
+  {{ if .HygieneSafetyRules }}
   <h3>Hygiene, storage &amp; handling</h3>
   <table>
     <thead><tr><th>Rule</th></tr></thead>
@@ -58,10 +61,10 @@
     </tbody>
   </table>
 
-  {{ if or .HoneyRule .ChokingHazards .FeedingSafetySources .FeedingSafetyGap }}
+  {{ end }}
+  {{ if or (displayText .HoneyRule) .FeedingSafetyGuidance }}
   <h3>General feeding safety for babies and young children</h3>
-  {{ with .HoneyRule }}<p><strong>Honey.</strong> {{ . }}</p>{{ end }}
-  {{ if .FeedingSafetySources }}
+  {{ with displayText .HoneyRule }}<p><strong>Honey.</strong> {{ . }}</p>{{ end }}
   {{ range .FeedingSafetyGuidance }}
   <table><tbody>
     <tr><th>Age</th><td>{{ .DisplayAge }}</td></tr>
@@ -69,13 +72,7 @@
     {{ if and (eq .StageCode "AF00") .HardExclusion }}<tr><th>Source limitation</th><td>{{ .HardExclusion }}</td></tr>{{ end }}
     <tr><th>Source review status</th><td>{{ .ReviewStatus }}</td></tr>
   </tbody></table>
-  {{ else }}
-  <p>{{ .FeedingSafetyGap }}</p>
   {{ end }}
-  {{ else }}
-  <p>{{ .FeedingSafetyGap }}</p>
-  {{ end }}
-  {{ end }}
-
+{{ end }}
 </section>
 {{ end }}

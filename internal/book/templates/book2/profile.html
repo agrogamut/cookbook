@@ -2,7 +2,7 @@
 {{/* "why these recipes were selected": the criteria this book was generated against, read
      straight off the stored profile the same way every other page in this project reads it --
      no summary text invented, just the facts that drove the engine's filters. */}}
-<section class="page-break book2-profile">
+<section class="page-break book2-profile" data-navigation-fixed="B2-PROFILE-01">
   <div class="page-head">
     <p class="kicker">How this book was made</p>
     <h2>Why these recipes</h2>
@@ -13,10 +13,10 @@
   <table>
     <thead><tr><th>Criterion</th><th>Recorded value</th></tr></thead>
     <tbody>
-      <tr><td class="keycol">Age at generation</td><td class="mono">{{ .Child.AgeLabel }}</td></tr>
-      <tr><td class="keycol">Food practice</td>
-          <td>{{ if .Child.FoodPractice }}{{ .Child.FoodPractice }}{{ else }}<span class="write-line"></span>{{ end }}</td></tr>
-      <tr><td class="keycol">Allergy status</td><td>{{ .Child.AllergyStatus }}</td></tr>
+      {{ if displayText .Child.AgeLabel }}<tr><th class="keycol" scope="row">Age at generation</th><td class="mono">{{ .Child.AgeLabel }}</td></tr>{{ end }}
+      <tr><th class="keycol" scope="row">Food practice</th>
+          <td>{{ if displayText .Child.FoodPractice }}{{ .Child.FoodPractice }}{{ else }}<span class="write-line"></span>{{ end }}</td></tr>
+      {{ if displayAllergyStatus .Child.AllergyStatus }}<tr><th class="keycol" scope="row">Allergy status</th><td>{{ .Child.AllergyStatus }}</td></tr>{{ end }}
     </tbody>
   </table>
 

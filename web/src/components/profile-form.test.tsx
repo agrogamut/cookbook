@@ -27,35 +27,35 @@ describe("ProfileForm", () => {
   });
 
 
-  it("scopes legacy tag gaps without claiming ingredient screening is absent", async () => {
-    const legacyNote = "no recipe or ingredient in the corpus carries this tag; genuinely absent, not a naming mismatch";
+  it("reports documented Mustard matching without implying complete coverage", async () => {
+    const legacyNote = "89 provider recipes; 2 overrides. Limited matching; 317 unknown ingredient rows remain.";
     vi.mocked(getAllergens).mockResolvedValue([
-      { allergen_group: "Mustard", corpus_tag: null, screens: false, note: legacyNote },
-      { allergen_group: "Milk", corpus_tag: "Milk", screens: true, note: "exact match" },
+      { allergen_group: "Mustard", corpus_tag: null, screens: true, provider_recipe_matches: 89, note: legacyNote },
+      { allergen_group: "Milk", corpus_tag: "Milk", screens: true, provider_recipe_matches: 1, note: "limited exact matches" },
     ]);
     render(<ProfileForm onSubmit={() => {}} loading={false} />);
     const declared = within(screen.getByRole("group", { name: "Declared allergens" }));
-    const mustard = await declared.findByRole("button", { name: "Mustard - legacy tag gap" });
-    expect(mustard).toHaveAttribute("title", expect.stringContaining("Ingredient overrides and current case-source policies may provide screening evidence"));
-    expect(mustard).toHaveAttribute("title", expect.stringContaining(`Legacy tag mapping note: ${legacyNote}`));
-    expect(within(mustard).getByText("Mustard - legacy tag gap")).toHaveClass("border-dashed");
-    expect(declared.getByRole("button", { name: "Milk" })).toHaveAttribute("title", "Legacy corpus tag: Milk. exact match");
-    expect(declared.getByText(/Tag coverage is incomplete/)).toBeInTheDocument();
+    const mustard = await declared.findByRole("button", { name: "Mustard - limited matching evidence" });
+    expect(mustard).toHaveAttribute("title", expect.stringContaining("89 provider recipes"));
+    expect(mustard).toHaveAttribute("title", legacyNote);
+    expect(within(mustard).getByText("Mustard - limited matching evidence")).not.toHaveClass("border-dashed");
+    expect(declared.getByRole("button", { name: "Milk - limited matching evidence" })).toHaveAttribute("title", "limited exact matches");
+    expect(declared.getByText(/incomplete tagging/)).toBeInTheDocument();
     expect(screen.queryByText(/no tag anywhere|every result is labelled unscreened/)).not.toBeInTheDocument();
   });
 
   it("submits canonical confirmed and suspected values despite coverage labels", async () => {
     vi.mocked(getAllergens).mockResolvedValue([
-      { allergen_group: "Mustard", corpus_tag: null, screens: false, note: "legacy note" },
-      { allergen_group: "Milk", corpus_tag: "Milk", screens: true, note: "exact match" },
+      { allergen_group: "Mustard", corpus_tag: null, screens: true, provider_recipe_matches: 89, note: "limited matching" },
+      { allergen_group: "Milk", corpus_tag: "Milk", screens: true, provider_recipe_matches: 1, note: "limited exact matches" },
     ]);
     const onSubmit = vi.fn();
     render(<ProfileForm onSubmit={onSubmit} loading={false} />);
     const declared = within(screen.getByRole("group", { name: "Declared allergens" }));
     const suspected = within(screen.getByRole("group", { name: "Suspected allergens" }));
-    fireEvent.click(await declared.findByRole("button", { name: "Mustard - legacy tag gap" }));
-    expect(suspected.getByRole("button", { name: "Mustard - legacy tag gap" })).toBeDisabled();
-    fireEvent.click(suspected.getByRole("button", { name: "Milk" }));
+    fireEvent.click(await declared.findByRole("button", { name: "Mustard - limited matching evidence" }));
+    expect(suspected.getByRole("button", { name: "Mustard - limited matching evidence" })).toBeDisabled();
+    fireEvent.click(suspected.getByRole("button", { name: "Milk - limited matching evidence" }));
     fireEvent.change(screen.getByLabelText(/age \(months\)/i), { target: { value: "9" } });
     fireEvent.click(screen.getByRole("button", { name: /search/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({

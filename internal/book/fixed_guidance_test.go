@@ -25,7 +25,7 @@ func fixedGuidanceFixture(t *testing.T) (profile.Stored, Set) {
 	set.Book2.MealSections[0].Recipes[0].Serving = "79.6 g"
 	set.Book1.Sections = []Section{
 		{BlockID: "B1-003", TemplateID: "B1-GROWTH-01", Title: "Growth record", Growth: []GrowthRow{{MeasuredOn: "2026-11-20", WeightKg: "12.50 kg", ZScores: "Recorded value -1.7", Interpretation: "Recorded observation only.", MeasuredBy: "Recorded clinician"}}},
-		{BlockID: "B1-005", TemplateID: "B1-STAGE-01", Title: "Daily feeding reference"},
+		{BlockID: "B1-005", TemplateID: "B1-STAGE-01", Title: "Daily feeding reference", Purpose: "Synthetic feeding reference for a test only."},
 	}
 	return s, set
 }
@@ -330,12 +330,12 @@ func TestFixedGuidanceNativeAndLegacy(t *testing.T) {
 						t.Errorf("%s missing source D%d", name, d)
 					}
 				}
-				for _, value := range []string{"Weight relative to age", "12.50 kg", "Recorded value -1.7", "Recorded observation only.", fixedGuidanceGrowthGap} {
+				for _, value := range []string{"Weight relative to age", "12.50 kg", "Recorded value -1.7", "Recorded observation only.", "Derived WHO results, where available, appear separately with their reference sources.", "No growth-trend interpretation or classification is calculated."} {
 					if !strings.Contains(text, value) {
 						t.Errorf("%s lost %q", name, value)
 					}
 				}
-				for _, bad := range []string{"based on your child's consultation", "always available through", "RCP-001", "unique reference codes", "based on the approved nutritional assessment", "As per personalised plan", "Follow any portions", "Approximate percentile", "Severe thinness", "Below −3 SD", "240 ml", "120 ml", "60 ml", "B1-11", "word/document.xml", fixedGuidanceWordSHA} {
+				for _, bad := range []string{fixedGuidanceGrowthGap, fixedGuidancePortionGap, "Reference-system selection remains unavailable.", "No new percentile, z-score, growth trend or classification is calculated for this child.", "Scope of the withheld growth-threshold panels:", "based on your child's consultation", "always available through", "RCP-001", "unique reference codes", "based on the approved nutritional assessment", "As per personalised plan", "Follow any portions", "Approximate percentile", "Severe thinness", "Below −3 SD", "240 ml", "120 ml", "60 ml", "B1-11", "word/document.xml", fixedGuidanceWordSHA} {
 					if strings.Contains(text, bad) {
 						t.Errorf("%s printed forbidden %q", name, bad)
 					}
@@ -350,7 +350,7 @@ func TestFixedGuidanceNativeAndLegacy(t *testing.T) {
 						}
 					}
 				} else {
-					for _, want := range []string{fixedGuidanceSource[317].Text, fixedGuidanceSource[320].Text, fixedGuidanceSource[327].Text, fixedGuidanceSource[328].Text, fixedGuidanceSource[332].Text, "250 ml", "5 ml", "15 ml", "Varies by capacity", "where suitable", fixedGuidancePortionGap} {
+					for _, want := range []string{fixedGuidanceSource[317].Text, fixedGuidanceSource[320].Text, fixedGuidanceSource[327].Text, fixedGuidanceSource[328].Text, fixedGuidanceSource[332].Text, "250 ml", "5 ml", "15 ml", "Varies by capacity", "where suitable", "This is a general portion reference. Recipe quantities remain unchanged."} {
 						if !strings.Contains(text, want) {
 							t.Errorf("%s missing portion reference %q", name, want)
 						}
@@ -358,10 +358,10 @@ func TestFixedGuidanceNativeAndLegacy(t *testing.T) {
 				}
 			}
 			if !tc.held {
-				if count := strings.Count(native.String(), `id="recipe-link-1"`); count != 1 {
-					t.Fatalf("named recipe reference count=%d", count)
+				if count := strings.Count(native.String(), `id="recipe-link-1"`); count != 0 {
+					t.Fatalf("removed recipe reference count=%d", count)
 				}
-				if !strings.Contains(native.String(), "How to use both books") || !strings.Contains(native.String(), "Recipe links") {
+				if !strings.Contains(native.String(), "How to use both books") || strings.Contains(native.String(), "<h4>Recipe links</h4>") {
 					t.Fatal("instructions and reference headings missing")
 				}
 			}
@@ -662,6 +662,7 @@ func TestFixedGuidanceRecordedProviderAndGap(t *testing.T) {
 					if err := json.Unmarshal(body, &changed); err != nil {
 						t.Fatal(err)
 					}
+					copyTestOmissionAuthority(t, prepared, changed)
 					for i, node := range changed.Nodes {
 						if node.Module == nil || node.Module.Code != "B1-11" {
 							continue
@@ -685,7 +686,24 @@ func TestFixedGuidanceRecordedProviderAndGap(t *testing.T) {
 					}
 				}
 				module := n.Books[0].Modules["B1-11"]
-				module.Blocks[0].Paragraph.Runs[0].Text += " altered"
+				role := module.Blocks[0].Role
+				module.Blocks[0] = nativeText(parentBook2Runs(module.Blocks[0].Paragraph.Runs) + " altered")
+				n.Books[0].Modules["B1-11"] = module
+				if !gap {
+					if role != "writing-heading" {
+						t.Fatalf("recorded growth fixture lost its writing heading: %q", role)
+					}
+					const want = "module B1-11: writing table requires its native heading and writing rows"
+					rejected, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+					if err == nil || err.Error() != want || !reflect.DeepEqual(rejected, bookdocx.ReaderDocument{}) {
+						t.Fatalf("roleless growth heading missed its earlier content guard: %v", err)
+					}
+					result, err := RenderReader(context.Background(), n.Books[0], options)
+					if err == nil || err.Error() != "reader content: "+want || !fixedGuidanceNoResult(result) {
+						t.Fatalf("roleless growth heading reached reader output: %v", err)
+					}
+				}
+				module.Blocks[0].Role = role
 				n.Books[0].Modules["B1-11"] = module
 				result, err := RenderReader(context.Background(), n.Books[0], options)
 				if err == nil || !strings.Contains(err.Error(), "fixed guidance source coverage changed") || !fixedGuidanceNoResult(result) {
@@ -755,6 +773,7 @@ func TestFixedGuidanceTitleStructure(t *testing.T) {
 						if err := json.Unmarshal(body, &changed); err != nil {
 							t.Fatal(err)
 						}
+						copyTestOmissionAuthority(t, stage.doc, changed)
 						found := false
 						for _, node := range changed.Nodes {
 							if node.Module == nil || node.Module.Code != code {
@@ -818,6 +837,23 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 			set = fixedGuidanceHeldFixture(t, s, set)
 		}
 		n := NativeBindings(s, set)
+		suppressed := n.Books[0].Modules["B1-12"]
+		if !suppressed.Suppressed || suppressed.RetainForValidation || suppressed.Gap == "" || len(suppressed.Blocks)+len(suppressed.Entries) != 0 {
+			t.Fatal("empty growth-plan fixture lost its suppression contract")
+		}
+		// Retain the honest gap so both raw and prepared entry destinations come from ReadContent.
+		originalRequest, err := json.Marshal(n.Books[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := n.Books[0]
+		request.Modules = make(map[string]bookdocx.Module, len(n.Books[0].Modules))
+		for code, module := range n.Books[0].Modules {
+			request.Modules[code] = module
+		}
+		destination := suppressed
+		destination.Suppressed = false
+		request.Modules["B1-12"] = destination
 		current := fixedGuidanceReaderOptions(t, s, set, n)
 		legacy := current
 		legacy.Book1SourceContract = Book1SourceLegacyUnbound
@@ -826,9 +862,23 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 		if err := RenderReaderHTML(&olderOutput, older, legacy); err != nil || olderOutput.Len() == 0 {
 			t.Fatalf("source-free older reader control: %v", err)
 		}
-		raw, err := bookdocx.ReadContent(context.Background(), n.Books[0])
+		raw, err := bookdocx.ReadContent(context.Background(), request)
 		if err != nil {
 			t.Fatal(err)
+		}
+		gapFound := false
+		for _, node := range raw.Nodes {
+			if node.Module != nil && node.Module.Code == "B1-12" {
+				content := node.Module.Content
+				gapFound = !content.Suppressed && !content.RetainForValidation && content.Gap == destination.Gap && len(content.Blocks)+len(content.Entries) == 0
+			}
+		}
+		if !gapFound {
+			t.Fatal("entry destination lost its honest gap")
+		}
+		var baseline bytes.Buffer
+		if err := RenderReaderHTML(&baseline, raw, current); err != nil || baseline.Len() == 0 {
+			t.Fatalf("unmodified gap destination rejected: %v", err)
 		}
 		prepared, err := PrepareParentReader(raw, current)
 		if err != nil {
@@ -890,6 +940,7 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 						if err := json.Unmarshal(body, &changed); err != nil {
 							t.Fatal(err)
 						}
+						copyTestOmissionAuthority(t, stage.doc, changed)
 						for _, node := range changed.Nodes {
 							if node.Module == nil {
 								continue
@@ -930,6 +981,7 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 						for _, node := range changed.Nodes {
 							if node.Module != nil && node.Module.Code == target {
 								found = true
+								node.Module.Content.Gap = ""
 								node.Module.Content.Entries = append(node.Module.Content.Entries, bookdocx.Entry{ID: "entry", Blocks: []bookdocx.Block{fixedGuidanceExpected("B1-11")[0]}})
 							}
 						}
@@ -959,13 +1011,28 @@ func TestFixedGuidanceRejectsEntryClaims(t *testing.T) {
 				}
 			}
 		}
-		module := n.Books[0].Modules["B1-12"]
+		module := suppressed
 		module.Gap = ""
 		module.Entries = append(module.Entries, bookdocx.Entry{ID: "entry", Blocks: []bookdocx.Block{fixedGuidanceExpected("B1-11")[0]}})
-		n.Books[0].Modules["B1-12"] = module
-		result, err := RenderReader(context.Background(), n.Books[0], current)
+		request.Modules["B1-12"] = module
+		const suppressedError = "module B1-12: suppressed module requires an omission reason and no content"
+		rejected, err := bookdocx.ReadContent(context.Background(), request)
+		if err == nil || err.Error() != suppressedError || !reflect.DeepEqual(rejected, bookdocx.ReaderDocument{}) {
+			t.Fatalf("suppressed entry content missed its earlier content guard: %v", err)
+		}
+		result, err := RenderReader(context.Background(), request, current)
+		if err == nil || err.Error() != "reader content: "+suppressedError || !fixedGuidanceNoResult(result) {
+			t.Fatalf("suppressed entry content reached reader output: %v", err)
+		}
+		module.Suppressed = false
+		request.Modules["B1-12"] = module
+		result, err = RenderReader(context.Background(), request, current)
 		if err == nil || !strings.Contains(err.Error(), "source cannot appear inside an entry") || !fixedGuidanceNoResult(result) {
-			t.Fatal("entry source reached reader output")
+			t.Fatalf("entry source reached reader output: %v", err)
+		}
+		afterRequest, err := json.Marshal(n.Books[0])
+		if err != nil || !bytes.Equal(originalRequest, afterRequest) || !reflect.DeepEqual(n.Books[0].Modules["B1-12"], suppressed) {
+			t.Fatalf("negative fixture changed the original suppressed request: %v", err)
 		}
 	}
 }

@@ -245,12 +245,14 @@ func TestGeneratePutsThePrescriptionPhotoOnBook1(t *testing.T) {
 // document. See docs/superpowers/specs/2026-09-05-direct-generation-design.md.
 func TestGenerateProducesBooksForEverySpecialCareCondition(t *testing.T) {
 	h := New(testPool(t), aidraft.Disabled)
+	h.finalize = bindingFinalizer
 	h.reader = bindingReader
 	r := chi.NewRouter()
 	r.Post("/api/books/generate", h.BookGenerate)
 
 	for _, id := range specialCareConditionIDs(t, h) {
 		reader, calls := specialCareRouteReader(t, "", id, "chronic")
+		h.finalize = bindingFinalizer
 		h.reader = reader
 		body := `{"display_name":"SC Child","date_of_birth":"2022-05-01","conditions":[
 		           {"trigger_field":"Special_Care_Condition","flag_value":"` + id + `","class":"chronic"}]}`

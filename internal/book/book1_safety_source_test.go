@@ -264,7 +264,7 @@ func TestBook1SafetySourceNativeLegacy(t *testing.T) {
 					}
 					text := strings.Join(strings.Fields(compactNodeText(root)), " ")
 					for _, wanted := range []string{
-						book1SafetyTemperatureGap, book1SafetyJurisdictionGap, book1SafetyScope, book1SafetyPlanScope,
+						book1SafetyTemperatureGap, book1SafetyScope, book1SafetyPlanScope,
 						"A food allergy is different from food intolerance.", "Never assume that every child will react to the same allergens.",
 						"Use the child's prescribed adrenaline auto-injector immediately, if available, according to the allergy action plan.",
 						"Call emergency medical services and arrange immediate hospital assessment.", "Follow the child's prescribed emergency action plan.",
@@ -276,7 +276,7 @@ func TestBook1SafetySourceNativeLegacy(t *testing.T) {
 							t.Errorf("%s: missing %q", name, wanted)
 						}
 					}
-					for _, forbidden := range []string{"74°C", "75°C", "112 in India", "Under FSSAI food-labelling requirements"} {
+					for _, forbidden := range []string{book1SafetyJurisdictionGap, "74°C", "75°C", "112 in India", "Under FSSAI food-labelling requirements"} {
 						if strings.Contains(text, forbidden) {
 							t.Errorf("%s: unsupported jurisdiction or unresolved temperature %q", name, forbidden)
 						}
@@ -315,6 +315,12 @@ func checkSafetySourceRendered(t *testing.T, route string, root *html.Node) {
 			id = book1SafetyDisplayPrefix + "D" + fmt.Sprint(original.D)
 		}
 		nodes := bySource[id]
+		if original.D == 1777 {
+			if len(nodes) != 0 {
+				t.Errorf("%s: absent jurisdiction placeholder printed", route)
+			}
+			continue
+		}
 		if len(nodes) != 1 {
 			t.Errorf("%s: D%d rendered %d times", route, original.D, len(nodes))
 			continue
@@ -328,8 +334,6 @@ func checkSafetySourceRendered(t *testing.T, route string, root *html.Node) {
 				want = book1SafetyTemperatureGap
 			case 1749:
 				want = "Call emergency medical services and arrange immediate hospital assessment."
-			case 1777:
-				want = book1SafetyJurisdictionGap
 			}
 			if strings.Join(strings.Fields(compactNodeText(nodes[0])), " ") != strings.Join(strings.Fields(want), " ") {
 				t.Errorf("%s: D%d differs from its source-scoped projection", route, original.D)
@@ -636,12 +640,12 @@ func TestBook1SafetySourceNativeWordScope(t *testing.T) {
 					}
 				}
 				content := text.String()
-				for _, want := range []string{book1SafetyScope, book1SafetyTemperatureGap, book1SafetyJurisdictionGap, book1SafetyPlanScope, "Call emergency medical services and arrange immediate hospital assessment.", "Known food allergy", "Suspected allergen, if under assessment"} {
+				for _, want := range []string{book1SafetyScope, book1SafetyTemperatureGap, book1SafetyPlanScope, "Call emergency medical services and arrange immediate hospital assessment.", "Known food allergy", "Suspected allergen, if under assessment"} {
 					if !strings.Contains(content, want) {
 						t.Errorf("native Word missing %q", want)
 					}
 				}
-				for _, forbidden := range []string{"74°C", "75°C", "112 in India", "Under FSSAI food-labelling requirements"} {
+				for _, forbidden := range []string{book1SafetyJurisdictionGap, "74°C", "75°C", "112 in India", "Under FSSAI food-labelling requirements"} {
 					if strings.Contains(content, forbidden) {
 						t.Errorf("native Word contains unsupported source value %q", forbidden)
 					}
@@ -793,7 +797,7 @@ func TestBook1SafetySourceRecordedAllergyStates(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/held=%t", state.name, held), func(t *testing.T) {
 				s, set, _, _ := book1SafetyFixture(t, "", held)
 				s.Allergens = nil
-				card := &SafetyCard{}
+				card := &SafetyCard{Rules: []Row{{Label: "Synthetic hazard", Reference: "Synthetic source", Note: "Synthetic safety fixture only."}}}
 				if state.confirmed {
 					s.Allergens = append(s.Allergens, profile.DeclaredAllergen{Group: "Recorded confirmed food", Status: "confirmed", Source: "parent_reported"})
 					card.Confirmed = []string{"Recorded confirmed food"}
@@ -962,6 +966,7 @@ func TestBook1SafetySourceNeighborLabels(t *testing.T) {
 			t.Run(fmt.Sprintf("held=%t/%s", held, change), func(t *testing.T) {
 				s, set, _, _ := book1SafetyFixture(t, "", held)
 				set.Book1.Sections[0].Prose = append(set.Book1.Sections[0].Prose, "Labels: B1-56 and B2-01.")
+				set.Book1.Sections = append(set.Book1.Sections, Section{BlockID: "B1-010", Title: "Synthetic neighboring reference", TemplateID: "B1-TRACKER-01", Prose: []string{"Synthetic neighboring guidance for a test only."}})
 				n := NativeBindings(s, set)
 				options := book1SafetyReaderOptions(t, &set, n)
 				request := n.Books[0]

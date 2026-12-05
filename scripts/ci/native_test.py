@@ -27,6 +27,8 @@ class NativeCommandTest(unittest.TestCase):
                                'BOOK_READER_ADMIN_DSN': 'fixture', 'BOOK_READER_ASSEMBLY_DSN': 'fixture',
                                'BOOK_READER_ASSEMBLY_DATABASE': 'ci_reader', 'BOOK_READER_ASSEMBLY_SYSTEM_ID': '123',
                                'BOOK_READER_EVIDENCE_DIR': '/caller-reader',
+                               'BOOK_COMPACT_LEGACY_PDF': '0', 'BOOK_COMPACT_LEGACY_OUTPUT': '/caller-legacy',
+                               'BOOK_RECORDED_GROWTH_PLAN_PDF': '0', 'BOOK_RECORDED_GROWTH_PLAN_OUTPUT': '/caller-growth-plan',
                                'BOOK_SOURCE_PICTURE_NATIVE': '1', 'BOOK_SOURCE_PICTURE_EVIDENCE': '/caller-picture',
                                'BOOK_SOURCE_PICTURE_FIXTURE': '/caller-fixture.json'})
 
@@ -50,6 +52,8 @@ class NativeCommandTest(unittest.TestCase):
                 calls.append((command, name, timeout, dict(values), kwargs))
                 self.assertEqual(destination, reports)
                 if name == 'fixtures-build':
+                    self.assertNotIn('BOOK_COMPACT_LEGACY_PDF', values)
+                    self.assertNotIn('BOOK_COMPACT_LEGACY_OUTPUT', values)
                     self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
                     self.assertNotIn('BOOK_ORAL_COMPONENT_PDF', values)
                     self.assertNotIn('BOOK_HELD_INDICES_PDF', values)
@@ -60,6 +64,8 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_DENTAL_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', values)
+                    self.assertNotIn('BOOK_RECORDED_GROWTH_PLAN_PDF', values)
+                    self.assertNotIn('BOOK_RECORDED_GROWTH_PLAN_OUTPUT', values)
                     self.assertNotIn('BOOK_ORAL_RETURNED_COMPONENT', values)
                     self.assertNotIn('BOOK_ORAL_COMPONENT_DIR', values)
                     self.assertNotIn('BOOK_GROWTH_LAYOUT_PDF', values)
@@ -76,6 +82,8 @@ class NativeCommandTest(unittest.TestCase):
                         os.chmod(command[3], 0o700)
                     return fixture_build_exit
                 if name == 'fixtures':
+                    self.assertNotIn('BOOK_COMPACT_LEGACY_PDF', values)
+                    self.assertNotIn('BOOK_COMPACT_LEGACY_OUTPUT', values)
                     self.assertNotIn('BOOK_READER_ASSEMBLY_DB', values)
                     self.assertNotIn('BOOK_ORAL_COMPONENT_PDF', values)
                     self.assertNotIn('BOOK_HELD_INDICES_PDF', values)
@@ -86,6 +94,8 @@ class NativeCommandTest(unittest.TestCase):
                     self.assertNotIn('BOOK_DENTAL_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF', values)
                     self.assertNotIn('BOOK_FIXED_DAILY_PDF_DIR', values)
+                    self.assertNotIn('BOOK_RECORDED_GROWTH_PLAN_PDF', values)
+                    self.assertNotIn('BOOK_RECORDED_GROWTH_PLAN_OUTPUT', values)
                     self.assertNotIn('BOOK_ORAL_RETURNED_COMPONENT', values)
                     self.assertNotIn('BOOK_ORAL_COMPONENT_DIR', values)
                     self.assertNotIn('BOOK_GROWTH_LAYOUT_PDF', values)
@@ -128,7 +138,25 @@ class NativeCommandTest(unittest.TestCase):
                 self.assertEqual((picture_dir.stat().st_uid, picture_dir.stat().st_gid), (os.getuid(), os.getgid()))
                 self.assertEqual(list(picture_dir.iterdir()), [])
                 self.assertNotIn('BOOK_SOURCE_PICTURE_FIXTURE', values)
+                self.assertEqual(values['BOOK_COMPACT_LEGACY_PDF'], '1')
+                legacy_dir = Path(values['BOOK_COMPACT_LEGACY_OUTPUT'])
+                self.assertEqual(legacy_dir, directories[4])
+                self.assertNotIn(legacy_dir, directories[:4])
+                self.assertTrue(legacy_dir.is_dir())
+                self.assertFalse(legacy_dir.is_symlink())
+                self.assertEqual(legacy_dir.stat().st_mode & 0o777, 0o700)
+                self.assertEqual((legacy_dir.stat().st_uid, legacy_dir.stat().st_gid), (os.getuid(), os.getgid()))
+                self.assertEqual(list(legacy_dir.iterdir()), [])
                 self.assertEqual(values['BOOK_READER_EVIDENCE_DIR'], '/reports/reader')
+                self.assertEqual(values['BOOK_RECORDED_GROWTH_PLAN_PDF'], '1')
+                plan_dir = Path(values['BOOK_RECORDED_GROWTH_PLAN_OUTPUT'])
+                self.assertEqual(plan_dir, directories[5])
+                self.assertNotIn(plan_dir, directories[:5])
+                self.assertTrue(plan_dir.is_dir())
+                self.assertFalse(plan_dir.is_symlink())
+                self.assertEqual(plan_dir.stat().st_mode & 0o777, 0o700)
+                self.assertEqual((plan_dir.stat().st_uid, plan_dir.stat().st_gid), (os.getuid(), os.getgid()))
+                self.assertEqual(list(plan_dir.iterdir()), [])
                 self.assertEqual(kwargs, {'stderr_path': reports/'native-full.stderr.log'})
                 output = json.dumps({'Action': 'pass', 'Package': 'example/package'})+'\n'+stdout_extra
                 if actual_child:
@@ -142,17 +170,30 @@ class NativeCommandTest(unittest.TestCase):
             if complete_events:
                 validator = lambda events, code, packages: {'errors': []}
             def private_dir(*, prefix, dir):
-                self.assertEqual(dir, '/work/tmp')
-                if prefix == 'responsive-picture-':
+                self.assertEqual(dir, '/work' if prefix == 'recorded-growth-plan-' else '/work/tmp')
+                if prefix in ('responsive-picture-', 'compact-legacy-', 'recorded-growth-plan-'):
                     self.assertEqual(env['BOOK_GROWTH_LAYOUT_PDF'], '1')
                     self.assertEqual(Path(env['BOOK_GROWTH_LAYOUT_OUTPUT']), directories[2])
                 else:
                     self.assertNotIn('BOOK_GROWTH_LAYOUT_PDF', env)
                     self.assertNotIn('BOOK_GROWTH_LAYOUT_OUTPUT', env)
-                self.assertNotIn('BOOK_SOURCE_PICTURE_NATIVE', env)
-                self.assertNotIn('BOOK_SOURCE_PICTURE_EVIDENCE', env)
+                if prefix in ('compact-legacy-', 'recorded-growth-plan-'):
+                    self.assertEqual(env['BOOK_SOURCE_PICTURE_NATIVE'], '1')
+                    self.assertEqual(Path(env['BOOK_SOURCE_PICTURE_EVIDENCE']), directories[3])
+                else:
+                    self.assertNotIn('BOOK_SOURCE_PICTURE_NATIVE', env)
+                    self.assertNotIn('BOOK_SOURCE_PICTURE_EVIDENCE', env)
+                if prefix == 'recorded-growth-plan-':
+                    self.assertEqual(env['BOOK_RECORDED_GROWTH_PLAN_PDF'], '1')
+                    self.assertEqual(env['BOOK_COMPACT_LEGACY_PDF'], '1')
+                    self.assertEqual(Path(env['BOOK_COMPACT_LEGACY_OUTPUT']), directories[4])
+                else:
+                    self.assertNotIn('BOOK_RECORDED_GROWTH_PLAN_PDF', env)
+                    self.assertNotIn('BOOK_COMPACT_LEGACY_PDF', env)
+                    self.assertNotIn('BOOK_COMPACT_LEGACY_OUTPUT', env)
+                self.assertNotIn('BOOK_RECORDED_GROWTH_PLAN_OUTPUT', env)
                 self.assertNotIn('BOOK_SOURCE_PICTURE_FIXTURE', env)
-                self.assertEqual(prefix, ('fixture-build-', 'oral-returned-', 'growth-layout-', 'responsive-picture-')[len(directories)])
+                self.assertEqual(prefix, ('fixture-build-', 'oral-returned-', 'growth-layout-', 'responsive-picture-', 'compact-legacy-', 'recorded-growth-plan-')[len(directories)])
                 self.assertEqual([call[1] for call in calls], [] if not directories else ['fixtures-build', 'fixtures'])
                 directory = make_tempdir(prefix=prefix, dir=root)
                 directories.append(Path(directory))
@@ -167,7 +208,7 @@ class NativeCommandTest(unittest.TestCase):
                 finally:
                     if fixture_identity_change:
                         self.assertEqual(len(directories), 1)
-            self.assertEqual(len(directories), 1 if fixture_build_exit or fixture_exit else 4)
+            self.assertEqual(len(directories), 1 if fixture_build_exit or fixture_exit else 6)
             receipt = reports/'native-result.json'
             return result, calls, validate.call_args, json.loads(receipt.read_text()) if receipt.exists() else None
 
@@ -193,10 +234,13 @@ class NativeCommandTest(unittest.TestCase):
         self.assertEqual(env['BOOK_GROWTH_LOG_LAYOUT'], '1')
         self.assertEqual(env['BOOK_DENTAL_PDF'], '1')
         self.assertEqual(env['BOOK_FIXED_DAILY_PDF'], '1')
+        self.assertEqual(env['BOOK_RECORDED_GROWTH_PLAN_PDF'], '1')
+        self.assertIn('BOOK_RECORDED_GROWTH_PLAN_OUTPUT', env)
         self.assertEqual(env['BOOK_ORAL_RETURNED_COMPONENT'], '1')
         self.assertEqual(env['BOOK_GROWTH_LAYOUT_PDF'], '1')
         self.assertNotIn('BOOK_GROWTH_BASELINE_HTML', env)
         self.assertEqual(env['BOOK_SOURCE_PICTURE_NATIVE'], '1')
+        self.assertEqual(env['BOOK_COMPACT_LEGACY_PDF'], '1')
         self.assertNotIn('BOOK_SOURCE_PICTURE_FIXTURE', env)
         self.assertEqual(env['BOOK_READER_EVIDENCE_DIR'], '/reports/reader')
         self.assertNotIn('BOOK_GROWTH_LOG_EVIDENCE', env)

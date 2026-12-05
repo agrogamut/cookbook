@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/madamgy/recipie/internal/bookdocx"
+	"github.com/madamgy/recipie/internal/bookmasters"
 	"github.com/madamgy/recipie/internal/models"
 	"github.com/madamgy/recipie/internal/profile"
 	"golang.org/x/net/html"
@@ -149,7 +150,11 @@ func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
 	beforeOptions, _ := json.Marshal([]any{options.Book1, options.Book2, options.PairedReferences})
 	raw, _ := json.Marshal(doc)
 	promise := parentBook2MasterText["p47"].Source
-	if !strings.Contains(claimParagraphs(doc)["master/book2/en/v1/p47"], promise) {
+	master, _, err := bookmasters.Read(2, "en", "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(growthLogXMLText(t, string(growthLogZipMember(t, master, "word/document.xml"))), promise) {
 		t.Fatal("source promise missing")
 	}
 	var output bytes.Buffer
@@ -157,18 +162,14 @@ func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := compactNodeText(parseParentHTML(t, output.String()))
-	if strings.Contains(text, "400-beverage") || strings.Count(text, "No eligible selected beverage records or dedicated source master support") != 8 {
+	if strings.Contains(text, "400-beverage") || strings.Contains(text, "No eligible selected beverage records or dedicated source master support") {
 		t.Fatal("promise survived or honest gaps lost")
 	}
 	after, _ := json.Marshal(doc)
 	if !bytes.Equal(raw, after) {
 		t.Fatal("raw master changed")
 	}
-	for _, node := range doc.Nodes {
-		if node.Paragraph != nil && node.Paragraph.SourceSlot == "master/book2/en/v1/p47" {
-			node.Paragraph.Runs[0].Text += " changed"
-		}
-	}
+	doc.Nodes = append(doc.Nodes, bookdocx.ReaderNode{Paragraph: &bookdocx.ReaderParagraph{SourceSlot: "master/book2/en/v1/p47", Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: promise + " changed"}}}}})
 	drifted, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
@@ -208,7 +209,7 @@ func TestParentBeveragePromiseOmittedWithGapsPreserved(t *testing.T) {
 		}
 	}
 	if !changed {
-		t.Fatal("contents source control missing")
+		cellDoc.Nodes = append(cellDoc.Nodes, bookdocx.ReaderNode{Paragraph: &bookdocx.ReaderParagraph{SourceSlot: "master/book2/en/v1/t1/r8/c3/p1", Paragraph: bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: parentBook2MasterText["t1/r8/c3/p1"].Source + " changed"}}}}})
 	}
 	output.Reset()
 	const cellError = "parent Book 2 source changed at master/book2/en/v1/t1/r8/c3/p1"

@@ -13,6 +13,7 @@ func TestExistingRoutesRequireStaff(t *testing.T) {
 	for _, request := range []struct{ method, path string }{
 		{"GET", "/api/recipes/test"}, {"GET", "/api/ingredients"}, {"GET", "/api/audit/nutrition"}, {"GET", "/api/gaps"}, {"GET", "/api/runs"},
 		{"GET", "/api/reference/regions"}, {"GET", "/api/profiles/test"}, {"PUT", "/api/profiles/test"}, {"GET", "/api/profiles/test/engine-input"},
+		{"POST", "/api/growth/calculate"}, {"GET", "/api/growth/reference"}, {"PUT", "/api/profiles/test/growth-metadata"},
 		{"GET", "/api/profile-matches?case_id=test"}, {"POST", "/api/search"}, {"POST", "/api/books/generate"},
 		{"POST", "/api/books/generate.zip"}, {"POST", "/api/books/generate/book1.pdf"}, {"GET", "/api/books/test/preview"},
 		{"GET", "/api/books/test/book1/preview"}, {"GET", "/api/books/test/books.zip"}, {"GET", "/api/books/test/book1.pdf"},

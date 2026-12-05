@@ -258,7 +258,7 @@ func TestPlannerAbsentAllWithheldAndInvalid(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if len(plannerHTMLTables(t, out.String())) != 0 || !strings.Contains(compactNodeText(parseParentHTML(t, out.String())), tc.gap) {
+				if len(plannerHTMLTables(t, out.String())) != 0 || strings.Contains(compactNodeText(parseParentHTML(t, out.String())), tc.gap) != (tc.gap == plannerHeldEmpty) {
 					t.Fatal("missing selection or hold became a blank form")
 				}
 			}
@@ -684,6 +684,7 @@ func TestPlannerRawAndPreparedProjectionsAndTitle(t *testing.T) {
 						if err := json.Unmarshal(body, &altered); err != nil {
 							t.Fatal(err)
 						}
+						copyTestOmissionAuthority(t, doc, altered)
 						for _, node := range altered.Nodes {
 							if node.Module != nil && node.Module.Code == "B1-49" {
 								mutate(node.Module)

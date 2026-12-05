@@ -8,12 +8,13 @@ import { PlannerRowSelector } from "@/components/planner-row-selector";
 import { ChoiceField } from "@/components/choice-field";
 import { AllergenDetails } from "@/components/allergen-details";
 import { SuspectedAllergenFieldset } from "@/components/suspected-allergen-fieldset";
+import { allergenCoverageDescription, allergenCoverageLabel } from "@/lib/allergen-coverage";
 import { UnavailableAllergens } from "@/components/unavailable-allergens";
 import {
-  GenerateInput, matchProfiles, getProfile,
+  GenerateInput, matchProfiles, getProfile, putGrowthMetadata,
 } from "@/lib/api";
 import type {
-  GrowthExactValues, MatchCandidate, StoredProfileAllergen, StoredProfileCondition, StoredProfilePreference,
+  GrowthExactValues, MatchCandidate, StoredProfileAllergen, StoredProfileCondition, StoredProfilePreference, RecordedGrowthPlan,
 } from "@/lib/types";
 import { ClinicalFlagsFieldset } from "@/components/clinical-flags-fieldset";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ const field = "space-y-1";
 type Photo = { dataUri: string; name: string } | null;
 
 type GrowthRow = {
+	measurement_position: string;
+	edema: string;
   measured_on: string;
   weight_kg: string;
   height_cm: string;
@@ -47,13 +50,20 @@ type GrowthRow = {
 };
 
 const emptyGrowth: GrowthRow = {
+	measurement_position: "", edema: "",
   measured_on: "", weight_kg: "", height_cm: "", head_circumference_cm: "",
   weight_for_age_z: "", height_for_age_z: "", bmi_for_age_z: "",
   interpretation: "", measured_by: "",
 };
 
 const growthNumberKeys = ["weight_kg", "height_cm", "head_circumference_cm", "weight_for_age_z", "height_for_age_z", "bmi_for_age_z"] as const;
+
+function growthFacts(rows: GrowthRow[]): string {
+  return JSON.stringify(rows.map((row) => Object.fromEntries(Object.entries(row)
+    .filter(([key]) => key !== "measurement_position" && key !== "edema"))));
+}
 const growthLabels: Record<keyof GrowthRow, string> = {
+	measurement_position: "Measurement position", edema: "Edema recorded",
   measured_on: "Measurement date", weight_kg: "Weight (kg)", height_cm: "Height (cm)",
   head_circumference_cm: "Head circumference (cm)", weight_for_age_z: "Weight-for-age z-score",
   height_for_age_z: "Height-for-age z-score", bmi_for_age_z: "BMI-for-age z-score",
@@ -209,6 +219,12 @@ export function ChildInputForm({
   const [recoverySelected, setRecoverySelected] = useState(false);
   const [clinicalFlags, setClinicalFlags] = useState<Record<string, string>>({});
   const [growth, setGrowth] = useState<GrowthRow[]>([]);
+  const [growthRevision, setGrowthRevision] = useState("");
+  const [savedGrowthFacts, setSavedGrowthFacts] = useState("");
+  const [savedGrowthIdentity, setSavedGrowthIdentity] = useState("");
+  const [savingGrowth, setSavingGrowth] = useState(false);
+  const [growthSaveStatus, setGrowthSaveStatus] = useState("");
+  const [growthPlan, setGrowthPlan] = useState<RecordedGrowthPlan>({});
   const frontPhoto = useBookPhoto();
   const backPhoto = useBookPhoto();
   const prescription = useBookPhoto();
@@ -218,7 +234,7 @@ export function ChildInputForm({
   useEffect(() => { onDraftChange?.(); }, [onDraftChange, name, dob, caseId, motherName,
     sex, language, region, cuisine, diet, vegan, religiousRestriction, budget, maxPrep,
     maxCook, confirmed, suspected, loadedAllergens, loadedConditions, conditionTiming, specialCare, clinicalMarker, plannerRows, toiletTrainingSelected, foodRefusalSelected, bedWettingSelected, recoverySelected,
-    clinicalFlags, growth, frontPhoto.photo, frontPhoto.caption, backPhoto.photo,
+    clinicalFlags, growth, growthPlan, frontPhoto.photo, frontPhoto.caption, backPhoto.photo,
     backPhoto.caption, prescription.photo, prescription.caption]);
 
   const references = useInputReferences();
@@ -294,13 +310,19 @@ export function ChildInputForm({
       setLoadedConditions(p.conditions ?? []);
       setLoadedPreferences(p.preferences ?? []);
       setMissingHistory(p.growth === undefined || p.conditions === undefined);
-      setGrowth((p.growth ?? []).map((row) => Object.fromEntries(
+      setGrowthPlan(p.growth_plan ?? {});
+      const loadedGrowth = (p.growth ?? []).map((row) => Object.fromEntries(
         Object.keys(emptyGrowth).map((key) => [key, String(
           row.exact_values && growthNumberKeys.some((numberKey) => numberKey === key)
             ? row.exact_values[key as keyof GrowthExactValues] ?? ""
             : row[key as keyof typeof row] ?? "",
         )]),
-      ) as GrowthRow));
+      ) as GrowthRow);
+      setGrowth(loadedGrowth);
+      setGrowthRevision(p.growth_revision ?? "");
+      setSavedGrowthFacts(growthFacts(loadedGrowth));
+      setSavedGrowthIdentity(JSON.stringify([p.case_id ?? "", p.display_name ?? "", p.date_of_birth, p.mother_name ?? ""]));
+      setGrowthSaveStatus("");
       setAttachmentNotice("Attachments and captions were cleared for the selected saved child. Select documents for this child.");
     }
     setPlannerRows([]);
@@ -334,6 +356,7 @@ export function ChildInputForm({
   }
 
   function differentChild() {
+    setGrowthPlan({});
     setPlannerRows([]);
     setToiletTrainingSelected(false);
     setFoodRefusalSelected(false);
@@ -434,6 +457,12 @@ export function ChildInputForm({
         if (g[key].trim() && !validNumber(g[key])) errors.push(`Visit ${index + 1}: ${growthLabels[key]} must be a finite decimal within the book display range. The value has not been submitted.`);
       }
     });
+    const hasGrowthPlan = Boolean(growthPlan.target?.trim() || growthPlan.target_date || growthPlan.plan?.trim());
+    if (hasGrowthPlan && (!growthPlan.recorded_by?.trim() || !growthPlan.source?.trim())) {
+      errors.push("Recorded growth plans require the recorded author and source.");
+    }
+    if (growthPlan.target_date && !validDate(growthPlan.target_date)) errors.push("Enter a valid recorded growth target date.");
+    if (!hasGrowthPlan && (growthPlan.recorded_by?.trim() || growthPlan.source?.trim())) errors.push("Enter a recorded target, date or plan, or clear the growth plan attribution.");
     const selectedConditions = [
       ...(specialCare ? [["Special_Care_Condition", specialCare]] : []),
       ...Object.entries(clinicalFlags),
@@ -492,11 +521,14 @@ export function ChildInputForm({
       .filter((g) => g.measured_on.trim() !== "")
       .map((g) => ({
         measured_on: g.measured_on,
+		measurement_position: (g.measurement_position || null) as "recumbent" | "standing" | null,
+		edema: g.edema === "" ? null : g.edema === "true",
         exact_values: Object.fromEntries(growthNumberKeys.map((key) => [key, exactDecimal(g[key])])) as GrowthExactValues,
         interpretation: g.interpretation || undefined,
         measured_by: g.measured_by || undefined,
       }));
     if (rows.length > 0) input.growth = rows;
+    if (hasGrowthPlan) input.growth_plan = growthPlan;
     if (new Blob([JSON.stringify(input)]).size > 16 * 1024 * 1024) {
       setValidationErrors(["The combined request exceeds 16 MB after image encoding. Remove or reduce an attachment and try again."]);
       setOpenSections((sections) => [...new Set([...sections, "photographs"])]);
@@ -518,7 +550,31 @@ export function ChildInputForm({
   const photoCount = [frontPhoto.photo, backPhoto.photo, prescription.photo].filter(Boolean).length;
 
   function growthCell(i: number, key: keyof GrowthRow) {
-    return (v: string) => setGrowth(growth.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+    return (v: string) => {
+      setGrowthSaveStatus("");
+      setGrowth(growth.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+    };
+  }
+
+  async function saveGrowthMetadata() {
+    if (!loadedChildID || !growthRevision || identityKey !== savedGrowthIdentity || growthFacts(growth) !== savedGrowthFacts) return;
+    const childID = loadedChildID;
+    const sequence = loadSequence.current;
+    setSavingGrowth(true);
+    setGrowthSaveStatus("");
+    try {
+      const result = await putGrowthMetadata(childID, growthRevision, growth.map((row) => ({
+        measured_on: row.measured_on, measurement_position: row.measurement_position || null,
+        edema: row.edema === "" ? null : row.edema === "true",
+      })));
+      if (sequence !== loadSequence.current) return;
+      setGrowthRevision(result.growth_revision);
+      setGrowthSaveStatus("Position and edema saved for these visits.");
+    } catch (error) {
+      if (sequence === loadSequence.current) setGrowthSaveStatus(error instanceof Error ? error.message : "Could not save growth metadata. Reload the saved child before retrying.");
+    } finally {
+      setSavingGrowth(false);
+    }
   }
 
   return (
@@ -533,7 +589,7 @@ export function ChildInputForm({
         </div>}
         {loadingRecord && <p role="status" className="text-xs text-muted-foreground">Loading saved child...</p>}
         {loadMatchError && <p role="alert" className="text-xs text-destructive">{loadMatchError}</p>}
-        {loadedChildID && <p className="text-xs text-muted-foreground">Loaded saved child {loadedChildID}. Changes here affect this generation only and do not update the saved profile.</p>}
+        {loadedChildID && <p className="text-xs text-muted-foreground">Loaded saved child {loadedChildID}. Changes affect this generation. The separate growth action saves position and edema for existing visits.</p>}
         {missingHistory && <p role="status" className="text-xs text-destructive">This server did not return growth or condition history. Those missing records cannot be included automatically. Enter the current details before generating.</p>}
         {loadedPreferences.length > 0 && <div className="space-y-1 text-xs text-muted-foreground">
           <p>Saved ingredient preferences are not accepted by inline book generation and will not affect this request:</p>
@@ -643,10 +699,10 @@ export function ChildInputForm({
                   {allergens.map((a) => (
                     <button key={a.allergen_group} type="button"
                             onClick={() => toggle(confirmed, setConfirmed, a.allergen_group)}
-                            aria-pressed={confirmed.includes(a.allergen_group)} title={a.note}
+                            aria-pressed={confirmed.includes(a.allergen_group)} title={allergenCoverageDescription(a)}
                             className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <Badge variant={confirmed.includes(a.allergen_group) ? "destructive" : "outline"}>
-                        {a.allergen_group}{!a.screens && " - no corpus tag"}
+                        {a.allergen_group}{" - " + allergenCoverageLabel(a)}
                       </Badge>
                     </button>
                   ))}
@@ -654,7 +710,7 @@ export function ChildInputForm({
               </div>
               <UnavailableAllergens options={allergens} selected={confirmed} status="confirmed"
                 onRemove={(group) => setConfirmed((current) => current.filter((value) => value !== group))} />
-              <p className="text-xs text-muted-foreground">Choose the recorded source for each new declaration. Severity may remain unrecorded. Loaded declarations keep their details until you explicitly change or remove them. Groups marked no corpus tag may still have ingredient rules. The engine reports any unscreened declaration after generation.</p>
+              <p className="text-xs text-muted-foreground">Choose the recorded source for each new declaration. Severity may remain unrecorded. Loaded declarations keep their details until you explicitly change or remove them. Provider recipe gaps, case-source policies and fallback ingredient coverage are separate. Matching evidence is incomplete and does not establish allergen-free results. The engine reports declared provider coverage gaps after generation.</p>
               <SuspectedAllergenFieldset options={allergens} selected={suspected} declared={confirmed}
                 onToggle={(group) => toggle(suspected, setSuspected, group)} />
               {declarations.map((row) => <AllergenDetails key={row.group} row={row}
@@ -744,21 +800,60 @@ export function ChildInputForm({
             />
             <AccordionContent className="space-y-2">
               <p className="text-xs text-muted-foreground">Exact entered decimals are retained in this request. Book displays use rounded measurements: growth tables print one decimal place, and summary height prints whole centimetres. Printed values are not the full measurement record.</p>
+              <p className="text-xs text-muted-foreground">WHO calculations use the recorded birth date, sex and visit date. Weight-based calculations require edema explicitly absent; height-based calculations require measurement position. Leave unknown observations blank. Entered z-scores remain separate.</p>
+              {loadedChildID && <div className="space-y-1">
+                <Button type="button" variant="outline" size="sm" onClick={saveGrowthMetadata}
+                  disabled={busy || savingGrowth || !growthRevision || growth.length === 0 || identityKey !== savedGrowthIdentity || growthFacts(growth) !== savedGrowthFacts}>
+                  {savingGrowth ? "Saving growth metadata..." : "Save position and edema to saved visits"}
+                </Button>
+                <p className="text-xs text-muted-foreground">Saving applies only to existing, unchanged visit records. New visits and changes to measurements apply to this generation.</p>
+                {growthSaveStatus && <p role="status" className="text-xs">{growthSaveStatus}</p>}
+              </div>}
+              <fieldset className="space-y-2 border p-3">
+                <legend className="text-xs font-medium">Recorded growth target and plan (optional)</legend>
+                <p className="text-xs text-muted-foreground">Copy the recorded wording and units. Book 1 includes only supplied fields, with their author and source. These entries apply to this generation only.</p>
+                {([
+                  ["target", "Recorded growth target", 600],
+                  ["target_date", "Recorded target date", 10],
+                  ["plan", "Recorded measurement plan", 2000],
+                  ["recorded_by", "Recorded by", 200],
+                  ["source", "Recorded source", 500],
+                ] as const).map(([key, label, limit]) => (
+                  <div key={key} className={field}>
+                    <Label htmlFor={`growth-plan-${key}`} className="text-xs">{label}</Label>
+                    {key === "plan" || key === "target" ? (
+                      <textarea id={`growth-plan-${key}`} className="w-full rounded-md border p-2 text-sm" rows={2} maxLength={limit}
+                        value={growthPlan[key] ?? ""} onChange={(event) => setGrowthPlan({ ...growthPlan, [key]: event.target.value })} />
+                    ) : (
+                      <Input id={`growth-plan-${key}`} type={key === "target_date" ? "date" : "text"} maxLength={limit}
+                        value={growthPlan[key] ?? ""} onChange={(event) => setGrowthPlan({ ...growthPlan, [key]: event.target.value })} />
+                    )}
+                  </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" onClick={() => setGrowthPlan({})}>Clear recorded growth plan</Button>
+              </fieldset>
               {growth.length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   None recorded. The growth page prints only if there is at least one measurement.
                 </p>
               )}
               {growth.map((g, i) => (
-                <fieldset key={i} className="grid min-w-0 gap-2 rounded border p-2 @min-[26rem]:grid-cols-2">
+                <fieldset key={i} disabled={savingGrowth} className="grid min-w-0 gap-2 rounded border p-2 @min-[26rem]:grid-cols-2">
                   <legend className="px-1 text-xs">Visit {i + 1}</legend>
                   {(Object.keys(growthLabels) as (keyof GrowthRow)[]).map((key) => (
                     <div key={key} className="min-w-0 space-y-1">
                       <Label htmlFor={`growth-${i}-${key}`} className="text-xs">{growthLabels[key]} (visit {i + 1})</Label>
-                      <Input id={`growth-${i}-${key}`} type={key === "measured_on" ? "date" : "text"}
+                      {key === "measurement_position" || key === "edema" ? (
+						<select id={`growth-${i}-${key}`} className="h-9 w-full rounded-md border bg-background px-2 text-xs"
+							value={g[key]} onChange={(event) => growthCell(i, key)(event.target.value)}>
+							<option value="">Unknown / not recorded</option>
+							{key === "measurement_position" ? <><option value="recumbent">Lying down (length)</option><option value="standing">Standing (height)</option></> :
+								<><option value="false">Absent</option><option value="true">Present</option></>}
+						</select>
+					  ) : <Input id={`growth-${i}-${key}`} type={key === "measured_on" ? "date" : "text"}
                         inputMode={growthNumberKeys.some((numberKey) => numberKey === key) ? "decimal" : undefined}
                         className="font-mono" value={g[key]}
-                        onChange={(event) => growthCell(i, key)(event.target.value)} />
+                        onChange={(event) => growthCell(i, key)(event.target.value)} />}
                     </div>
                   ))}
                   <Button type="button" variant="outline" size="sm" className="@min-[26rem]:col-span-2"
@@ -766,6 +861,7 @@ export function ChildInputForm({
                 </fieldset>
               ))}
               <Button type="button" variant="outline" size="sm"
+                      disabled={savingGrowth}
                       onClick={() => setGrowth([...growth, { ...emptyGrowth }])}>
                 Add a visit
               </Button>

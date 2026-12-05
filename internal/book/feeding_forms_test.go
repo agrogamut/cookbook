@@ -177,9 +177,16 @@ func TestFeedingFormsRoutesAndSelection(t *testing.T) {
 					if docBefore != nativeObjectHash(doc) || viewBefore != nativeObjectHash(view) || before != nativeObjectHash([]any{s, set, fixedMealtimeSource}) {
 						t.Fatal("rendering changed raw source, profile, selection or assembled records")
 					}
-					bindingsBefore := nativeObjectHash([]any{n.Books, n.Omissions, n.fallback})
+					bindingHash := func() string {
+						occurrences := make(map[string]RecipeCard, len(n.fallback.Occurrences))
+						for occurrence, card := range n.fallback.Occurrences {
+							occurrences[nativeObjectHash(occurrence)] = card
+						}
+						return nativeObjectHash([]any{n.Books, n.Omissions, n.fallback.Bindings, n.fallback.Cards, occurrences})
+					}
+					bindingsBefore := bindingHash()
 					n.nativeFixedMealtimeSource(selected)
-					if bindingsBefore != nativeObjectHash([]any{n.Books, n.Omissions, n.fallback}) {
+					if bindingsBefore != bindingHash() {
 						t.Fatal("source binding is not idempotent")
 					}
 				})
@@ -296,8 +303,12 @@ func TestFeedingFormsRejectSourceDrift(t *testing.T) {
 			}
 			req.Modules["B1-29"] = m
 			if change == "destination" {
-				req.Modules["B1-31"] = m
-				req.Modules["B1-29"] = bookdocx.Module{Gap: "Source unavailable."}
+				source, provider := fixedMealtimeParts(m)
+				destination := req.Modules["B1-31"]
+				destination.Blocks = append(destination.Blocks, source...)
+				req.Modules["B1-31"] = destination
+				m.Blocks = provider
+				req.Modules["B1-29"] = m
 			}
 			doc, err := bookdocx.ReadContent(context.Background(), req)
 			if err != nil {
@@ -469,7 +480,7 @@ func TestFeedingFormsProviderTrackerSelection(t *testing.T) {
 				set.Book1.FoodRefusalSelected = selected
 				set.Book1.Sections = append(set.Book1.Sections,
 					Section{BlockID: "B1-019", TemplateID: "B1-TRACKER-01", Title: "Food Acceptance Tracker", Subtitle: "Likes/dislikes/exposure", Purpose: "Track diversity and picky-eating progress"},
-					Section{BlockID: "B1-020", TemplateID: "B1-TRACKER-01", Title: "Independent monitoring record"},
+					Section{BlockID: "B1-020", TemplateID: "B1-TRACKER-01", Title: "Independent monitoring record", Purpose: "Synthetic monitoring reference for a test only."},
 				)
 				if held {
 					s.LinkedSwallowingConcern = true

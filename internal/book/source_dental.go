@@ -169,7 +169,11 @@ func (n *NativeSet) nativeDentalSource(_ Set) {
 }
 
 func dentalGapBlock(code, text string) bookdocx.Block {
-	return bookdocx.Block{Source: dentalRecordSource + code, Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: text}}}}
+	block := bookdocx.Block{Source: dentalRecordSource + code, Paragraph: &bookdocx.Paragraph{Runs: []bookdocx.Run{{Text: text}}}}
+	if text == dentalRecordGap(code) {
+		return nativeNoticeSource(code, block)
+	}
+	return block
 }
 
 func dentalParts(m bookdocx.Module) (source, other []bookdocx.Block) {
@@ -281,7 +285,7 @@ func dentalBody(code string, blocks []bookdocx.Block, gap string) string {
 			if e.D == 909 || e.D == 1047 {
 				out.WriteString(`</div>`)
 			}
-			if i == 0 && gap != "" {
+			if i == 0 && gap != "" && gap != dentalRecordGap(code) {
 				fmt.Fprintf(&out, `<p class="dental-record-gap">%s</p>`, html.EscapeString(gap))
 			}
 			if e.D == 899 || e.D == 1032 {

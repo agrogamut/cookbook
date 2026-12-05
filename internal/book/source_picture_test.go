@@ -188,6 +188,7 @@ func TestResponsiveSourceReaderBinding(t *testing.T) {
 			if err := json.Unmarshal(beforeDoc, &fresh); err != nil {
 				t.Fatal(err)
 			}
+			copyTestOmissionAuthority(t, d, fresh)
 			book := set.Book1
 			changed := false
 			for i := range fresh.Nodes {

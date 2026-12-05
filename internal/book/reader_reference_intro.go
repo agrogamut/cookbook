@@ -11,17 +11,17 @@ func readerDomain(out *strings.Builder, heading *bookdocx.Paragraph, table bookd
 	row := table.Rows[0]
 	var fields []string
 	for i, label := range []string{"What is typical", "Goal"} {
-		if row[i] != "" {
-			fields = append(fields, `<p><strong>`+label+`:</strong> `+html.EscapeString(row[i])+`</p>`)
+		if displayText(row[i]) != "" {
+			fields = append(fields, readerFieldTable(bookdocx.Table{KeyValue: true, Rows: [][]string{{label, row[i]}}}, ""))
 		}
 	}
-	if row[2] != "" {
+	if displayText(row[2]) != "" {
 		fields = append(fields, readerCallout("warning", "when to seek advice", html.EscapeString(row[2])))
 	}
-	if row[3] != "" {
-		fields = append(fields, `<p class="domain-referral"><strong>Who to approach:</strong> `+html.EscapeString(row[3])+`</p>`)
+	if displayText(row[3]) != "" {
+		fields = append(fields, readerFieldTable(bookdocx.Table{KeyValue: true, Rows: [][]string{{"Who to approach", row[3]}}}, ""))
 	}
-	if row[4] != "" {
+	if displayText(row[4]) != "" {
 		fields = append(fields, `<p class="domain-limit">`+html.EscapeString(row[4])+`</p>`)
 	}
 	if heading != nil {
